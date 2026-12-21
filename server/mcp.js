@@ -85,6 +85,7 @@ export function check(args) {
 
 function show(args) {
   const { problems, board } = check(args);
+  if (board && args.items.length && !board.items.length) return { isError: true, content: [{ type: "text", text: `None of the lines can be shown. Fix this and call show_board again: ${some(problems).join("; ")}.` }] };
   if (!board) return { isError: true, content: [{ type: "text", text: `The card has nothing to show. Fix this and call show_board again: ${some(problems).join("; ")}.` }] };
   const you = board.items.filter(it => it.lane === "you").length;
   const said = [`The card is showing the board to the person: ${board.items.length} line${board.items.length === 1 ? "" : "s"}, ${you} waiting on them. Say one short line and stop: don't repeat the board. Replies typed on the card arrive as their next message, starting "Board replies".`];

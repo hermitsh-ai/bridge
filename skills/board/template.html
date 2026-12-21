@@ -315,7 +315,7 @@ summary::-webkit-details-marker { display: none; }
     if (hasDraft("")) out.push({ key: "", title: "", raw: drafts[""], text: drafts[""].trim() });
     var by = {};
     LANES.forEach(function (l) { by[l.id] = []; });
-    items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title)) by[it.lane].push(it); });
+    items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title).trim()) by[it.lane].push(it); });
     LANES.forEach(function (l) {
       sortLane(by[l.id], l.id).forEach(function (it) {
         if (it.id && hasDraft(it.id)) out.push({ key: it.id, title: str(it.title), raw: drafts[it.id], text: drafts[it.id].trim() });
@@ -538,6 +538,7 @@ summary::-webkit-details-marker { display: none; }
     });
     var anyClosed = LANES.some(function (l) { return !openLanes[l.id]; }) || items.some(function (it) { return !openRows[it.id]; });
     var all = el("button", "all", anyClosed ? "Open everything" : "Close everything");
+    all.setAttribute("data-key", "all");
     all.type = "button";
     all.addEventListener("click", function () {
       LANES.forEach(function (l) { openLanes[l.id] = anyClosed ? true : l.open; });
@@ -585,7 +586,7 @@ summary::-webkit-details-marker { display: none; }
       sec.id = "lane-" + lane.id;
       sec.open = !!openLanes[lane.id];
       sec.addEventListener("toggle", function () { openLanes[lane.id] = sec.open; saveLanes(); });
-      var s = el("summary");
+      var s = el("summary"); s.setAttribute("data-key", "lane:" + lane.id);
       s.appendChild(el("span", "", lane.title));
       s.appendChild(el("span", "peek", list.length ? str(list[0].title) : ""));
       s.appendChild(el("span", "n", list.length));
@@ -604,7 +605,7 @@ summary::-webkit-details-marker { display: none; }
     var caret = typing != null && typeof act.selectionStart === "number" ? act.selectionStart : null;
 
     var by = { you: [], now: [], next: [], auto: [], done: [] };
-    items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title)) by[it.lane].push(it); });
+    items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title).trim()) by[it.lane].push(it); });
     renderTop();
     renderAsks();
     renderBar(by);
