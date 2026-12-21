@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Who's on what</title>
+<style>
+/* Who's on what, as a card in the chat. The hermitsh look: warm paper, ink, one red; serif body, mono labels,
+   hairline rules. Inline it leads with what needs you and keeps the rest folded; full screen, the whole board.
+   It shows the board as it stood when Claude showed it. Replies go into the chat as your message.
+   No outside files, no storage and no <form>: the chat app's frame allows none of them. */
+:root {
+  color-scheme: light;
+  --paper: #f5f2eb; --text: #141414; --secondary: #4d4d4d; --muted: #5c5c5c;
+  --rule: rgba(0, 0, 0, 0.15); --fill: rgba(0, 0, 0, 0.06); --red: #8c2e26; --wash: rgba(140, 46, 38, 0.07);
+  --serif: ui-serif, "New York", Charter, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font: 16px/1.4 var(--serif);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #171719; --text: #ebe8e0; --secondary: #d1cfc7; --muted: #a3a09a;
+    --rule: rgba(255, 255, 255, 0.14); --fill: rgba(255, 255, 255, 0.07); --red: #e08a81; --wash: rgba(201, 102, 94, 0.12);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #171719; --text: #ebe8e0; --secondary: #d1cfc7; --muted: #a3a09a;
+  --rule: rgba(255, 255, 255, 0.14); --fill: rgba(255, 255, 255, 0.07); --red: #e08a81; --wash: rgba(201, 102, 94, 0.12);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--paper); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; overflow-x: clip; overflow-wrap: anywhere; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+button:disabled { cursor: default; opacity: 0.4; }
+:focus-visible { outline: 1.5px solid var(--red); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.label { font: 500 0.6875rem/1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+
+.bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.625rem 0.5rem 0.25rem 1rem; }
+.brand { flex: none; display: inline-flex; align-items: center; gap: 0.4375rem; font-weight: 600; font-size: 0.9375rem; white-space: nowrap; }
+.brand svg { width: 1.375rem; height: 1.375rem; flex: none; color: var(--text); }
+.bar .label { flex: 1 1 0; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 27rem) { .bar .label { visibility: hidden; } }
+.stamp { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; font: 500 0.625rem/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.icon-btn { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; color: var(--secondary); flex: none; }
+.icon-btn svg { width: 1.0625rem; height: 1.0625rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.headline { margin: 0; padding: 0.125rem 1rem 0.625rem; font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.005em; }
+.headline span { color: var(--muted); }
+
+.teams { display: flex; flex-wrap: wrap; gap: 0.3125rem; padding: 0 1rem 0.625rem; }
+.chip { font: 500 0.625rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid var(--rule); padding: 0.5625rem 0.5rem; display: inline-flex; align-items: center; gap: 0.3125rem; color: var(--secondary); }
+.chip[aria-pressed="true"] { background: var(--text); color: var(--paper); border-color: var(--text); }
+.dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; border: 1px solid var(--muted); flex: none; }
+.dot.now { background: var(--text); border-color: var(--text); }
+.dot.you { background: var(--red); border-color: var(--red); }
+.chip[aria-pressed="true"] .dot { border-color: var(--paper); }
+.chip[aria-pressed="true"] .dot.now { background: var(--paper); }
+
+/* Lanes: a mono heading on a rule, then one line per piece of work */
+.lanes { padding: 0 1rem; }
+.lane { margin: 0 0 0.375rem; }
+.lane-h { display: flex; width: 100%; align-items: baseline; gap: 0.5rem; min-height: 2.25rem; padding: 0.625rem 0 0.375rem; border-bottom: 1px solid var(--text); font: 500 0.6875rem/1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.lane-h::before { content: "+"; width: 0.625rem; color: var(--muted); }
+.lane-h[aria-expanded="true"]::before { content: "\2212"; }
+.lane-h .peek { text-transform: none; letter-spacing: 0; font: 400 0.875rem/1.2 var(--serif); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.lane-h .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lane.you .lane-h { color: var(--red); border-color: var(--red); }
+.lane.you .lane-h .n, .lane.you .lane-h::before { color: var(--red); }
+
+.row { border-bottom: 0.5px solid var(--rule); }
+.row-h { display: grid; grid-template-columns: 0.75rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.5rem; width: 100%; padding: 0.5rem 0.25rem 0.5rem 0; min-height: 2.5rem; }
+.mark { font: 400 0.625rem/1 var(--mono); color: var(--muted); text-align: center; }
+.title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1rem; }
+.row.open .title { white-space: normal; overflow: visible; font-weight: 600; }
+.row.open .row-h { grid-template-columns: 0.75rem minmax(0, 1fr); }
+.row.open .tag { grid-column: 2; max-width: none; white-space: normal; }
+.tag { max-width: 45vw; overflow: hidden; text-overflow: ellipsis; font: 500 0.625rem/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.tag .flag { color: var(--red); }
+.more { padding: 0 0.25rem 0.625rem 1.25rem; display: flex; flex-direction: column; gap: 0.375rem; }
+.step { margin: 0; color: var(--secondary); font-size: 0.9375rem; line-height: 1.4; }
+.step b { font-weight: 600; color: var(--text); }
+.must { margin: 0; color: var(--red); font-size: 0.9375rem; line-height: 1.4; }
+.by { margin: 0; }
+.lane.you .row-h { background: var(--wash); box-shadow: inset 2px 0 0 var(--red); padding-left: 0.5rem; }
+.lane.you .mark { color: var(--red); }
+.lane.you .title { font-weight: 600; }
+.lane.you .more { background: var(--wash); box-shadow: inset 2px 0 0 var(--red); padding: 0.125rem 0.5rem 0.625rem 1.75rem; }
+.lane.you .step b { color: var(--red); }
+.lane.now .mark { color: var(--text); }
+.lane.done .title { color: var(--muted); }
+.empty { margin: 0; padding: 0.5rem 0 0.5rem 1.25rem; color: var(--muted); font-style: italic; font-size: 0.9375rem; }
+
+/* Replying: a line to write on, and one tap for "done" */
+.reply { display: flex; gap: 0.5rem; align-items: center; }
+input[type="text"] { flex: 1; background: transparent; border: 0; border-bottom: 1px solid var(--secondary); border-radius: 0; padding: 0.4375rem 0.125rem; font-size: 1rem; line-height: 1.3; }
+input[type="text"]:focus { outline: 0; border-bottom: 2px solid var(--red); padding-bottom: calc(0.4375rem - 1px); }
+::placeholder { color: var(--muted); opacity: 1; }
+.btn { font: 500 0.6875rem/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; text-align: center; padding: 0 0.875rem; min-height: 2.5rem; border: 1px solid var(--text); color: var(--text); white-space: nowrap; flex: none; }
+.btn.primary { background: var(--text); color: var(--paper); }
+.btn.small { min-height: 2rem; padding: 0 0.625rem; border-color: var(--rule); color: var(--secondary); letter-spacing: 0.1em; }
+.btn.small[aria-pressed="true"] { background: var(--text); color: var(--paper); border-color: var(--text); }
+.told { margin: 0; font-size: 0.875rem; color: var(--secondary); font-style: italic; }
+
+.ask { display: flex; gap: 0.625rem; align-items: center; padding: 0.5rem 1rem 0.25rem; }
+.said:focus { outline: 0; }
+.said { margin: 0; padding: 0 1rem 0.375rem; font-size: 0.84375rem; color: var(--secondary); }
+.said.bad { color: var(--red); }
+.more-rows { display: block; width: 100%; padding: 0.5rem 0 0.5rem 1.25rem; color: var(--secondary); font-size: 0.9375rem; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.hint { margin: 0; padding: 0 1rem 0.75rem; font-size: 0.84375rem; color: var(--muted); }
+.said:empty { display: none; }
+.copybox { display: block; width: calc(100% - 2rem); margin: 0 1rem 0.75rem; font: 0.75rem/1.4 var(--mono); color: var(--text); background: transparent; border: 1px solid var(--rule); padding: 0.5rem; height: 6rem; resize: none; }
+.link { color: var(--secondary); font-size: 0.875rem; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.wait { padding: 1.25rem 1rem 1.5rem; color: var(--muted); font-style: italic; margin: 0; }
+
+html[data-mode="fullscreen"], html[data-mode="fullscreen"] body { height: var(--card-h, 100vh); overflow: hidden; }
+html[data-mode="fullscreen"] #app { position: fixed; inset: 0 0 auto 0; height: var(--card-h, 100vh); overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(4rem + var(--safe-bottom, 0px)); }
+html[data-mode="fullscreen"] .bar { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 0.5px solid var(--rule); padding-bottom: 0.5rem; margin-bottom: 0.625rem; }
+html[data-mode="fullscreen"] .lanes { columns: 22rem auto; column-gap: 1.75rem; }
+html[data-mode="fullscreen"] .lane { break-inside: avoid; margin-bottom: 0.875rem; }
+html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
+</style>
+</head>
+<body>
+<div id="app"><p class="wait">Loading the board…</p></div>
+<script>
+// Talks to the chat app over postMessage (MCP Apps, JSON-RPC 2.0):
+//   ui/initialize                        the chat app's theme, display mode and what it allows
+//   ui/notifications/tool-input          the board as Claude sent it (the "show_board" tool's arguments)
+//   ui/notifications/tool-result         the same board, checked by the server
+//   ui/message                           "Board replies (n): ...", as the person, when they press Send
+//   ui/open-link                         the live board page, when there is one
+//   ui/request-display-mode, ui/notifications/size-changed
+// This card sends replies into the chat and nowhere else. It makes no network request of its own.
+(() => {
+  "use strict";
+  const PROTOCOL = "2026-01-26";
+  const LANES = [
+    { id: "you",  title: "Needs you",       label: "Your step", mark: "\u25A0", empty: "Nothing is waiting on you." },
+    { id: "now",  title: "Working now",     label: "Next",      mark: "\u25CF", empty: "Nobody is working on anything right now." },
+    { id: "next", title: "Up next",         label: "Starts",    mark: "\u25CB", empty: "Nothing is queued." },
+    { id: "auto", title: "Runs on its own", label: "When",      mark: "\u21BB", empty: "" },
+    { id: "done", title: "Done",            label: "",          mark: "\u2713", empty: "Nothing finished yet." }
+  ];
+  const SHORT = 8;        // inline, a lane shows this many lines and offers the rest
+  const NEW = "";         // the key of the box at the bottom, for something not tied to a line
+  const app = document.getElementById("app");
+  const root = document.documentElement;
+
+  // ── the bridge ──
+  let nextId = 1;
+  const waiting = new Map(), listeners = {};
+  const post = m => { try { window.parent.postMessage({ jsonrpc: "2.0", ...m }, "*"); } catch (e) {} };
+  const request = (method, params, ms = 20000) => new Promise((resolve, reject) => {
+    const id = nextId++;
+    waiting.set(id, { resolve, reject });
+    post({ id, method, params });
+    setTimeout(() => { if (waiting.delete(id)) reject(new Error("No answer from the chat app.")); }, ms);
+  });
+  const notify = (method, params = {}) => post({ method, params });
+  const on = (method, fn) => { listeners[method] = fn; };
+  addEventListener("message", e => {
+    // Only the chat app that holds this frame may speak to it.
+    if (e.source !== window.parent) return;
+    const m = e.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (typeof m.method === "string") {
+      try { if (Object.hasOwn(listeners, m.method)) listeners[m.method](m.params || {}); } catch (err) {}
+      if (m.id != null) post({ id: m.id, result: {} });
+      return;
+    }
+    const w = waiting.get(m.id);
+    if (!w) return;
+    waiting.delete(m.id);
+    if (m.error) w.reject(new Error(m.error.message || "The chat app refused that.")); else w.resolve(m.result);
+  });
+
+  // ── state ──
+  const S = {
+    board: null, key: "", items: [], teams: [], problem: "",
+    open: Object.create(null),        // lanes, by id; unset means the default for the mode
+    openRows: Object.create(null),
+    allRows: Object.create(null),     // lanes shown in full inline
+    drafts: Object.create(null),      // unsent words, by line id (NEW is the box at the bottom)
+    told: Object.create(null),        // what was sent from this card, by line id
+    filter: "",
+    mode: "inline", host: {}, canFull: false,
+    sending: false, flight: null, said: "", bad: false, copyText: ""
+  };
+
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+  // One line of plain text: what the card shows is exactly what it later sends in the person's name.
+  const one = v => typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]+/g, " ").replace(/\s+/g, " ").trim() : "";
+  const ID = /^[A-Za-z0-9_.-]{1,60}$/;
+  const okId = v => typeof v === "string" && ID.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
+  // The live board's link: only a plain https link to claude.ai.
+  function boardUrl(v) {
+    if (typeof v !== "string" || v.length > 500 || /[\s\\]/.test(v) || !/^https:\/\/claude\.ai\//.test(v)) return "";
+    try { const u = new URL(v); return u.hostname === "claude.ai" && !u.username && !u.password && !u.port ? u.href : ""; } catch (e) { return ""; }
+  }
+
+  function load(board) {
+    if (!isObj(board) || !Array.isArray(board.items)) { if (!S.board) { S.problem = "The board didn't arrive as a list of lines. Ask Claude to show it again."; render(); } return; }
+    const seen = new Set();
+    const items = board.items.slice(0, 200).filter(isObj).map((it, i) => ({
+      id: okId(it.id) ? it.id : "", lane: LANES.some(l => l.id === it.lane) ? it.lane : "", title: one(it.title).slice(0, 200),
+      team: one(it.team).slice(0, 120), next: one(it.next).slice(0, 500), must: one(it.must).slice(0, 500), by: one(it.by).slice(0, 80),
+      order: typeof it.order === "number" && Number.isFinite(it.order) ? it.order : i
+    })).filter(it => it.id && it.lane && it.title && !seen.has(it.id) && seen.add(it.id));
+    const view = { label: one(board.label).slice(0, 80), headline: one(board.headline).slice(0, 200), sub: one(board.sub).slice(0, 200),
+      coordinator: one(board.coordinator).slice(0, 60), asOf: one(board.asOf).slice(0, 40), url: boardUrl(board.url) };
+    const teams = [];
+    const add = t => { if (t.name && !teams.some(x => x.name === t.name)) teams.push(t); };
+    for (const t of (Array.isArray(board.teams) ? board.teams : []).slice(0, 40)) {
+      const o = typeof t === "string" ? { name: t } : isObj(t) ? t : {};
+      add({ name: one(o.name).slice(0, 60), short: one(o.short).slice(0, 20) || one(o.name).slice(0, 60), chat: one(o.chat).slice(0, 60) || one(o.name).slice(0, 60) });
+    }
+    for (const it of items) for (const name of it.team.split("+").map(s => s.trim()).filter(Boolean)) add({ name, short: name, chat: name });
+    // The same board arrives twice (as Claude sent it, then as the server checked it): nothing changes then.
+    const key = JSON.stringify([view, teams, items]);
+    if (key === S.key) return;
+    const before = S.items;
+    S.board = view; S.key = key; S.items = items; S.teams = teams; S.problem = "";
+    // Words typed for a line that is no longer on the board are kept: they move to the box at the bottom.
+    for (const id of Object.keys(S.drafts)) {
+      if (id === NEW || items.some(it => it.id === id)) continue;
+      const text = one(S.drafts[id]), old = before.find(it => it.id === id);
+      // Unless those words are on their way to the chat this moment: then they have been said.
+      if (text && !(S.flight && S.flight[id] === text)) S.drafts[NEW] = [one(S.drafts[NEW]), `About ${JSON.stringify(old ? old.title : id)}: ${text}`].filter(Boolean).join(" ");
+      delete S.drafts[id];
+    }
+    for (const id of Object.keys(S.told)) if (!items.some(it => it.id === id)) delete S.told[id];
+    if (S.filter && !teams.some(t => t.name === S.filter)) S.filter = "";
+    const first = inLane("you")[0];
+    if (first && !Object.keys(S.openRows).length) S.openRows[first.id] = true;
+    render();
+  }
+
+  const teamsOf = it => it.team.split("+").map(s => s.trim()).filter(Boolean);
+  const shown = it => !S.filter || teamsOf(it).includes(S.filter);
+  const inLane = id => S.items.filter(it => it.lane === id && shown(it)).sort((a, b) => a.order - b.order);
+  const shortOf = name => S.teams.find(t => t.name === name)?.short || name;
+  const chatOf = it => S.teams.find(t => t.name === teamsOf(it)[0])?.chat || "";
+  const coordinator = () => S.board?.coordinator || "Claude";
+  const draftOf = id => one(S.drafts[id]);
+  const draftIds = () => [...S.items.map(it => it.id), NEW].filter(id => draftOf(id));
+  const laneOpen = l => S.open[l.id] ?? (S.mode === "fullscreen" ? l.id !== "done" : l.id === "you" || (l.id === "now" && inLane("you").length === 0));
+  const sendLabel = () => { const n = draftIds().length; return S.sending ? "Sending…" : n > 1 ? `Send all (${n})` : "Send"; };
+
+  // The id comes first and the title is quoted as data, so no line's own words can pass for another line's reply.
+  function message(ids) {
+    const lines = ids.map(id => id === NEW ? `- New: ${draftOf(NEW)}` : `- [${id}] ${JSON.stringify(S.items.find(it => it.id === id).title)}: ${draftOf(id)}`);
+    return `Board replies (${lines.length}):\n${lines.join("\n")}`;
+  }
+
+  // ── drawing ──
+  const MARK = '<svg viewBox="40 40 432 432" aria-hidden="true"><g transform="translate(0 -15)"><path d="M173.2 206.1L338.8 317.9" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round"/><path d="M256 222V432" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round"/><circle cx="256" cy="158" r="42" fill="currentColor"/><rect x="67.1" y="118.9" width="96" height="96" rx="3" fill="var(--red)" stroke="var(--red)" stroke-width="30" stroke-linejoin="round" transform="rotate(-12 115.1 166.9)"/><rect x="348.9" y="309.1" width="96" height="96" rx="3" fill="none" stroke="currentColor" stroke-width="30" stroke-linejoin="round" transform="rotate(-12 396.9 357.1)"/></g></svg>';
+  const I_FULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>';
+  const I_SMALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>';
+
+  const flagsOf = it => [draftOf(it.id) ? '<span class="flag">draft</span>' : S.told[it.id] ? "replied" : "", it.must ? '<span class="flag">in chat</span>' : ""].filter(Boolean).join(" · ");
+  const tagOf = it => [teamsOf(it).map(shortOf).map(esc).join("+"), flagsOf(it)].filter(Boolean).join(" · ");
+
+  function row(l, it) {
+    const open = !!S.openRows[it.id];
+    const draft = draftOf(it.id);
+    let more = "";
+    if (open) {
+      const parts = [];
+      if (it.must) parts.push(`<p class="must"><b>Only you${chatOf(it) ? `, in the ${esc(chatOf(it))} chat` : ""}:</b> ${esc(it.must)}</p>`);
+      if (it.next) parts.push(`<p class="step">${l.label ? `<b>${l.label}:</b> ` : ""}${esc(it.next)}</p>`);
+      if (it.by) parts.push(`<p class="by label">Asked by ${esc(it.by)}</p>`);
+      if (S.told[it.id]) parts.push(`<p class="told">You: ${esc(S.told[it.id])} · sent to ${esc(coordinator())}</p>`);
+      if (l.id !== "done" || draft) parts.push(`<div class="reply"><input type="text" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" placeholder="Reply…" value="${esc(S.drafts[it.id] || "")}">${l.id === "you" ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${/^Done\./.test(draft)}">Mark done</button>` : ""}</div>`);
+      more = `<div class="more">${parts.join("")}</div>`;
+    }
+    return `<div class="row ${open ? "open" : ""}"><button class="row-h" data-act="row" data-id="${esc(it.id)}" aria-expanded="${open}"><span class="mark" aria-hidden="true">${l.mark}</span><span class="title">${esc(it.title)}</span><span class="tag" data-tag="${esc(it.id)}">${tagOf(it)}</span></button>${more}</div>`;
+  }
+
+  function lane(l) {
+    const list = inLane(l.id);
+    if (!list.length && (l.id === "auto" || (l.id !== "you" && S.mode === "inline"))) return "";
+    const open = laneOpen(l);
+    const short = S.mode === "inline" && !S.allRows[l.id] && list.length > SHORT + 2;
+    const rows = short ? list.filter((it, i) => i < SHORT || draftOf(it.id) || S.openRows[it.id]) : list;
+    const rest = list.length - rows.length;
+    const body = !open ? "" : list.length ? rows.map(it => row(l, it)).join("") + (rest ? `<button class="more-rows" data-act="rows" data-id="${l.id}">${rest} more</button>` : "")
+      : `<p class="empty">${S.filter ? `Nothing here for ${esc(S.filter)}.` : l.empty}</p>`;
+    return `<section class="lane ${l.id}"><button class="lane-h" data-act="lane" data-id="${l.id}" aria-expanded="${open}"><span>${l.title}</span>${open ? "" : `<span class="peek">${esc(list.map(it => it.title).join(" · "))}</span>`}<span class="n">${list.length}</span></button>${body}</section>`;
+  }
+
+  // Draws the card, and puts the keyboard back where it was: a redraw must never take a box out from under a hand.
+  function render() {
+    const at = document.activeElement, where = at && app.contains(at) ? { draft: at.dataset.draft, act: at.dataset.act, id: at.dataset.id, a: at.selectionStart, b: at.selectionEnd } : null;
+    root.dataset.mode = S.mode;
+    const b = S.board;
+    if (!b) { app.innerHTML = `<p class="wait">${esc(S.problem || "Loading the board…")}</p>`; return sized(); }
+    const full = S.mode === "fullscreen";
+    const sizer = S.canFull ? `<button class="icon-btn" data-act="${full ? "inline" : "full"}" aria-label="${full ? "Back to the chat" : "Open the whole board"}">${full ? I_SMALL : I_FULL}</button>` : "";
+    const bar = `<div class="bar"><span class="brand">${MARK}Who's on what</span><span class="label">${esc(b.label)}</span>${b.asOf ? `<span class="stamp">As of ${esc(b.asOf)}</span>` : ""}${sizer}</div>`;
+    const headline = b.headline ? `<p class="headline">${esc(b.headline)}${b.sub ? ` <span>${esc(b.sub)}</span>` : ""}</p>` : "";
+    const chips = full && S.teams.length > 1 ? `<div class="teams" role="group" aria-label="Show one team">${S.teams.map(t => {
+      const mine = S.items.filter(it => teamsOf(it).includes(t.name));
+      const dot = mine.some(it => it.lane === "you") ? "you" : mine.some(it => it.lane === "now") ? "now" : "";
+      return `<button class="chip" data-act="team" data-id="${esc(t.name)}" aria-pressed="${S.filter === t.name}"><span class="dot ${dot}"></span>${esc(t.name)}</button>`;
+    }).join("")}</div>` : "";
+    const n = draftIds().length;
+    app.innerHTML = bar + headline + chips + `<div class="lanes">${LANES.map(lane).join("")}</div>
+      <div class="ask"><input type="text" data-draft="" aria-label="Ask or tell ${esc(coordinator())} something" placeholder="Ask or tell ${esc(coordinator())} something…" value="${esc(S.drafts[NEW] || "")}"><button class="btn primary" data-act="send" ${n && !S.sending ? "" : "disabled"}>${sendLabel()}</button></div>
+      <p class="said ${S.bad ? "bad" : ""}" role="status" tabindex="-1">${esc(S.said)}</p>
+      ${S.copyText ? `<textarea class="copybox" readonly aria-label="Your replies, to copy">${esc(S.copyText)}</textarea>` : ""}
+      <p class="hint">This is the board as Claude showed it${b.asOf ? `, at ${esc(b.asOf)}` : ""}; it doesn't update here. Replies go into this chat as your message.${b.url ? ` <button class="link" data-act="link">Open the live board</button>` : ""}</p>`;
+    if (where) {
+      const el = where.draft !== undefined ? app.querySelector(`[data-draft="${CSS.escape(where.draft)}"]`)
+        : where.act ? app.querySelector(`[data-act="${CSS.escape(where.act)}"]${where.id !== undefined ? `[data-id="${CSS.escape(where.id)}"]` : ""}`) || app.querySelector('[data-act="full"], [data-act="inline"]') : null;
+      if (el) { el.focus({ preventScroll: true }); if (where.draft !== undefined && where.a != null) try { el.setSelectionRange(where.a, where.b); } catch (e) {} }
+    }
+    sized();
+  }
+
+  // What typing changes, without redrawing the card under the cursor.
+  function touch(id) {
+    const btn = app.querySelector('[data-act="send"]');
+    if (btn && !S.sending) { btn.disabled = !draftIds().length; btn.textContent = sendLabel(); }
+    if (id !== NEW) {
+      const it = S.items.find(x => x.id === id), tag = it && app.querySelector(`[data-tag="${CSS.escape(id)}"]`);
+      if (tag) tag.innerHTML = tagOf(it);
+      const done = app.querySelector(`[data-act="done"][data-id="${CSS.escape(id)}"]`);
+      if (done) done.setAttribute("aria-pressed", String(/^Done\./.test(draftOf(id))));
+    }
+    // The words changed, so text offered for copying is out of date: take it away.
+    if (S.copyText || S.bad) {
+      S.said = ""; S.bad = false; S.copyText = "";
+      app.querySelector(".copybox")?.remove();
+      const s = app.querySelector(".said"); if (s) { s.textContent = ""; s.classList.remove("bad"); }
+      sized();
+    }
+  }
+
+  let lastH = 0;
+  function sized() {
+    requestAnimationFrame(() => {
+      if (S.mode !== "inline") return;
+      const h = Math.ceil(app.getBoundingClientRect().height);
+      if (Math.abs(h - lastH) < 2) return;
+      lastH = h;
+      notify("ui/notifications/size-changed", { height: h });
+    });
+  }
+  new ResizeObserver(sized).observe(app);
+
+  // ── doing ──
+  async function send() {
+    const ids = draftIds();
+    if (S.sending || !ids.length) return;
+    // What goes is what the boxes hold now. Anything typed while it is on its way stays a draft.
+    const sent = Object.create(null);
+    for (const id of ids) sent[id] = draftOf(id);
+    const body = message(ids);
+    S.sending = true; S.flight = sent; S.said = ""; S.bad = false; S.copyText = ""; render();
+    let ok = false;
+    try {
+      const r = await request("ui/message", { role: "user", content: [{ type: "text", text: body }] });
+      if (r?.isError) throw new Error("refused");
+      ok = true;
+    } catch (e) {}
+    S.sending = false; S.flight = null;
+    if (ok) {
+      for (const id of ids) { if (id !== NEW) S.told[id] = sent[id]; if (draftOf(id) === sent[id]) delete S.drafts[id]; }
+      S.said = `Sent ${ids.length === 1 ? "your reply" : `${ids.length} replies`} to ${coordinator()}.`;
+    } else {
+      S.bad = true;
+      S.said = "The chat app didn't confirm that it sent. If your replies aren't in the chat, copy the text below and paste it in.";
+      S.copyText = body;
+    }
+    render();
+    if (S.copyText) { const t = app.querySelector(".copybox"); t?.focus(); t?.select(); }
+    else if (document.hasFocus() && !app.contains(document.activeElement)) app.querySelector(".said")?.focus({ preventScroll: true });
+  }
+
+  async function setMode(mode) {
+    try { const r = await request("ui/request-display-mode", { mode }, 4000); mode = r?.mode || mode; } catch (e) { mode = S.mode; }
+    applyMode(mode);
+  }
+  function applyMode(mode) {
+    S.mode = mode === "fullscreen" ? "fullscreen" : "inline";
+    if (S.mode === "inline") S.filter = "";
+    root.style.setProperty("--card-h", `${S.host.containerDimensions?.height ?? innerHeight}px`);
+    lastH = 0;
+    render();
+  }
+  function applyHost(ctx) {
+    S.host = { ...S.host, ...ctx };
+    if (S.host.theme === "light" || S.host.theme === "dark") root.dataset.theme = S.host.theme;
+    const b = S.host.safeAreaInsets?.bottom;
+    if (typeof b === "number") root.style.setProperty("--safe-bottom", `${b}px`);
+    root.style.setProperty("--card-h", `${S.host.containerDimensions?.height ?? innerHeight}px`);
+    const could = S.canFull;
+    if (Array.isArray(S.host.availableDisplayModes)) S.canFull = S.host.availableDisplayModes.includes("fullscreen");
+    if (S.host.displayMode && S.host.displayMode !== S.mode) applyMode(S.host.displayMode);
+    else if (could !== S.canFull) render();
+  }
+  addEventListener("resize", () => S.mode === "fullscreen" && root.style.setProperty("--card-h", `${S.host.containerDimensions?.height ?? innerHeight}px`));
+  addEventListener("keydown", e => { if (e.key === "Escape" && S.mode === "fullscreen" && !e.target.matches?.("input")) setMode("inline"); });
+
+  app.addEventListener("click", e => {
+    const b = e.target.closest("[data-act]");
+    if (!b || b.disabled) return;
+    const act = b.dataset.act, id = b.dataset.id;
+    if (act === "row") { if (S.openRows[id]) delete S.openRows[id]; else S.openRows[id] = true; render(); }
+    else if (act === "lane") { const l = LANES.find(x => x.id === id); if (l) { S.open[id] = !laneOpen(l); render(); } }
+    else if (act === "rows") { S.allRows[id] = true; render(); app.querySelector(`[data-act="lane"][data-id="${CSS.escape(id)}"]`)?.focus(); }
+    else if (act === "team") { S.filter = S.filter === id ? "" : id; render(); }
+    else if (act === "done") {
+      // "Done." goes in front of whatever is typed, and comes off again: it never replaces their words.
+      const cur = draftOf(id);
+      S.drafts[id] = /^Done\./.test(cur) ? cur.replace(/^Done\.\s*/, "") : cur ? `Done. ${cur}` : "Done.";
+      render(); touch(id);
+    }
+    else if (act === "send") send();
+    else if (act === "full") setMode("fullscreen");
+    else if (act === "inline") setMode("inline");
+    else if (act === "link") request("ui/open-link", { url: S.board.url }, 4000).catch(() => { S.said = "The chat app wouldn't open the board."; S.bad = false; render(); });
+  });
+  app.addEventListener("input", e => {
+    const id = e.target.dataset.draft;
+    if (id === undefined) return;
+    S.drafts[id] = e.target.value;
+    touch(id);
+  });
+  // Enter sends when the box it is pressed in holds the only reply; with several, the Send all button is the way.
+  app.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || !e.target.matches?.("input[data-draft]")) return;
+    e.preventDefault();
+    const ids = draftIds();
+    if (ids.length === 1 && ids[0] === e.target.dataset.draft) send();
+    else if (ids.length) { S.said = ids.length > 1 ? `${ids.length} replies are waiting. Press "Send all" to send them together.` : "A reply is waiting in another box. Press Send to send it."; S.bad = false; const s = app.querySelector(".said"); if (s) { s.textContent = S.said; s.classList.remove("bad"); } sized(); }
+  });
+
+  // ── start ──
+  const lost = text => { if (!S.board) { S.problem = text; render(); } };
+  on("ui/notifications/tool-input", p => load(p.arguments));
+  on("ui/notifications/tool-result", r => {
+    if (r.isError) return lost("The board didn't come through. Ask Claude to show it again.");
+    if (isObj(r.structuredContent?.board)) load(r.structuredContent.board);
+  });
+  on("ui/notifications/host-context-changed", applyHost);
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Who's on what", version: "0.2.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 8000)
+    .then(init => {
+      applyHost(init?.hostContext || {});
+      notify("ui/notifications/initialized");
+      setTimeout(() => lost("The board hasn't arrived. Ask Claude to tell you what's on it instead."), 15000);
+    })
+    .catch(() => lost("This chat app didn't load the card. Ask Claude to tell you what's on the board instead."));
+})();
+</script>
+</body>
+</html>
