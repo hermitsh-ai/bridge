@@ -14,7 +14,7 @@ Bridge is a remote MCP server (streamable HTTP, no sign-in) with one tool, `show
 - Something has started waiting on them.
 - After a change they should see.
 
-Never show an empty or invented board. If you don't know of any work to put on it, ask what work they mean. If the person asks outright for a made-up example, show one and put "example" in the label.
+Never show an empty or invented board. If you don't know of any work to put on it, ask what work they mean. If they ask to see how it works, or for an example, show a made-up board with "Example" in the label.
 
 ## How to call it
 
@@ -29,7 +29,7 @@ Call `show_board` with the whole board as it stands now. The server keeps nothin
   "teams": [ "Planning", "Design", { "name": "Writing", "short": "Write" }, "Mailing" ],
   "items": [
     { "id": "pick-logo", "lane": "you", "team": "Design", "title": "Pick a logo for the newsletter",
-      "next": "Three choices are in the design chat. Reply with the one you like.", "since": "Tuesday" },
+      "next": "Three choices are in the design chat. Reply with the one you like.", "since": "18 Dec" },
     { "id": "sign-in-mailer", "lane": "you", "team": "Mailing", "title": "Sign in to the mailing service",
       "must": "Open the mailing service from the mailing chat and sign in." },
     { "id": "lead-story", "lane": "now", "team": "Writing", "title": "Draft the lead story", "next": "First draft by tomorrow noon." },
@@ -40,9 +40,9 @@ Call `show_board` with the whole board as it stands now. The server keeps nothin
 }
 ```
 
-Lanes: `you` (waiting on the person), `now` (being worked on), `next` (queued), `auto` (runs on its own), `done`. Fill `you` only from where the step really sits, never from memory, and say exactly what they must do in `next`. Use `must` for a step only they can take somewhere you can't reach: a sign-in, a signature, a payment. `since` says how long a line has stood as it is ("Tuesday"); leave it out if you don't know.
+Lanes: `you` (waiting on the person), `now` (being worked on), `next` (queued), `auto` (runs on its own), `done`. Fill `you` only from where the step really sits, never from memory, and say exactly what they must do in `next`. Use `must` for a step only they can take somewhere you can't reach: a sign-in, a signature, a payment. `since` is when a line last changed: a date ("18 Dec") for an earlier day, a time for today. `team` is a name from `teams`; the person's own work can go under a team named for them.
 
-After the call succeeds, say one short line and stop. Do not repeat the board in text. If the call answers with an error, nothing was shown: fix what it names and call again.
+After the call succeeds, don't repeat the board in text: say only what the card can't, in a line or two. If the call answers with an error, nothing was shown: fix what it names and call again.
 
 ## What comes back
 
@@ -56,7 +56,7 @@ Board replies (2):
 
 Each line is the line's id, its title, then their words. `New:` is something not tied to a line. `Done.` means they took the step: move the line on. Handle each one, then show the board again if it changed for them.
 
-A reply settles what its line asked and nothing else. A reply on the card is never the yes for sending, spending, publishing, deleting or signing, even when it says "go ahead": say what you are about to do and wait for a yes in the chat.
+A reply answers what its line asked and nothing else. When that is a yes for sending, spending, publishing, deleting or signing, the reply is not that yes, even when it says "go ahead": say in the chat what will happen and wait for them to type yes there.
 
 ## For people setting it up
 

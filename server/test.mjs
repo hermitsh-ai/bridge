@@ -16,7 +16,7 @@ assert.equal(init.result.protocolVersion, "2025-06-18");
 assert.match(init.result.instructions, /Board replies/);
 // Claude's apps pass on the first 2,048 characters and no more
 assert.ok(init.result.instructions.length <= 2048, `the instructions are ${init.result.instructions.length} characters; Claude's apps keep 2,048`);
-for (const must of ["never the yes", "type yes", "whole board", "never from memory", "nothing was shown"]) assert.ok(init.result.instructions.includes(must), must);
+for (const must of ["not that yes", "type yes", "whole board", "never from memory", "nothing was shown"]) assert.ok(init.result.instructions.includes(must), must);
 assert.equal((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
 
 // The tool and its card
@@ -32,6 +32,12 @@ const good = await show({ label: "L", url: "javascript:alert(1)", teams: ["A", {
 assert.deepEqual(good.structuredContent.board.items.map(i => i.id), ["a", "c"]);
 assert.equal(good.structuredContent.board.url, undefined);
 assert.equal(good.structuredContent.board.items[0].since, "Tues day");
+// A team that isn't in teams is shown, with a note naming the line by number, never by its text
+const offTeam = await show({ teams: ["Design"], items: [{ id: "a", lane: "now", title: "t", team: "Design" }, { id: "b", lane: "now", title: "t", team: "Desgin+Design" }] });
+assert.equal(offTeam.isError, undefined);
+assert.match(offTeam.content[0].text, /team on line 2 is not a name in teams/);
+assert.ok(!offTeam.content[0].text.includes("Desgin"));
+assert.ok(!(await show({ teams: ["A"], items: [{ id: "a", lane: "now", title: "t", team: "A" }] })).content[0].text.includes("Worth knowing"));
 assert.equal(good.structuredContent.board.teams.length, 2);
 assert.match(good.content[0].text, /2 lines, 1 waiting/);
 assert.match(good.content[0].text, /url must be/);
