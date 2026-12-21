@@ -147,7 +147,8 @@ and after a change they should see. Send the whole board as it stands now: `labe
 `teams`, every line with its `id`, and the time as `asOf` ("10:42 AM").
 
 - If there is a board page, read these from it first (`db_list` on `items` and `meta`): the fields of `meta/board`,
-  and every line with its document id as `id`. Add the page's claude.ai link as `url`. For a line that has
+  and every line with its document id as `id`. Add the page's claude.ai link as `url`. If a line's document has `due` or `link` (an
+  https address for where its step sits), send those too. For a line that has
   `updated`, send `since` from it: a date ("18 Dec") for an earlier day, a time ("9:15 AM") for today. The card doesn't show `doneAt`.
 - If you don't know of any work to put on the board, don't call `show_board` and don't make lines up. Ask what work
   they mean.

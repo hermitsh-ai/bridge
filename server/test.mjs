@@ -1,7 +1,7 @@
 // node server/test.mjs — speaks MCP to the connector without deploying it.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { handle, boardUrl, CARD_URI } from "./mcp.js";
+import { handle, boardUrl, safeLink, CARD_URI } from "./mcp.js";
 
 const file = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const assets = { feedback: file("../site/feedback.html"), llms: file("../site/llms.txt"), card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg") };
@@ -74,6 +74,36 @@ assert.ok(!/[\n\r\u202e]/.test(Object.values(sly.structuredContent.board.items[0
 for (const u of ["https://claude.ai@evil.example/x", "https://claude.ai.evil.example", "https://\u202eia.edualc", "https:///x", "https://localhost/", "http://claude.ai/artifact/abcdef", "https://claude.ai:8443/artifact/abcdef",
   "https://user@claude.ai/artifact/abcdef", "https://claude.ai/logout", "https://claude.ai/artifact/abcdef?x=1", "https://claude.ai/artifact/../logout", "https://claude.ai//evil.example/x", "https://claude.ai/artifact/abcdef\n", 7, null]) assert.equal(boardUrl(u), "", String(u));
 assert.equal(boardUrl("https://claude.ai/artifact/EFuX8J3jEHYvT2ypUZ9hTX"), "https://claude.ai/artifact/EFuX8J3jEHYvT2ypUZ9hTX");
+
+// A line's link: only a plain https address, and the card applies exactly the same rule as the server
+const cardSource = file("../card/card.html");
+const between = (a, b) => { const i = cardSource.indexOf(a), j = cardSource.indexOf(b, i); assert.ok(i > 0 && j > i, a); return cardSource.slice(i, j); };
+const cardSafeLink = new Function(between("  const UNSEEN = ", "\n") + "\n" + between("  const HIDDEN = ", "  // ── end safeLink ──") + "\nreturn safeLink;")();
+const refused = ["javascript:alert(1)", "JAVASCRIPT:alert(1)", " javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "http://example.com/",
+  "https://user@example.com/x", "https://user:pw@example.com/", "https://example.com@evil.example/", "https://:@example.com/", "https://", "https:///x",
+  "https://localhost/", "https://example.com./", "https://exa mple.com/", "https://example.com/\n", "https://example.com/a\u202eb", "https://exa\u200bmple.com/",
+  "https://example.com/" + "a".repeat(500), " https://example.com/", "//example.com/", "https:example.com", "vbscript:x", "https://[::1]/", 7, null, {}, ["https://example.com/"], undefined];
+for (const v of refused) { assert.equal(safeLink(v), "", JSON.stringify(v)); assert.equal(cardSafeLink(v), "", "card: " + JSON.stringify(v)); }
+const kept = [["https://github.com/hermitsh-ai/bridge/pull/7", "https://github.com/hermitsh-ai/bridge/pull/7"],
+  ["HTTPS://Mail.Example.com/inbox#msg-1", "https://mail.example.com/inbox#msg-1"],
+  ["https://example.com:8443/x?a=1", "https://example.com:8443/x?a=1"],
+  ["https://example.com/<script>alert(1)</script>", "https://example.com/%3Cscript%3Ealert(1)%3C/script%3E"],
+  ['https://example.com/"onmouseover="x', "https://example.com/%22onmouseover=%22x"],
+  ["https://evil.example\\@example.com/", "https://evil.example/@example.com/"],
+  ["https://\u0430pple.com/", "https://xn--pple-43d.com/"]];
+for (const [v, want] of kept) { assert.equal(safeLink(v), want, v); assert.equal(cardSafeLink(v), want, "card: " + v); }
+// On the board: a good link is kept as parsed; a bad one is left out with a note that names the line, never the link
+const linked = await show({ items: [{ id: "a", lane: "you", title: "t", link: "https://example.com/x", due: "Fri\n19 Dec" }, { id: "b", lane: "now", title: "t", link: "javascript:alert('pwned')" }] });
+assert.equal(linked.isError, undefined);
+assert.equal(linked.structuredContent.board.items[0].link, "https://example.com/x");
+assert.equal(linked.structuredContent.board.items[0].due, "Fri 19 Dec");
+assert.equal(linked.structuredContent.board.items[1].link, undefined);
+assert.match(linked.content[0].text, /link on line 2 was left out/);
+assert.ok(!linked.content[0].text.includes("pwned"));
+assert.equal((await show({ items: [{ id: "a", lane: "you", title: "t", due: "x".repeat(300) }] })).structuredContent.board.items[0].due.length, 40);
+// The card never writes a link into the page: it is used only to check it, to show its host as text, and to ask the chat app to open it
+assert.deepEqual([...cardSource.matchAll(/it\.link/g)].length, 4, "every use of it.link in card.html is one of the four reviewed ones");
+assert.ok(!/href=/.test(cardSource.replace(/<link [^>]*>/g, "")), "the card builds no href at all");
 
 // A flood gets a short answer
 const junk = await (await post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "show_board", arguments: { items: [{ id: "a", lane: "now", title: "t" }, ...Array(5000).fill(0)] } } })).text();

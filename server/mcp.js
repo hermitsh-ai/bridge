@@ -4,7 +4,7 @@
 
 import { isObj, text, cut, safeId, some, serve } from "./rpc.js";
 
-export const CARD_VERSION = "0.2.1";
+export const CARD_VERSION = "0.3.0";
 export const CARD_URI = `ui://bridge/card-${CARD_VERSION}.html`;
 const LANES = ["you", "now", "next", "auto", "done"];
 const MAX_ITEMS = 200;
@@ -45,6 +45,8 @@ const SHOW = {
         next: { type: "string", description: "Shown when the person opens the line. On a you line: exactly what they must do, and by when if there is a deadline. On other lines: what happens next, and who does it." },
         must: { type: "string", description: "Where and how they take a step that a reply on the card can't settle: a sign-in, a signature, a payment, a yes typed in another chat. Written as a sentence. Shown first, after \"Only you:\", or \"Only you, in the ___ chat:\" when the line's team has a chat. Leave out when a reply on the card can settle it." },
         by: { type: "string", description: "Who asked for it, when that isn't the person: a team, another chat, or someone outside, such as a supplier." },
+        due: { type: "string", description: "When it is due, as the person would say it: \"Fri 19 Dec\", \"tomorrow noon\". Shown on the line until it is done." },
+        link: { type: "string", description: "An https address for where the step sits: the message, document, page or pull request. The card shows its host and opens it when pressed. No user name or password in it; up to 500 characters." },
         since: { type: "string", description: "When the line last changed, as it reads after \"Since\": a date (\"18 Dec\") for an earlier day, a time (\"9:15 AM\") for today. Leave out if you don't know." },
         order: { type: "number", description: "Its place in its lane, lowest first. Without it, lines keep the order they are sent in." }
       } } }
@@ -57,6 +59,19 @@ const SHOW = {
 };
 
 const ID = /^[A-Za-z0-9_.-]{1,60}$/;
+// The same set of hidden characters the card and rpc.js take out of text, here to refuse a link that holds any.
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0\u{e0100}-\u{e01ef}]/u;
+
+/** A line's link: a plain https address with a dotted host, no user name or password, nothing hidden, at most 500
+ *  characters. Returned as the parsed address, so the host the card shows is the host it opens (a look-alike host
+ *  comes out in its xn-- form). The card applies the same rule (safeLink in card.html); test.mjs runs both. */
+export function safeLink(v) {
+  if (typeof v !== "string" || v.length > 500 || !/^https:\/\/[^\s]+$/iu.test(v) || /^https:\/\/[^/?#\\]*@/i.test(v) || HIDDEN.test(v)) return "";
+  let u;
+  try { u = new URL(v); } catch { return ""; }
+  if (u.protocol !== "https:" || u.username || u.password || !u.hostname.includes(".") || u.hostname.endsWith(".") || u.href.length > 600) return "";
+  return u.href;
+}
 
 /** The live board's link, kept only when it is a plain link to an artifact on claude.ai. */
 export function boardUrl(v) {
@@ -67,7 +82,7 @@ export function boardUrl(v) {
 // person should never get a board with lines quietly missing. `notes` are things worth fixing that don't stop it.
 // Lines are named by where they are, never by text the caller sent.
 export function check(args) {
-  const dropped = [], notes = [], items = [], ids = new Set();
+  const dropped = [], notes = [], items = [], ids = new Set(), badLinks = [];
   if (!isObj(args) || !Array.isArray(args.items)) return { dropped: ["give an object with items, the board's lines"], notes, board: null };
   if (!args.items.length) dropped.push("the board has no lines. Don't show an empty board: ask the person what work they mean");
   if (args.items.length > MAX_ITEMS) dropped.push(`there are more than ${MAX_ITEMS} lines: send at most ${MAX_ITEMS}, leaving out the oldest done lines first`);
@@ -80,6 +95,8 @@ export function check(args) {
     ids.add(it.id);
     const out = { id: it.id, lane: it.lane, title: cut(it.title, 200) };
     for (const [k, n] of [["team", 120], ["next", 500], ["must", 500], ["by", 80], ["since", 40]]) if (text(it[k])) out[k] = cut(it[k], n);
+    if (text(it.due)) out.due = cut(it.due, 40);
+    if (it.link !== undefined && it.link !== "") { const l = safeLink(it.link); if (l) out.link = l; else badLinks.push(i + 1); }
     if (typeof it.order === "number" && Number.isFinite(it.order)) out.order = it.order;
     items.push(out);
   }
@@ -88,6 +105,7 @@ export function check(args) {
   if (args.url !== undefined && args.url !== "") { const u = boardUrl(args.url); if (u) board.url = u; else notes.push("url must be an https://claude.ai/artifact/... link, so it was left out"); }
   if (Array.isArray(args.teams)) board.teams = args.teams.slice(0, 40).map(t => typeof t === "string" ? { name: t } : isObj(t) ? t : {}).filter(t => text(t.name))
     .map(t => ({ name: cut(t.name, 60), ...(text(t.short) ? { short: cut(t.short, 20) } : {}), ...(text(t.chat) ? { chat: cut(t.chat, 60) } : {}) }));
+  if (badLinks.length) notes.push(`the link on line${badLinks.length > 1 ? "s" : ""} ${some(badLinks.map(String), 6).join(", ")} was left out: a link must be a plain https address, with no user name or password, up to 500 characters`);
   if (board.teams?.length) {
     const names = new Set(board.teams.map(t => t.name));
     const off = board.items.map((it, i) => it.team && it.team.split("+").some(s => s.trim() && !names.has(s.trim())) ? i + 1 : 0).filter(Boolean);

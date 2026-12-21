@@ -40,7 +40,7 @@ Call `show_board` with the whole board as it stands now. The server keeps nothin
 }
 ```
 
-Lanes: `you` (waiting on the person), `now` (being worked on), `next` (queued), `auto` (runs on its own), `done`. Fill `you` only from where the step really sits, never from memory, and say exactly what they must do in `next`. Use `must` for a step only they can take somewhere you can't reach: a sign-in, a signature, a payment. `since` is when a line last changed: a date ("18 Dec") for an earlier day, a time for today. `team` is a name from `teams`; the person's own work can go under a team named for them.
+Lanes: `you` (waiting on the person), `now` (being worked on), `next` (queued), `auto` (runs on its own), `done`. Fill `you` only from where the step really sits, never from memory, and say exactly what they must do in `next`. Use `must` for a step only they can take somewhere you can't reach: a sign-in, a signature, a payment. `due` is when it is due ("Fri 19 Dec"). `link` is an https address for where the step sits (the message, document or pull request); the card shows its host and opens it when pressed. `since` is when a line last changed: a date ("18 Dec") for an earlier day, a time for today. `team` is a name from `teams`; the person's own work can go under a team named for them.
 
 After the call succeeds, don't repeat the board in text: say only what the card can't, in a line or two. If the call answers with an error, nothing was shown: fix what it names and call again.
 

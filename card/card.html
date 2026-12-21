@@ -85,6 +85,9 @@ button:disabled { cursor: default; opacity: 0.4; }
 .row.open .tag { grid-column: 2; max-width: none; white-space: normal; }
 .tag { max-width: 38%; overflow: hidden; text-overflow: ellipsis; font: 500 0.75rem/1.2 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .tag .flag { color: var(--red); }
+.tag .fresh { color: var(--text); }
+.was { margin: 0; color: var(--muted); font-size: 0.875rem; }
+.go { margin: 0; }
 .more { padding: 0 0.25rem 0.625rem 1.25rem; display: flex; flex-direction: column; gap: 0.375rem; }
 .step { margin: 0; color: var(--secondary); font-size: 0.9375rem; line-height: 1.4; }
 .step b { font-weight: 600; color: var(--text); }
@@ -139,7 +142,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
 //   ui/notifications/tool-input          the board as Claude sent it (the "show_board" tool's arguments)
 //   ui/notifications/tool-result         the same board, checked by the server
 //   ui/message                           "Board replies (n): ...", as the person, when they press Send
-//   ui/open-link                         the live board page, when there is one
+//   ui/open-link                         the live board page, or a line's own link, when the person presses it
 //   ui/request-display-mode, ui/notifications/size-changed
 // This card sends replies into the chat and nowhere else. It makes no network request of its own.
 (() => {
@@ -195,7 +198,8 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     told: Object.create(null),        // what was sent from this card, by line id
     filter: "",
     mode: "inline", host: {}, canFull: false,
-    sending: false, flight: null, said: "", bad: false, copyText: ""
+    sending: false, flight: null, said: "", bad: false, copyText: "",
+    marks: null                       // what moved since the person last saw this board: { lines: { id: "new" | lane it was in }, gone, seen }
   };
 
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -207,13 +211,26 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const okId = v => typeof v === "string" && ID.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
   // The live board's link: only a plain link to an artifact on claude.ai.
   const boardUrl = v => typeof v === "string" && /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]{6,80}$/.test(v) ? v : "";
+  // ── safeLink (the same rule as safeLink in server/mcp.js; server/test.mjs runs both on the same hostile values) ──
+  // A line's link: a plain https address with a dotted host, no user name or password, nothing hidden, at most 500
+  // characters. It comes back as the parsed address, so the host shown is the host it opens (a look-alike host
+  // shows in its xn-- form). It is never put into the page as markup: only its host is shown, as text.
+  const HIDDEN = new RegExp(UNSEEN.source, "u");   // the same set as UNSEEN, without the global flag's memory between calls
+  const safeLink = v => {
+    if (typeof v !== "string" || v.length > 500 || !/^https:\/\/[^\s]+$/iu.test(v) || /^https:\/\/[^/?#\\]*@/i.test(v) || HIDDEN.test(v)) return "";
+    let u; try { u = new URL(v); } catch (e) { return ""; }
+    if (u.protocol !== "https:" || u.username || u.password || !u.hostname.includes(".") || u.hostname.endsWith(".") || u.href.length > 600) return "";
+    return u.href;
+  };
+  // ── end safeLink ──
+  const hostOf = link => { try { return new URL(link).host; } catch (e) { return ""; } };
 
   function load(board) {
     if (!isObj(board) || !Array.isArray(board.items)) { if (!S.board) { S.problem = "The board didn't arrive as a list of lines. Ask Claude to show it again."; render(); } return; }
     const seen = new Set();
     const items = board.items.slice(0, 200).filter(isObj).map((it, i) => ({
       id: okId(it.id) ? it.id : "", lane: LANES.some(l => l.id === it.lane) ? it.lane : "", title: one(it.title).slice(0, 200),
-      team: one(it.team).slice(0, 120), next: one(it.next).slice(0, 500), must: one(it.must).slice(0, 500), by: one(it.by).slice(0, 80), since: one(it.since).slice(0, 40),
+      team: one(it.team).slice(0, 120), next: one(it.next).slice(0, 500), must: one(it.must).slice(0, 500), by: one(it.by).slice(0, 80), since: one(it.since).slice(0, 40), due: one(it.due).slice(0, 40), link: safeLink(it.link),
       order: typeof it.order === "number" && Number.isFinite(it.order) ? it.order : i
     })).filter(it => it.id && it.lane && it.title && !seen.has(it.id) && seen.add(it.id));
     const view = { label: one(board.label).slice(0, 80), headline: one(board.headline).slice(0, 200), sub: one(board.sub).slice(0, 200),
@@ -222,9 +239,9 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const add = t => { if (t.name && !teams.some(x => x.name === t.name)) teams.push(t); };
     for (const t of (Array.isArray(board.teams) ? board.teams : []).slice(0, 40)) {
       const o = typeof t === "string" ? { name: t } : isObj(t) ? t : {};
-      add({ name: one(o.name).slice(0, 60), short: one(o.short).slice(0, 20) || one(o.name).slice(0, 60), chat: one(o.chat).slice(0, 60) || one(o.name).slice(0, 60) });
+      add({ name: one(o.name).slice(0, 60), short: one(o.short).slice(0, 20) || one(o.name).slice(0, 60), chat: one(o.chat).slice(0, 60) });     // a chat is named only when Claude names one
     }
-    for (const it of items) for (const name of it.team.split("+").map(s => s.trim()).filter(Boolean)) add({ name, short: name, chat: name });
+    for (const it of items) for (const name of it.team.split("+").map(s => s.trim()).filter(Boolean)) add({ name, short: name, chat: "" });
     // The same board arrives twice (as Claude sent it, then as the server checked it): nothing changes then.
     const key = JSON.stringify([view, teams, items]);
     if (key === S.key) return;
@@ -240,7 +257,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     }
     for (const id of Object.keys(S.told)) if (!items.some(it => it.id === id)) delete S.told[id];
     if (S.filter && !teams.some(t => t.name === S.filter)) S.filter = "";
-    if (!before.length) recall();
+    if (!before.length) { recall(); mark(); }
     const first = inLane("you")[0];
     if (first && !Object.keys(S.openRows).length) S.openRows[first.id] = true;
     render();
@@ -268,8 +285,9 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const I_FULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>';
   const I_SMALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>';
 
-  const flagsOf = it => [draftOf(it.id) ? '<span class="flag">not sent</span>' : S.told[it.id] ? "replied" : "", it.must ? '<span class="flag">do in chat</span>' : ""].filter(Boolean).join(" · ");
-  const tagOf = it => [flagsOf(it), teamsOf(it).map(shortOf).map(esc).join("+")].filter(Boolean).join(" · ");
+  const flagsOf = it => [draftOf(it.id) ? '<span class="flag">not sent</span>' : S.told[it.id] ? "replied" : "", it.must ? `<span class="flag">${chatOf(it) ? "do in chat" : "only you"}</span>` : ""].filter(Boolean).join(" · ");
+  const freshOf = it => { const m = S.marks?.lines[it.id]; return m === "new" ? '<span class="fresh">new</span>' : m ? '<span class="fresh">moved</span>' : ""; };
+  const tagOf = it => [freshOf(it), flagsOf(it), it.due && it.lane !== "done" ? `due ${esc(it.due)}` : "", teamsOf(it).map(shortOf).map(esc).join("+")].filter(Boolean).join(" · ");
 
   function row(l, it) {
     const open = !!S.openRows[it.id];
@@ -279,7 +297,10 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       const parts = [];
       if (it.must) parts.push(`<p class="must"><b>Only you${chatOf(it) ? `, in the ${esc(chatOf(it))} chat` : ""}:</b> ${esc(it.must)}</p>`);
       if (it.next) parts.push(`<p class="step">${l.label ? `<b>${l.label}:</b> ` : ""}${esc(it.next)}</p>`);
+      if (it.link) parts.push(`<p class="go"><button class="link" data-act="go" data-id="${esc(it.id)}">Open ${esc(hostOf(it.link))}</button></p>`);
       if (it.by || it.since) parts.push(`<p class="by label">${[it.by ? `Asked by ${esc(it.by)}` : "", it.since ? `Since ${esc(it.since)}` : ""].filter(Boolean).join(" · ")}</p>`);
+      const was = S.marks?.lines[it.id];
+      if (was && was !== "new") parts.push(`<p class="was">Was in ${esc(LANES.find(x => x.id === was)?.title || was)} when you last saw this board.</p>`);
       if (S.told[it.id]) parts.push(`<p class="told">You: ${esc(S.told[it.id])} · handed to the chat</p>`);
       if (l.id !== "done" || draft) parts.push(`<div class="reply"><input type="text" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="600" placeholder="Reply…" value="${esc(S.drafts[it.id] || "")}">${l.id === "you" ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${/^Done\./.test(draft)}">I've done this</button>` : ""}</div><p class="unsent" data-unsent="${esc(it.id)}" ${draft ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
       more = `<div class="more">${parts.join("")}</div>`;
@@ -308,7 +329,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const full = S.mode === "fullscreen";
     const sizer = S.canFull ? `<button class="icon-btn" data-act="${full ? "inline" : "full"}" aria-label="${full ? "Back to the chat" : "Open the whole board"}">${full ? I_SMALL : I_FULL}</button>` : "";
     const bar = `<div class="bar"><span class="brand">${MARK}Bridge</span><span class="grow"></span><span class="label">${esc(b.label)}</span>${sizer}</div>`;
-    const snap = `<p class="snap">A snapshot${b.asOf ? ` from ${esc(b.asOf)}` : ""}. It doesn't change here: ask Claude to show the board again for a newer one.</p>`;
+    const snap = `<p class="snap">${movedLine()}A snapshot${b.asOf ? ` from ${esc(b.asOf)}` : ""}. It doesn't change here: ask Claude to show the board again for a newer one.</p>`;
     const headline = b.headline ? `<p class="headline">${esc(b.headline)}${b.sub ? ` <span>${esc(b.sub)}</span>` : ""}</p>` : "";
     const chips = full && S.teams.length > 1 ? `<div class="teams" role="group" aria-label="Show one team">${S.teams.map(t => {
       const mine = S.items.filter(it => teamsOf(it).includes(t.name));
@@ -352,16 +373,54 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
 
   // What has been typed and handed over is kept in this browser, where it allows, so a card the chat app rebuilds
   // comes back as it was left. It is kept under the tool call's id, or under the board itself; it goes nowhere else.
-  const keyOf = () => { let h = 0; const k = String(S.host.toolInfo?.id ?? S.key); for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return "bridge:" + (h >>> 0).toString(36); };
-  function keep() { try { localStorage.setItem(keyOf(), JSON.stringify({ d: { ...S.drafts }, t: { ...S.told }, at: Date.now() })); } catch (e) {} }
+  const hash = k => { let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const keyOf = () => "bridge:" + hash(String(S.host.toolInfo?.id ?? S.key));
+  function keep() { try { localStorage.setItem(keyOf(), JSON.stringify({ d: { ...S.drafts }, t: { ...S.told }, m: S.marks, at: Date.now() })); } catch (e) {} }
   function recall() {
     try {
       const d = JSON.parse(localStorage.getItem(keyOf()) || "null");
       if (!isObj(d)) return;
+      if (isObj(d.m) && isObj(d.m.lines)) {
+        const lines = Object.create(null);
+        for (const [id, v] of Object.entries(d.m.lines)) if (S.items.some(it => it.id === id) && (v === "new" || LANES.some(l => l.id === v))) lines[id] = v;
+        S.marks = { lines, gone: Number.isInteger(d.m.gone) && d.m.gone >= 0 ? Math.min(d.m.gone, 200) : 0 };
+      }
       for (const [from, to] of [[d.d, S.drafts], [d.t, S.told]]) if (isObj(from)) for (const [id, v] of Object.entries(from)) {
         if (typeof v === "string" && (id === NEW || S.items.some(it => it.id === id)) && to[id] === undefined) to[id] = v.slice(0, 600);
       }
     } catch (e) {}
+  }
+
+  // What moved since the person last saw this board: kept in this browser only, under the board's label, as each
+  // line's id and lane and nothing that a line says. A card works out its marks once, from what was kept before it
+  // was shown, and keeps them with its drafts. So a card the chat app draws again later shows the marks it first
+  // had, and doesn't compare itself with a newer board. The first time a board is seen, nothing is marked.
+  const seenKey = () => "bridge-seen:" + hash(S.board?.label || "");
+  function mark() {
+    if (S.marks) return;
+    S.marks = { lines: Object.create(null), gone: 0 };
+    try {
+      const prev = JSON.parse(localStorage.getItem(seenKey()) || "null");
+      if (isObj(prev) && isObj(prev.l)) {
+        for (const it of S.items) {
+          const was = Object.hasOwn(prev.l, it.id) ? prev.l[it.id] : undefined;
+          if (was === undefined) S.marks.lines[it.id] = "new";
+          else if (was !== it.lane && LANES.some(l => l.id === was)) S.marks.lines[it.id] = was;
+        }
+        S.marks.gone = Object.keys(prev.l).filter(id => !S.items.some(it => it.id === id)).length;
+      }
+      const l = {};
+      for (const it of S.items) l[it.id] = it.lane;
+      localStorage.setItem(seenKey(), JSON.stringify({ l, at: Date.now() }));
+    } catch (e) {}
+    keep();
+  }
+  function movedLine() {
+    const m = S.marks;
+    if (!m) return "";
+    const vals = Object.values(m.lines), fresh = vals.filter(v => v === "new").length, moved = vals.length - fresh;
+    const bits = [fresh ? `${fresh} new` : "", moved ? `${moved} moved` : "", m.gone ? `${m.gone} gone` : ""].filter(Boolean);
+    return bits.length ? `<b>Since you last saw it:</b> ${bits.join(", ")}. ` : "";
   }
 
   let lastH = 0;
@@ -449,6 +508,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     else if (act === "full") setMode("fullscreen");
     else if (act === "inline") setMode("inline");
     else if (act === "link") request("ui/open-link", { url: S.board.url }, 120000).catch(() => {});
+    else if (act === "go") { const it = S.items.find(x => x.id === id); if (it?.link) request("ui/open-link", { url: it.link }, 120000).catch(() => {}); }
     else if (act === "feedback") request("ui/open-link", { url: "https://bridge.hermitsh.ai/feedback" }, 120000).catch(() => {});
   });
   app.addEventListener("input", e => {

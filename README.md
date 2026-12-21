@@ -87,7 +87,9 @@ to leave the headline, other teams' lines and your replies to the coordinator.
 
 `card/` and `server/` are a small connector that shows the board as a card inside the conversation: what needs you
 first, the other lanes folded, a reply line on each thing that needs you with a one-tap "I've done this", and full screen
-for the whole board. What you send from the card goes into the chat as your own message.
+for the whole board. A line can carry a due date and a link to where its step sits, shown by its host. When the same
+board is shown again, the card marks what is new or has moved since you last saw it; it keeps only each line's id and
+lane in your browser to do that. What you send from the card goes into the chat as your own message.
 
 The connector is one tool, `show_board`. The connector is a small Cloudflare Worker with no storage: it holds each request in memory only long enough to
 answer it, and it writes no logs. What passes through it is what Claude sends: the board's lines, including anything
