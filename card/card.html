@@ -42,7 +42,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 
 .bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.625rem 0.5rem 0.25rem 1rem; }
 .brand { flex: none; display: inline-flex; align-items: center; gap: 0.4375rem; font-weight: 600; font-size: 0.9375rem; white-space: nowrap; }
-.brand svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--red); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.brand svg { width: 1.375rem; height: 1.375rem; flex: none; color: var(--text); }
 .bar .label { flex: 1 1 0; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 27rem) { .bar .label { visibility: hidden; } }
 .stamp { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; font: 500 0.625rem/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
@@ -259,7 +259,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   }
 
   // ── drawing ──
-  const MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="4"/><path d="M11 6h10"/><circle cx="5" cy="12" r="2"/><path d="M11 12h8"/><circle cx="5" cy="18" r="2"/><path d="M11 18h6"/></svg>';
+  const MARK = '<svg viewBox="40 40 432 432" aria-hidden="true"><g transform="translate(0 -15)"><path d="M173.2 206.1L338.8 317.9" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round"/><path d="M256 222V432" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round"/><circle cx="256" cy="158" r="42" fill="currentColor"/><rect x="67.1" y="118.9" width="96" height="96" rx="3" fill="var(--red)" stroke="var(--red)" stroke-width="30" stroke-linejoin="round" transform="rotate(-12 115.1 166.9)"/><rect x="348.9" y="309.1" width="96" height="96" rx="3" fill="none" stroke="currentColor" stroke-width="30" stroke-linejoin="round" transform="rotate(-12 396.9 357.1)"/></g></svg>';
   const I_FULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>';
   const I_SMALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>';
 
