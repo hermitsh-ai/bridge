@@ -16,7 +16,7 @@ assert.equal(init.result.protocolVersion, "2025-06-18");
 assert.match(init.result.instructions, /Board replies/);
 // Claude's apps pass on the first 2,048 characters and no more
 assert.ok(init.result.instructions.length <= 2048, `the instructions are ${init.result.instructions.length} characters; Claude's apps keep 2,048`);
-for (const must of ["not that yes", "type yes", "whole board", "never from memory", "nothing was shown"]) assert.ok(init.result.instructions.includes(must), must);
+for (const must of ["not that yes", "a yes typed in the chat", "whole board", "never from memory", "nothing was shown"]) assert.ok(init.result.instructions.includes(must), must);
 assert.equal((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
 
 // The tool and its card
@@ -42,7 +42,7 @@ assert.equal(good.structuredContent.board.teams.length, 2);
 assert.match(good.content[0].text, /2 lines, 1 waiting/);
 // The yes rule travels with every result too, not only in instructions a client may cut
 assert.match(good.content[0].text, /never the yes for sending, spending, publishing, deleting or signing/);
-assert.match(good.content[0].text, /type yes there/);
+assert.match(good.content[0].text, /a yes typed in the chat that will do it/);
 assert.match(good.content[0].text, /url must be/);
 // A line that can't be shown stops the card, and so does an empty board
 const part = await show({ items: [{ id: "a", lane: "you", title: "Do A" }, { id: "a", lane: "now", title: "again" }, { id: "b", lane: "later", title: "bad lane" }] });
