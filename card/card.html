@@ -372,7 +372,8 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   }
 
   // What has been typed and handed over is kept in this browser, where it allows, so a card the chat app rebuilds
-  // comes back as it was left. It is kept under the tool call's id, or under the board itself; it goes nowhere else.
+  // comes back as it was left. It is kept under the tool call's id, or under the board itself; it goes nowhere else,
+  // and sweep() drops it after 30 days.
   const hash = k => { let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const keyOf = () => "bridge:" + hash(String(S.host.toolInfo?.id ?? S.key));
   function keep() { try { localStorage.setItem(keyOf(), JSON.stringify({ d: { ...S.drafts }, t: { ...S.told }, m: S.marks, at: Date.now() })); } catch (e) {} }
@@ -422,6 +423,24 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const bits = [fresh ? `${fresh} new` : "", moved ? `${moved} moved` : "", m.gone ? `${m.gone} gone` : ""].filter(Boolean);
     return bits.length ? `<b>Since you last saw it:</b> ${bits.join(", ")}. ` : "";
   }
+
+  // ── sweep ──
+  // Everything this card keeps in the browser ("bridge:" drafts and marks, "bridge-seen:" lanes) carries the time it
+  // was last written, and is dropped 30 days after that. Anything of ours without a readable time goes too. Nothing
+  // that isn't ours is touched.
+  const KEEP_FOR = 30 * 24 * 60 * 60 * 1000;
+  function sweep(now = Date.now()) {
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (typeof k !== "string" || !/^bridge(-seen)?:/.test(k)) continue;
+        let at = NaN;
+        try { at = JSON.parse(localStorage.getItem(k))?.at; } catch (e) {}
+        if (!(typeof at === "number" && now - at < KEEP_FOR)) localStorage.removeItem(k);
+      }
+    } catch (e) {}
+  }
+  // ── end sweep ──
 
   let lastH = 0;
   function sized() {
@@ -530,6 +549,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
 
   // ── start ──
+  sweep();
   const lost = text => { if (!S.board) { S.problem = text; render(); } };
   on("ui/notifications/tool-input", p => load(p.arguments));
   on("ui/notifications/tool-result", r => {

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { handle, boardUrl, safeLink, CARD_URI } from "./mcp.js";
 
 const file = p => readFileSync(new URL(p, import.meta.url), "utf8");
-const assets = { feedback: file("../site/feedback.html"), llms: file("../site/llms.txt"), card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg") };
+const assets = { feedback: file("../site/feedback.html"), llms: file("../site/llms.txt"), card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg"), privacy: file("../site/privacy.html") };
 const post = body => handle(new Request("https://x.test/mcp", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), assets);
 let id = 0;
 const rpc = async (method, params) => (await post({ jsonrpc: "2.0", id: ++id, method, params })).json();
@@ -105,6 +105,25 @@ assert.equal((await show({ items: [{ id: "a", lane: "you", title: "t", due: "x".
 assert.deepEqual([...cardSource.matchAll(/it\.link/g)].length, 4, "every use of it.link in card.html is one of the four reviewed ones");
 assert.ok(!/href=/.test(cardSource.replace(/<link [^>]*>/g, "")), "the card builds no href at all");
 
+// What the card keeps in the browser is dropped after 30 days, and nothing that isn't the card's is touched
+const sweepOf = store => new Function("localStorage", between("  const KEEP_FOR = ", "  // ── end sweep ──") + "\nreturn sweep;")(store);
+const fakeStore = entries => { const m = new Map(entries); return { m, get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => m.has(k) ? m.get(k) : null, removeItem: k => { m.delete(k); } }; };
+const DAY = 24 * 60 * 60 * 1000, NOW = 1_800_000_000_000;
+const store = fakeStore([
+  ["bridge:fresh", JSON.stringify({ d: { a: "hi" }, at: NOW - 29 * DAY })],
+  ["bridge:old", JSON.stringify({ d: { a: "hi" }, at: NOW - 31 * DAY })],
+  ["bridge-seen:fresh", JSON.stringify({ l: { a: "you" }, at: NOW - DAY })],
+  ["bridge-seen:old", JSON.stringify({ l: { a: "you" }, at: NOW - 30 * DAY })],
+  ["bridge:no-time", JSON.stringify({ d: {} })],
+  ["bridge:junk", "{not json"],
+  ["bridge:string-time", JSON.stringify({ at: String(NOW) })],
+  ["answers:other-app", JSON.stringify({ at: 0 })],
+  ["bridgeless", "x"]
+]);
+sweepOf(store)(NOW);
+assert.deepEqual([...store.m.keys()].sort(), ["answers:other-app", "bridge-seen:fresh", "bridge:fresh", "bridgeless"]);
+assert.ok(cardSource.includes("  sweep();\n"), "the card sweeps when it starts");
+
 // A flood gets a short answer
 const junk = await (await post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "show_board", arguments: { items: [{ id: "a", lane: "now", title: "t" }, ...Array(5000).fill(0)] } } })).text();
 assert.ok(junk.length < 4000, `a junk board answered with ${junk.length} characters`);
@@ -129,7 +148,15 @@ assert.equal((await get("/mcp")).status, 405);
 assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }) }), assets)).status, 200);
 const home = await (await get("/")).text();
 assert.ok(home.includes("https://x.test/mcp") && !home.includes("{{ORIGIN}}"));
-for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml"]) assert.equal((await get(p)).status, 200, p);
+for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
+// The privacy page: served with its address filled in, and linked from the landing page, llms.txt and the sitemap
+const privacy = await (await get("/privacy")).text();
+assert.ok(privacy.includes("https://x.test/mcp") && !privacy.includes("{{ORIGIN}}"));
+for (const must of ["30 days", "kept up to a year", "support@hermitsh.ai", "nothing a line says"]) assert.ok(privacy.toLowerCase().includes(must.toLowerCase()), must);
+assert.ok(!/\bwe\b/i.test(privacy.replace(/<[^>]+>/g, " ")), "house voice: never we");
+assert.ok(home.includes('href="/privacy"'));
+assert.ok((await (await get("/llms.txt")).text()).includes("https://x.test/privacy"));
+assert.ok((await (await get("/sitemap.xml")).text()).includes("https://x.test/privacy"));
 assert.equal((await get("/preview/")).status, 404);
 for (const p of ["/nope", "/.well-known/oauth-protected-resource", "/register"]) assert.equal((await get(p)).status, 404, p);
 // Feedback: kept only when the human check passes
