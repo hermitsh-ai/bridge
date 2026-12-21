@@ -52,7 +52,7 @@ export function answer(msg, s) {
     case "tools/list":
       return ok(msg.id, { tools: [s.tool] });
     case "tools/call":
-      if (p.name !== s.tool.name) return fail(msg.id, -32602, `There is no tool named ${cut(p.name, 60) || "that"}.`);
+      if (p.name !== s.tool.name) return fail(msg.id, -32602, `There is no tool named ${cut(p.name, 60) || "that"}. The one tool here is ${s.tool.name}.`);
       return ok(msg.id, s.call(p.arguments));
     case "resources/list":
       return ok(msg.id, { resources: [{ uri: s.cardUri, name: s.cardName, mimeType: CARD_MIME, _meta: { ui: UI } }] });
@@ -97,6 +97,15 @@ async function feedback(request, s, env) {
   return json({ ok: true });
 }
 
+/** Feedback is kept for up to a year. A daily cron calls this; it clears the whole shared table, every app's rows,
+ *  so whichever Worker runs it first keeps the promise for all of them. Returns how many rows went. */
+export const KEEP_FEEDBACK_MS = 365 * 24 * 60 * 60 * 1000;
+export async function prune(env, now = Date.now()) {
+  if (!env?.FEEDBACK) return 0;
+  const r = await env.FEEDBACK.prepare("DELETE FROM feedback WHERE at < ?").bind(now - KEEP_FEEDBACK_MS).run();
+  return r?.meta?.changes ?? 0;
+}
+
 /** Reads a request's body up to a limit, whatever its content-length says. Null when it is larger. */
 async function read(request, max) {
   if (Number(request.headers.get("content-length") || 0) > max) return null;
@@ -129,7 +138,7 @@ export async function serve(request, s, env) {
       const a = s.assets;
       if (path === "/" && a.landing) return page(a.landing.replaceAll("{{ORIGIN}}", url.origin), "text/html; charset=utf-8");
       if (path === "/preview" && a.preview) return page(a.preview, "text/html; charset=utf-8");
-      if (path === "/privacy" && a.privacy) return page(a.privacy.replaceAll("{{ORIGIN}}", url.origin), "text/html; charset=utf-8");
+      if (path === "/privacy" && a.privacy) return page(a.privacy, "text/html; charset=utf-8");
       if (path === "/card.html") return page(a.card, "text/html; charset=utf-8");
       if (path === "/preview-data.js" && a.previewData) return page(a.previewData, "text/javascript; charset=utf-8");
       if (path === "/logo.svg" && a.logo) return page(a.logo, "image/svg+xml");
@@ -149,6 +158,6 @@ export async function serve(request, s, env) {
     const out = answer(body, s);
     return out ? json(out) : new Response(null, { status: 202, headers: HEADERS });
   } catch {
-    return json(fail(null, -32603, "Internal error."), 500);
+    return json(fail(null, -32603, "Something went wrong on this server, not in your request. Send the same request once more."), 500);
   }
 }

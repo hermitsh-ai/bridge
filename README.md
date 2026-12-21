@@ -165,9 +165,9 @@ a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
 - The artifact starts private to you, and the skill never shares it. If you share it, anyone who can open it can read
   every line and every reply, and anyone you let interact can send replies, which the board shows as "You" whoever
   wrote them. So titles name the work, not private matters, and a shared board is best kept to people you trust.
-- Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only.
+- Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only, and dropped once the board has gone 30 days unused.
 - The plugin's author receives nothing from the page: no lines, no replies, no usage figures, no requests.
-- The hosted connector's feedback form (`/feedback`) is the one thing that is kept: the kind, the words, an address if one is given, and the time, behind a human check. It is kept up to a year, then deleted.
+- The hosted connector's feedback form (`/feedback`) is the one thing that is kept: the kind, the words, an address if one is given, and the time, behind a human check. What you send is kept for up to a year, then deleted.
 - The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each after 30 days.
 - The hosted connector's full privacy page is at https://bridge.hermitsh.ai/privacy.
 - The card's connector is separate, and what it sees is set out under "The card in the chat". Whoever runs a connector can see how many requests it gets, but not what they held.

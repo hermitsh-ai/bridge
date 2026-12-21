@@ -6,7 +6,7 @@
 <title>Bridge: privacy</title>
 <meta name="description" content="What the Bridge connector sees and for how long, what the feedback form keeps, and what stays in your own browser.">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
-<link rel="canonical" href="{{ORIGIN}}/privacy">
+<link rel="canonical" href="https://bridge.hermitsh.ai/privacy">
 <style>
 :root { color-scheme: light dark; --paper: #f5f2eb; --text: #141414; --secondary: #4d4d4d; --muted: #666; --rule: rgba(0,0,0,.15); --red: #8c2e26;
   --serif: Charter, "Bitstream Charter", "Iowan Old Style", ui-serif, Georgia, serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
@@ -47,7 +47,7 @@ footer p { margin: 0 0 .375rem; }
 <p class="lead">Bridge has no accounts and no database of boards. This page says what it does see, how long anything is kept, and where.</p>
 
 <p class="label">The connector</p>
-<p>The connector is the address you add to Claude: {{ORIGIN}}/mcp, or https://connect.hermitsh.ai/mcp, which passes the same calls to it.</p>
+<p>The connector is the address you add to Claude: https://bridge.hermitsh.ai/mcp, or https://connect.hermitsh.ai/mcp, which passes the same calls to it.</p>
 <ul>
 <li><b>What it sees:</b> what Claude sends when it shows you a board. That is the board&rsquo;s lines and labels, including anything Claude copies onto them from your chat, a message or a document.</li>
 <li><b>For how long:</b> only while it answers, usually well under a second. It holds the board in memory, checks it, sends it back to your chat as the card, and forgets it.</li>
@@ -59,13 +59,13 @@ footer p { margin: 0 0 .375rem; }
 <ul>
 <li>The card runs inside your chat app. It makes no network request of its own. What you send from it goes into the chat as your own message, and nowhere else.</li>
 <li>Where your chat app allows it, the card keeps a few things in your own browser: words you have typed but not sent, what you have sent from it, and, for each board, the id and lane of each line, so that next time it can mark what is new or has moved. It keeps nothing a line says for that.</li>
-<li>These never leave your browser. Each is dropped after 30 days. Clearing your browser&rsquo;s data for the chat app removes them sooner.</li>
+<li>These never leave your browser. Each is dropped once it is 30 days old, the next time a Bridge card opens. Clearing your browser&rsquo;s data for the chat app removes them sooner.</li>
 </ul>
 
 <p class="label">The feedback form</p>
 <ul>
 <li><a href="/feedback">The form</a> keeps what you send: the kind of feedback, your words, an address if you give one, the time, and that it was about Bridge. Nothing else about you.</li>
-<li>It is kept up to a year, then deleted. It is read by hermitsh to fix and improve the apps, and is not shared or sold.</li>
+<li>What you send is kept for up to a year, then deleted. It is read by hermitsh to fix and improve the apps, and is not shared or sold.</li>
 <li>To check that you are a person, the form loads Cloudflare Turnstile, which runs in your browser under Cloudflare&rsquo;s privacy policy.</li>
 <li>To have what you sent deleted sooner, write to support@hermitsh.ai.</li>
 </ul>
@@ -74,7 +74,7 @@ footer p { margin: 0 0 .375rem; }
 <p>The pages on this site set no cookies, run no analytics and load nothing from anywhere else. The one exception is the feedback form&rsquo;s check, above.</p>
 
 <p class="label">The board page</p>
-<p>The Bridge plugin keeps a board as a private page in your own claude.ai account. hermitsh receives nothing from it. That page keeps its unsent drafts, which lanes are open, and its comment thread in your browser, for as long as you use that board.</p>
+<p>The Bridge plugin keeps a board as a private page in your own claude.ai account. hermitsh receives nothing from it. That page keeps its unsent drafts, which lanes are open, and its comment thread in your browser, and drops them once the board has gone 30 days unused, the next time a board page opens.</p>
 
 <p class="label">Who to write to</p>
 <p>Bridge is run by hermitsh (Woods LLC). Questions about this page, or a request to delete what you sent: support@hermitsh.ai.</p>

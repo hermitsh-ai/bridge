@@ -123,6 +123,20 @@ const store = fakeStore([
 sweepOf(store)(NOW);
 assert.deepEqual([...store.m.keys()].sort(), ["answers:other-app", "bridge-seen:fresh", "bridge:fresh", "bridgeless"]);
 assert.ok(cardSource.includes("  sweep();\n"), "the card sweeps when it starts");
+// The board page does the same for every board's keys, and only for keys beside a "-bridge-at"
+const pageSource = file("../skills/board/template.html");
+const pageBetween = (a, b) => { const i = pageSource.indexOf(a), j = pageSource.indexOf(b, i); assert.ok(i > 0 && j > i, a); return pageSource.slice(i, j); };
+const boardSweep = new Function("localStorage", pageBetween("  var KEEP_FOR = ", "  // ── end board sweep ──") + "\nreturn sweepBoards;");
+const pageStore = fakeStore([
+  ["news-bridge-at", String(NOW - 31 * DAY)], ["news-lanes", "{}"], ["news-drafts", "{}"], ["news-thread", "t1"],
+  ["my-board-bridge-at", String(NOW - 2 * DAY)], ["my-board-lanes", "{}"], ["my-board-drafts", "{}"],
+  ["junk-bridge-at", "not a time"], ["junk-drafts", "{}"],
+  ["legacy-lanes", "{}"], ["legacy-drafts", "{}"],
+  ["other-app-at", String(0)], ["other-app-lanes", "{}"]
+]);
+boardSweep(pageStore)(NOW);
+assert.deepEqual([...pageStore.m.keys()].sort(), ["legacy-drafts", "legacy-lanes", "my-board-bridge-at", "my-board-drafts", "my-board-lanes", "other-app-at", "other-app-lanes"]);
+assert.ok(pageSource.includes("    sweepBoards(Date.now());\n"), "the board page sweeps when its board opens");
 
 // A flood gets a short answer
 const junk = await (await post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "show_board", arguments: { items: [{ id: "a", lane: "now", title: "t" }, ...Array(5000).fill(0)] } } })).text();
@@ -151,8 +165,8 @@ assert.ok(home.includes("https://x.test/mcp") && !home.includes("{{ORIGIN}}"));
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
 // The privacy page: served with its address filled in, and linked from the landing page, llms.txt and the sitemap
 const privacy = await (await get("/privacy")).text();
-assert.ok(privacy.includes("https://x.test/mcp") && !privacy.includes("{{ORIGIN}}"));
-for (const must of ["30 days", "kept up to a year", "support@hermitsh.ai", "nothing a line says"]) assert.ok(privacy.toLowerCase().includes(must.toLowerCase()), must);
+assert.ok(privacy.includes("https://bridge.hermitsh.ai/mcp") && !privacy.includes("{{ORIGIN}}"));
+for (const must of ["30 days", "What you send is kept for up to a year, then deleted.", "support@hermitsh.ai", "nothing a line says"]) assert.ok(privacy.toLowerCase().includes(must.toLowerCase()), must);
 assert.ok(!/\bwe\b/i.test(privacy.replace(/<[^>]+>/g, " ")), "house voice: never we");
 assert.ok(home.includes('href="/privacy"'));
 assert.ok((await (await get("/llms.txt")).text()).includes("https://x.test/privacy"));

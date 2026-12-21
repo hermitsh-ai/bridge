@@ -191,13 +191,36 @@ summary::-webkit-details-marker { display: none; }
   // or written until meta/board has answered. Words typed before then win over stored ones.
   var store = "";
   function sk(name) { return store + "-" + name; }
-  function saveLanes() { if (store) { try { localStorage.setItem(sk("lanes"), JSON.stringify(openLanes)); } catch (e) {} } }
-  function saveDrafts() { if (store) { try { localStorage.setItem(sk("drafts"), JSON.stringify(drafts)); } catch (e) {} } }
-  function keepThread(id) { thread = id || null; if (store) { try { if (thread) localStorage.setItem(sk("thread"), thread); else localStorage.removeItem(sk("thread")); } catch (e) {} } }
+  function stamp() { if (store) { try { localStorage.setItem(sk("bridge-at"), String(Date.now())); } catch (e) {} } }
+  function saveLanes() { if (store) { try { localStorage.setItem(sk("lanes"), JSON.stringify(openLanes)); } catch (e) {} stamp(); } }
+  function saveDrafts() { if (store) { try { localStorage.setItem(sk("drafts"), JSON.stringify(drafts)); } catch (e) {} stamp(); } }
+  function keepThread(id) { thread = id || null; if (store) { try { if (thread) localStorage.setItem(sk("thread"), thread); else localStorage.removeItem(sk("thread")); } catch (e) {} stamp(); } }
+
+  // ── board sweep ──
+  // What this page keeps in the browser is dropped once a board has gone 30 days unused. "<storageKey>-bridge-at"
+  // holds when each board's keys were last written; whenever a board page opens, every board whose time is older
+  // than 30 days loses its keys. Only keys beside a "-bridge-at" are touched. Keys kept from before this was
+  // recorded start their 30 days when their board next opens.
+  var KEEP_FOR = 30 * 24 * 60 * 60 * 1000;
+  function sweepBoards(now) {
+    try {
+      var stale = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var m = /^([A-Za-z0-9_.-]{1,60})-bridge-at$/.exec(localStorage.key(i) || "");
+        if (!m) continue;
+        var at = Number(localStorage.getItem(m[0]));
+        if (!(at > 0 && now - at < KEEP_FOR)) stale.push(m[1]);
+      }
+      stale.forEach(function (p) { ["lanes", "drafts", "thread", "bridge-at"].forEach(function (n) { localStorage.removeItem(p + "-" + n); }); });
+    } catch (e) {}
+  }
+  // ── end board sweep ──
   function storeOf(m) { var k = m ? str(m.storageKey) : ""; return /^[A-Za-z0-9_.-]{1,60}$/.test(k) ? k : DEFAULT_STORE; }
   function useStore(prefix) {
     if (store) return;
     store = prefix;
+    sweepBoards(Date.now());
+    try { if (!localStorage.getItem(sk("bridge-at"))) stamp(); } catch (e) {}
     try {
       var saved = JSON.parse(localStorage.getItem(sk("lanes")) || "null");
       if (saved && typeof saved === "object") LANES.forEach(function (l) { if (typeof saved[l.id] === "boolean") openLanes[l.id] = saved[l.id]; });
