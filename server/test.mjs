@@ -48,7 +48,11 @@ assert.equal(part.structuredContent, undefined);
 assert.match(part.content[0].text, /line 2 uses an id/);
 assert.equal((await show({})).isError, true);
 assert.match((await show({ items: [] })).content[0].text, /no lines/);
-assert.equal((await show({ items: Array.from({ length: 500 }, (_, i) => ({ id: `l${i}`, lane: "now", title: "t" })) })).isError, true);
+const tooMany = await show({ items: Array.from({ length: 500 }, (_, i) => ({ id: `l${i}`, lane: "now", title: "t" })) });
+assert.equal(tooMany.isError, true);
+assert.match(tooMany.content[0].text, /send at most 200/);
+assert.equal(tools.result.tools[0].annotations.readOnlyHint, true);
+assert.equal(tools.result.tools[0].title, "Show the board");
 assert.equal((await show({ items: Array.from({ length: 200 }, (_, i) => ({ id: `l${i}`, lane: "now", title: "t" })) })).structuredContent.board.items.length, 200);
 
 // Ids that would be unsafe as keys, or aren't strings, and are never echoed back

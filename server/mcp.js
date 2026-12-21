@@ -51,7 +51,7 @@ const SHOW = {
     }
   },
   outputSchema: { type: "object", properties: { board: { type: "object", description: "The board as the card shows it: label, headline, teams and items." } } },
-  annotations: { title: "Show the board", readOnlyHint: true, openWorldHint: false },
+  annotations: { title: "Show the board", readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   // The card, named three ways: the MCP Apps standard, its older flat form, and the name ChatGPT also reads.
   _meta: { ui: { resourceUri: CARD_URI }, "ui/resourceUri": CARD_URI, "openai/outputTemplate": CARD_URI }
 };
@@ -70,7 +70,7 @@ export function check(args) {
   const dropped = [], notes = [], items = [], ids = new Set();
   if (!isObj(args) || !Array.isArray(args.items)) return { dropped: ["give an object with items, the board's lines"], notes, board: null };
   if (!args.items.length) dropped.push("the board has no lines. Don't show an empty board: ask the person what work they mean");
-  if (args.items.length > MAX_ITEMS) dropped.push(`there are more than ${MAX_ITEMS} lines`);
+  if (args.items.length > MAX_ITEMS) dropped.push(`there are more than ${MAX_ITEMS} lines: send at most ${MAX_ITEMS}, leaving out the oldest done lines first`);
   for (const [i, it] of args.items.slice(0, MAX_ITEMS).entries()) {
     const name = `line ${i + 1}`;
     if (!isObj(it) || !text(it.title)) { dropped.push(`${name} has no title`); continue; }
