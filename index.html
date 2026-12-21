@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who's on what</title>
+<meta name="claude:search" content="Who's on what: a live, compact status board for a small team of people or AI chats. Each piece of work is one line: what is waiting on the owner, what each team is working on now, what is queued next, what runs on its own and what was finished. Lines and sections open as drop-downs for detail, and each line has a box to reply to the coordinator. Dense ledger rows in black, white and red, also called a command center, activity monitor or team tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Who's on what. Everything that names a person, a team or a project comes from the board's own data (meta/board),
+   never from this file, so one page serves any board. Layout idea: a dense ledger. Every item is one line that opens for detail and a reply box; lanes are drop-downs that flow into as many columns as the pane fits. */
+:root {
+  --bg: #ffffff;
+  --ink: #0d0d0d;
+  --soft: rgba(13, 13, 13, 0.6);
+  --ghost: rgba(13, 13, 13, 0.14);
+  --you: #9c2b22;
+  --wash: rgba(156, 43, 34, 0.07);
+  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --label: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b0b0b;
+    --ink: #f3f1ee;
+    --soft: rgba(243, 241, 238, 0.58);
+    --ghost: rgba(243, 241, 238, 0.18);
+    --you: #e0796d;
+    --wash: rgba(224, 121, 109, 0.12);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b0b0b;
+  --ink: #f3f1ee;
+  --soft: rgba(243, 241, 238, 0.58);
+  --ghost: rgba(243, 241, 238, 0.18);
+  --you: #e0796d;
+  --wash: rgba(224, 121, 109, 0.12);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 0.9375rem/1.3 var(--display); }
+.page { padding: 0.625rem 0.875rem 2rem; display: flex; flex-direction: column; gap: 0.5rem; }
+button { font: inherit; color: inherit; }
+
+/* Top: name, headline, a box to tell the coordinator something, counts, one row of teams */
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.75rem; }
+h1 { font: 600 1.0625rem/1.2 var(--display); margin: 0; }
+h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); margin-right: 0.375rem; }
+.stamp { font: 400 0.625rem/1.3 var(--label); color: var(--soft); margin: 0 0 0 auto; }
+.headline { margin: 0; font-weight: 500; }
+.headline span { font-weight: 400; color: var(--soft); }
+
+.ask, .reply { display: flex; gap: 0.375rem; align-items: flex-end; }
+.ask input, .reply textarea { flex: 1; min-width: 0; font: 400 0.9375rem/1.3 var(--display); color: var(--ink); background: var(--bg); border: 1px solid var(--ghost); border-radius: 4px; padding: 0.3125rem 0.5rem; }
+.ask input::placeholder, .reply textarea::placeholder { color: var(--soft); }
+.ask input:focus-visible, .reply textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+.reply textarea { resize: vertical; min-height: 1.9375rem; height: 1.9375rem; }
+.btn { font: 500 0.625rem/1 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--bg); background: var(--ink); border: 1px solid var(--ink); border-radius: 4px; padding: 0.5625rem 0.625rem; cursor: pointer; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+#send-all { white-space: nowrap; }
+.btn:focus-visible, .bar .all:focus-visible, .chip:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.said { margin: 0; font-size: 0.875rem; line-height: 1.3; color: var(--soft); }
+.said b { font-weight: 500; color: var(--ink); }
+.said.is-bad { color: var(--you); }
+#asks { display: flex; flex-direction: column; gap: 0.125rem; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; padding: 0.3125rem 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ghost); font: 400 0.6875rem/1.3 var(--label); font-variant-numeric: tabular-nums; }
+.bar b { font-weight: 500; }
+.bar .is-you { color: var(--you); }
+.bar .all { margin-left: auto; background: none; border: 0; padding: 0; font: 400 0.6875rem/1.3 var(--label); color: var(--soft); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.bar .all:hover { color: var(--ink); }
+
+.teams { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.chip { font: 400 0.625rem/1 var(--label); background: transparent; border: 1px solid var(--ghost); border-radius: 999px; padding: 0.25rem 0.4375rem; display: inline-flex; align-items: center; gap: 0.3125rem; cursor: pointer; }
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.dot { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; border: 1px solid var(--soft); flex: none; }
+.dot.is-now { background: var(--ink); border-color: var(--ink); }
+.dot.is-you { background: var(--you); border-color: var(--you); }
+.chip[aria-pressed="true"] .dot { border-color: var(--bg); }
+.chip[aria-pressed="true"] .dot.is-now { background: var(--bg); }
+
+/* Lanes flow into columns when the pane is wide */
+.lanes { columns: 23rem auto; column-gap: 1.5rem; }
+.lane { break-inside: avoid; margin: 0 0 0.625rem; }
+summary { cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.lane > summary { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.25rem 0; border-bottom: 1px solid var(--ink); font: 500 0.6875rem/1.2 var(--label); letter-spacing: 0.08em; text-transform: uppercase; }
+.lane > summary::before { content: "+"; width: 0.625rem; color: var(--soft); }
+.lane[open] > summary::before { content: "\2212"; }
+.lane > summary > span:first-child { white-space: nowrap; }
+.lane > summary .n { margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
+.lane > summary .peek { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lane[open] > summary .peek { display: none; }
+#lane-you > summary { color: var(--you); border-color: var(--you); }
+#lane-you > summary .n, #lane-you > summary::before { color: var(--you); }
+
+.row { border-bottom: 1px solid var(--ghost); }
+.row > summary { display: grid; grid-template-columns: 0.625rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.5rem; padding: 0.25rem 0; }
+.mark { font: 400 0.625rem/1 var(--label); color: var(--soft); text-align: center; }
+.title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row[open] .title { white-space: normal; overflow: visible; font-weight: 500; }
+.tag { font: 400 0.5625rem/1 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+.tag .flag { color: var(--you); font-weight: 500; }
+.more { margin: 0; padding: 0 0 0.4375rem 1.125rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.step { margin: 0; color: var(--soft); line-height: 1.35; }
+.step b { font-weight: 500; color: var(--ink); }
+.must { margin: 0; color: var(--you); line-height: 1.35; }
+.must b { font-weight: 500; }
+.meta { margin: 0; font: 400 0.5625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
+
+#lane-you .row > summary { background: var(--wash); box-shadow: inset 2px 0 0 var(--you); padding-left: 0.4375rem; }
+#lane-you .title { font-weight: 500; }
+#lane-you .mark { color: var(--you); }
+#lane-you .more { padding: 0.125rem 0.5rem 0.5rem 1.5625rem; background: var(--wash); box-shadow: inset 2px 0 0 var(--you); }
+#lane-you .step b { color: var(--you); }
+#lane-now .mark { color: var(--ink); }
+
+.empty { margin: 0; padding: 0.25rem 0 0.25rem 1.125rem; color: var(--soft); }
+.state { font: 400 0.75rem/1.4 var(--label); color: var(--soft); margin: 0; }
+.state.is-bad { color: var(--you); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <h1><small id="label" hidden></small><span id="heading">What's going on</span></h1>
+    <p class="stamp" id="stamp" hidden></p>
+  </div>
+  <p class="headline" id="headline" hidden></p>
+
+  <form class="ask" id="ask-form">
+    <input id="ask" type="text" autocomplete="off" aria-label="Ask or tell the coordinating chat something" placeholder="Ask or tell the coordinating chat something. It goes on the board.">
+    <button class="btn" id="send-all" type="button" disabled>Send all (0)</button>
+  </form>
+  <div id="asks" hidden></div>
+
+  <div class="bar" id="bar" hidden></div>
+  <div class="teams" id="teams" role="group" aria-label="Show one team" hidden></div>
+
+  <main class="lanes" id="lanes"></main>
+
+  <p class="state" id="state">Loading the board…</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var LANES = [
+    { id: "you",  title: "Needs you",       label: "Your step", mark: "\u25A0", open: true,  empty: "Nothing is waiting on you." },
+    { id: "now",  title: "Working now",     label: "Next",      mark: "\u25CF", open: true,  empty: "Nobody is working on anything right now." },
+    { id: "next", title: "Up next",         label: "Starts",    mark: "\u25CB", open: true,  empty: "Nothing is queued." },
+    { id: "auto", title: "Runs on its own", label: "When",      mark: "\u21BB", open: false, empty: "" },
+    { id: "done", title: "Done",            label: "",          mark: "\u2713", open: false, empty: "Nothing finished yet." }
+  ];
+  // What the page says when meta/board leaves a field out. Each field is optional; README.md lists them.
+  var DEFAULTS = { title: "Who's on what", label: "Who's on what", heading: "What's going on", coordinator: "the coordinating chat" };
+  var DEFAULT_STORE = "whos-on-what";
+  // The ring's message: sendToClaude takes at most 4 KiB as UTF-8, so the bytes are capped too, with room to spare.
+  var MAX_RING = 3500, MAX_RING_BYTES = 4000;
+  var DAY = 86400000;
+
+  var db = null;
+  var items = [];
+  var replies = [];
+  var meta = null;
+  var filter = "";
+  var gotItems = false, metaKnown = false, gotData = false, metaWait = null;
+  var openRows = {};
+  // Unsent words, by item id ("" is the box at the top). Kept in this browser so they survive closing the board.
+  var drafts = {};
+  var status = null;
+  var busy = false;
+  var openLanes = {};
+  LANES.forEach(function (l) { openLanes[l.id] = l.open; });
+  var thread = null;
+
+  // This browser keeps three things per board: which lanes are open, the comment thread that rings the coordinator,
+  // and unsent drafts. They're stored under meta/board's storageKey (two boards never share them), so nothing is read
+  // or written until meta/board has answered. Words typed before then win over stored ones.
+  var store = "";
+  function sk(name) { return store + "-" + name; }
+  function saveLanes() { if (store) { try { localStorage.setItem(sk("lanes"), JSON.stringify(openLanes)); } catch (e) {} } }
+  function saveDrafts() { if (store) { try { localStorage.setItem(sk("drafts"), JSON.stringify(drafts)); } catch (e) {} } }
+  function keepThread(id) { thread = id || null; if (store) { try { if (thread) localStorage.setItem(sk("thread"), thread); else localStorage.removeItem(sk("thread")); } catch (e) {} } }
+  function storeOf(m) { var k = m ? str(m.storageKey) : ""; return /^[A-Za-z0-9_.-]{1,60}$/.test(k) ? k : DEFAULT_STORE; }
+  function useStore(prefix) {
+    if (store) return;
+    store = prefix;
+    try {
+      var saved = JSON.parse(localStorage.getItem(sk("lanes")) || "null");
+      if (saved && typeof saved === "object") LANES.forEach(function (l) { if (typeof saved[l.id] === "boolean") openLanes[l.id] = saved[l.id]; });
+    } catch (e) {}
+    try { thread = localStorage.getItem(sk("thread")) || null; } catch (e) {}
+    var typed = drafts;
+    drafts = {};
+    try {
+      var kept = JSON.parse(localStorage.getItem(sk("drafts")) || "null");
+      if (kept && typeof kept === "object") Object.keys(kept).forEach(function (k) { if (typeof kept[k] === "string" && kept[k].trim()) drafts[k] = kept[k]; });
+    } catch (e) {}
+    Object.keys(typed).forEach(function (k) { drafts[k] = typed[k]; });
+    saveDrafts();
+    if (!$("ask").value) $("ask").value = str(drafts[""]);
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = String(text);
+    return n;
+  }
+  function str(v) { return typeof v === "string" ? v : ""; }
+  function num(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
+
+  function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  function when(ms) {
+    if (!ms) return "";
+    var d = new Date(ms), now = new Date();
+    var t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (sameDay(d, now)) return t;
+    var y = new Date(now); y.setDate(now.getDate() - 1);
+    if (sameDay(d, y)) return "Yesterday " + t;
+    return d.toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+  function doneTime(it) { return num(it.doneAt) || num(it.updated); }
+
+  // A meta/board field, or its default when it's missing or empty.
+  function setting(name) { var v = meta ? str(meta[name]).trim() : ""; return v || DEFAULTS[name]; }
+  function coordinator() { return setting("coordinator"); }
+
+  function teamsOf(it) { return str(it.team).split("+").map(function (s) { return s.trim(); }).filter(Boolean); }
+  // The teams in order: meta/board's list if it has one (each a name, or {name, short, chat}), else in the order they
+  // first turn up in items. A team the list leaves out still gets a chip, after the listed ones.
+  function teamList() {
+    var out = [], seen = {};
+    function add(name, short, chat) {
+      if (!name || seen[name]) return;
+      seen[name] = true;
+      out.push({ name: name, short: short || name, chat: chat || name });
+    }
+    (meta && Array.isArray(meta.teams) ? meta.teams : []).forEach(function (t) {
+      if (typeof t === "string") add(t.trim(), "", "");
+      else if (t && typeof t === "object") add(str(t.name).trim(), str(t.short).trim(), str(t.chat).trim());
+    });
+    items.forEach(function (it) { teamsOf(it).forEach(function (n) { add(n, "", ""); }); });
+    return out;
+  }
+  function teamInfo(name) {
+    var list = teamList();
+    for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i];
+    return { name: name, short: name, chat: name };
+  }
+  // The team a line with none belongs to: the first listed team, when meta/board lists any.
+  function defaultTeam() { return meta && Array.isArray(meta.teams) && meta.teams.length ? (teamList()[0] || { name: "" }).name : ""; }
+  function shortTeams(it) { return teamsOf(it).map(function (t) { return teamInfo(t).short; }).join("+"); }
+  function visible(it) { return !filter || teamsOf(it).indexOf(filter) !== -1; }
+
+  /* ---- Replies: saved to the board's inbox, then the coordinator is rung through a comment sent to Claude ---- */
+
+  function repliesFor(itemId) {
+    var cut = Date.now() - DAY;
+    return replies
+      .filter(function (r) { return str(r.item) === itemId && (r.status !== "done" || num(r.at) > cut); })
+      .sort(function (a, b) { return num(a.at) - num(b.at); })
+      .slice(-3);
+  }
+  function saidNode(r) {
+    var p = el("p", "said");
+    p.appendChild(el("b", "", "You, " + when(num(r.at)) + ": "));
+    p.appendChild(document.createTextNode("\u201c" + str(r.text) + "\u201d"));
+    var tail = r.status === "done" ? (str(r.answer) || "Handled.") : "Waiting for " + coordinator() + ".";
+    p.appendChild(document.createTextNode(" \u2192 " + tail));
+    return p;
+  }
+
+  async function ring(text, anchorEl) {
+    var c = null;
+    try { c = (typeof claude !== "undefined" && claude.use) ? await claude.use("comments") : null; } catch (e) { c = null; }
+    if (!c || typeof c.sendToClaude !== "function") return false;
+    try { if (typeof c.canSendToClaude === "function" && (await c.canSendToClaude()) !== "available") return false; } catch (e) { return false; }
+    if (thread) {
+      try { await c.sendToClaude({ threadId: thread, text: text }); return true; } catch (e) { keepThread(null); }
+    }
+    try {
+      var anchor = await c.anchorFor(anchorEl);
+      var res = await c.sendToClaude({ anchor: anchor, text: text });
+      keepThread(res && res.threadId);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function hasDraft(key) { return !!str(drafts[key]).trim(); }
+  function setDraft(key, value) {
+    if (str(value).trim()) drafts[key] = value; else delete drafts[key];
+    saveDrafts();
+    refreshSendAll();
+  }
+
+  // Every draft worth sending, in the board's order: the box at the top first, then each line as the lanes show it
+  // (whatever team is picked). A draft for a line no longer on the board stays kept, but isn't sent.
+  function pending() {
+    var out = [];
+    if (hasDraft("")) out.push({ key: "", title: "", raw: drafts[""], text: drafts[""].trim() });
+    var by = {};
+    LANES.forEach(function (l) { by[l.id] = []; });
+    items.forEach(function (it) { if (by[it.lane]) by[it.lane].push(it); });
+    LANES.forEach(function (l) {
+      sortLane(by[l.id], l.id).forEach(function (it) {
+        if (it.id && hasDraft(it.id)) out.push({ key: it.id, title: str(it.title), raw: drafts[it.id], text: drafts[it.id].trim() });
+      });
+    });
+    return out;
+  }
+
+  function refreshSendAll() {
+    var b = $("send-all");
+    if (!b) return;
+    var n = pending().length;
+    b.textContent = busy ? "Sending" : "Send all (" + n + ")";
+    b.disabled = busy || n === 0;
+  }
+
+  // The one message that rings the coordinator: a line per saved reply, cut to MAX_RING characters and MAX_RING_BYTES.
+  function utf8Length(s) { try { return new TextEncoder().encode(s).length; } catch (e) { return s.length * 3; } }
+  function fits(s) { return s.length <= MAX_RING && utf8Length(s) <= MAX_RING_BYTES; }
+  function ringText(batch, list) {
+    // sendToClaude refuses control characters other than newlines and tabs.
+    var clean = function (s) { return s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ""); };
+    var lines = list.map(function (d) {
+      var text = clean(d.text).replace(/\s*\n\s*/g, " / ");
+      return d.key ? "- \"" + clean(d.title) + "\" [" + d.key + "]: " + text : "- New: " + text;
+    });
+    var head = "Board replies (" + list.length + ") [batch " + batch + "]:";
+    var full = head + "\n" + lines.join("\n");
+    if (fits(full)) return full;
+    var tail = "\n(the rest is on the board)";
+    // Whole replies while they fit; a first reply too long for the message is cut mid-way.
+    var out = head;
+    for (var i = 0; i < lines.length && fits(out + "\n" + lines[i] + tail); i++) out += "\n" + lines[i];
+    if (out === head) {
+      var lo = 0, hi = lines[0].length;
+      while (lo < hi) {
+        var mid = Math.ceil((lo + hi) / 2);
+        if (fits(head + "\n" + lines[0].slice(0, mid) + tail)) lo = mid; else hi = mid - 1;
+      }
+      var part = lines[0].slice(0, lo);
+      if (/[\uD800-\uDBFF]$/.test(part)) part = part.slice(0, -1);
+      out = head + "\n" + part;
+    }
+    return out + tail;
+  }
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function statusFor(n, rang, failed) {
+    var out = [];
+    if (n && rang) out.push("Sent " + n + (n === 1 ? " reply." : " replies."));
+    else if (n) out.push("Saved " + n + (n === 1 ? " reply" : " replies") + " on the board, but " + coordinator() + " couldn't be rung from here. Say \u201ccheck the board\u201d in its chat.");
+    if (failed.length) {
+      var names = failed.map(function (d) { return d.key ? "\u201c" + (d.title || d.key) + "\u201d" : "the box at the top"; });
+      var list = names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+      var one = failed.length === 1;
+      out.push(n
+        ? cap(list) + " didn't save, so " + (one ? "it's still a draft." : "they're still drafts.")
+        : "That didn't save, so nothing was sent. " + cap(list) + (one ? " is still a draft." : " are still drafts."));
+      out.push("Try again, or say it in " + coordinator() + ".");
+    }
+    return { text: out.join(" "), bad: !rang || failed.length > 0 };
+  }
+
+  // Send all: every draft saved to the inbox at once (one batch), then one ring for the lot. A draft that didn't
+  // save stays a draft. The writes start straight from the click, so the ring follows inside its gesture.
+  async function sendAll() {
+    if (busy) return;
+    var list = pending();
+    if (!list.length) return;
+    if (!db) {
+      status = { text: "The board isn't connected, so nothing was sent. Say it in " + coordinator() + ".", bad: true };
+      renderAsks();
+      return;
+    }
+    busy = true; status = null;
+    refreshSendAll(); renderAsks();
+    var now = Date.now(), stamp = now.toString(36);
+    var batch = "b" + stamp + Math.random().toString(36).slice(2, 6);
+    var results = await Promise.all(list.map(function (d, i) {
+      d.id = "r" + stamp + Math.random().toString(36).slice(2, 6) + i.toString(36);
+      try {
+        return Promise.resolve(db.doc("inbox/" + d.id).set({ item: d.key, title: d.title, text: d.text, at: now, status: "new", batch: batch }))
+          .then(function () { return true; }, function () { return false; });
+      } catch (e) { return Promise.resolve(false); }
+    }));
+    var saved = [], failed = [];
+    list.forEach(function (d, i) { (results[i] ? saved : failed).push(d); });
+    // Clear what was sent, unless it was changed while sending: then the new words stay a draft.
+    saved.forEach(function (d) {
+      if (drafts[d.key] === d.raw) delete drafts[d.key];
+      if (d.key === "" && $("ask").value === d.raw) $("ask").value = "";
+    });
+    saveDrafts();
+    var rang = saved.length ? await ring(ringText(batch, saved), $("ask-form")) : false;
+    busy = false;
+    status = statusFor(saved.length, rang, failed);
+    if (gotData) render(); else { renderAsks(); refreshSendAll(); }
+  }
+
+  // A line's box only holds a draft: Send all, at the top, sends it.
+  function replyBox(it, onDraft) {
+    var wrap = el("div", "");
+    wrap.style.display = "flex"; wrap.style.flexDirection = "column"; wrap.style.gap = "0.1875rem";
+    repliesFor(it.id).forEach(function (r) { wrap.appendChild(saidNode(r)); });
+    var box = el("div", "reply");
+    var ta = el("textarea");
+    ta.rows = 1;
+    ta.setAttribute("data-draft", it.id);
+    ta.setAttribute("aria-label", "Reply to " + coordinator() + " about this. Send all, at the top, sends it.");
+    ta.placeholder = it.lane === "you" ? "Reply here: yes, no, or what to change" : "Say something about this";
+    ta.value = drafts[it.id] || "";
+    ta.addEventListener("input", function () { setDraft(it.id, ta.value); onDraft(hasDraft(it.id)); });
+    box.appendChild(ta);
+    wrap.appendChild(box);
+    return wrap;
+  }
+
+  function rowNode(it, lane) {
+    var d = el("details", "row");
+    var mine = repliesFor(it.id);
+    var waiting = mine.some(function (r) { return r.status !== "done"; });
+    d.open = !!openRows[it.id];
+    d.addEventListener("toggle", function () { if (d.open) openRows[it.id] = true; else delete openRows[it.id]; });
+    var s = el("summary");
+    s.appendChild(el("span", "mark", lane.mark));
+    s.appendChild(el("span", "title", str(it.title)));
+    var tag = el("span", "tag");
+    var draftFlag = el("span", "flag", "draft \u00B7 ");
+    draftFlag.hidden = !hasDraft(it.id);
+    tag.appendChild(draftFlag);
+    if (waiting) tag.appendChild(el("span", "flag", "replied \u00B7 "));
+    else if (str(it.must)) tag.appendChild(el("span", "flag", "in chat \u00B7 "));
+    tag.appendChild(document.createTextNode(lane.id === "done" ? when(doneTime(it)) : shortTeams(it)));
+    s.appendChild(tag);
+    d.appendChild(s);
+
+    var more = el("div", "more");
+    if (str(it.next)) {
+      var p = el("p", "step");
+      if (lane.label) p.appendChild(el("b", "", lane.label + ": "));
+      p.appendChild(document.createTextNode(it.next));
+      more.appendChild(p);
+    }
+    if (str(it.must)) {
+      var m = el("p", "must");
+      var first = teamsOf(it)[0];
+      m.appendChild(el("b", "", "Only you, in the " + (first ? teamInfo(first).chat : "team's") + " chat: "));
+      m.appendChild(document.createTextNode(it.must));
+      more.appendChild(m);
+    }
+    var bits = [];
+    var team = str(it.team) || defaultTeam();
+    if (team) bits.push(team);
+    if (str(it.by)) bits.push("asked by " + it.by);
+    var t = lane.id === "done" ? when(doneTime(it)) : (lane.id === "auto" ? "" : when(num(it.updated)));
+    if (t) bits.push((lane.id === "done" ? "done " : "updated ") + t);
+    more.appendChild(el("p", "meta", bits.join(" \u00B7 ")));
+    more.appendChild(replyBox(it, function (has) { draftFlag.hidden = !has; }));
+    d.appendChild(more);
+    return d;
+  }
+
+  function sortLane(list, id) {
+    var copy = list.slice();
+    if (id === "done") copy.sort(function (a, b) { return doneTime(b) - doneTime(a); });
+    else copy.sort(function (a, b) { return (num(a.order) - num(b.order)) || str(a.team).localeCompare(str(b.team)) || (num(b.updated) - num(a.updated)); });
+    return copy;
+  }
+
+  function renderTop() {
+    document.title = setting("title");
+    var lab = $("label");
+    lab.textContent = setting("label");
+    lab.hidden = !metaKnown;
+    $("heading").textContent = setting("heading");
+    var ask = $("ask"), hint = "Ask or tell " + coordinator() + " something";
+    ask.setAttribute("aria-label", hint);
+    ask.placeholder = hint + ". It goes on the board.";
+    var h = $("headline"), st = $("stamp");
+    var head = meta ? str(meta.headline) : "", sub = meta ? str(meta.sub) : "";
+    h.textContent = "";
+    if (head) { h.appendChild(document.createTextNode(head + " ")); if (sub) h.appendChild(el("span", "", sub)); }
+    h.hidden = !head;
+    var latest = meta ? num(meta.updated) : 0;
+    items.forEach(function (it) { latest = Math.max(latest, num(it.updated), num(it.doneAt)); });
+    st.textContent = latest ? "Last change " + when(latest) : "";
+    st.hidden = !latest;
+  }
+
+  function renderAsks() {
+    var box = $("asks");
+    box.textContent = "";
+    if (status && status.text) box.appendChild(el("p", "said" + (status.bad ? " is-bad" : ""), status.text));
+    repliesFor("").forEach(function (r) { box.appendChild(saidNode(r)); });
+    box.hidden = !box.childNodes.length;
+  }
+
+  function renderBar(by) {
+    var bar = $("bar");
+    bar.textContent = "";
+    var today = new Date();
+    var doneToday = by.done.filter(function (it) { var t = doneTime(it); return t && sameDay(new Date(t), today); }).length;
+    [
+      [by.you.length, by.you.length === 1 ? "needs you" : "need you", "is-you"],
+      [by.now.length, "in progress", ""],
+      [by.next.length, "up next", ""],
+      [doneToday, "done today", ""]
+    ].forEach(function (r) {
+      var s = el("span", r[2]);
+      s.appendChild(el("b", "", r[0]));
+      s.appendChild(document.createTextNode(" " + r[1]));
+      bar.appendChild(s);
+    });
+    var anyClosed = LANES.some(function (l) { return !openLanes[l.id]; }) || items.some(function (it) { return !openRows[it.id]; });
+    var all = el("button", "all", anyClosed ? "Open everything" : "Close everything");
+    all.type = "button";
+    all.addEventListener("click", function () {
+      LANES.forEach(function (l) { openLanes[l.id] = anyClosed ? true : l.open; });
+      openRows = {};
+      if (anyClosed) items.forEach(function (it) { openRows[it.id] = true; });
+      saveLanes();
+      render();
+    });
+    bar.appendChild(all);
+    bar.hidden = false;
+  }
+
+  function renderTeams() {
+    var wrap = $("teams");
+    wrap.textContent = "";
+    var names = teamList().map(function (t) { return t.name; });
+    function chip(name, label, state, tip) {
+      var b = el("button", "chip");
+      b.type = "button";
+      b.title = tip;
+      b.setAttribute("aria-pressed", filter === name ? "true" : "false");
+      if (state != null) b.appendChild(el("i", "dot" + (state ? " is-" + state : "")));
+      b.appendChild(document.createTextNode(label));
+      b.addEventListener("click", function () { filter = filter === name ? "" : name; render(); });
+      return b;
+    }
+    wrap.appendChild(chip("", "Everyone", null, "Show every team"));
+    names.forEach(function (name) {
+      var mine = items.filter(function (it) { return teamsOf(it).indexOf(name) !== -1; });
+      var state = mine.some(function (it) { return it.lane === "you"; }) ? "you" : mine.some(function (it) { return it.lane === "now"; }) ? "now" : "";
+      var tip = name + (state === "you" ? ": waiting on you" : state === "now" ? ": working" : ": idle");
+      wrap.appendChild(chip(name, name, state, tip));
+    });
+    wrap.hidden = false;
+  }
+
+  function renderLanes(by) {
+    var main = $("lanes");
+    main.textContent = "";
+    LANES.forEach(function (lane) {
+      var list = sortLane(by[lane.id].filter(visible), lane.id);
+      if (!list.length && !lane.empty) return;
+      var sec = el("details", "lane");
+      sec.id = "lane-" + lane.id;
+      sec.open = !!openLanes[lane.id];
+      sec.addEventListener("toggle", function () { openLanes[lane.id] = sec.open; saveLanes(); });
+      var s = el("summary");
+      s.appendChild(el("span", "", lane.title));
+      s.appendChild(el("span", "peek", list.length ? str(list[0].title) : ""));
+      s.appendChild(el("span", "n", list.length));
+      sec.appendChild(s);
+      if (!list.length) sec.appendChild(el("p", "empty", filter ? "Nothing here for " + filter + "." : lane.empty));
+      else list.forEach(function (it) { sec.appendChild(rowNode(it, lane)); });
+      main.appendChild(sec);
+    });
+  }
+
+  function render() {
+    // A redraw must not take the box someone is typing in: remember it and hand it back.
+    var act = document.activeElement;
+    var typing = act && act.getAttribute ? act.getAttribute("data-draft") : null;
+    var caret = typing != null && typeof act.selectionStart === "number" ? act.selectionStart : null;
+
+    var by = { you: [], now: [], next: [], auto: [], done: [] };
+    items.forEach(function (it) { if (by[it.lane]) by[it.lane].push(it); });
+    renderTop();
+    renderAsks();
+    renderBar(by);
+    renderTeams();
+    renderLanes(by);
+    refreshSendAll();
+
+    if (typing != null) {
+      var boxes = document.querySelectorAll("textarea[data-draft]");
+      for (var i = 0; i < boxes.length; i++) {
+        if (boxes[i].getAttribute("data-draft") === typing) {
+          boxes[i].focus();
+          if (caret != null) { try { boxes[i].setSelectionRange(caret, caret); } catch (e) {} }
+          break;
+        }
+      }
+    }
+  }
+
+  function setState(text, bad) {
+    var s = $("state");
+    s.textContent = text || "";
+    s.className = "state" + (bad ? " is-bad" : "");
+    s.hidden = !text;
+  }
+
+  function rowsOf(snap) {
+    var out = [];
+    (snap && snap.docs ? snap.docs : []).forEach(function (d) {
+      var data = d.data ? d.data() : null;
+      if (!data) return;
+      var it = {};
+      Object.keys(data).forEach(function (k) { it[k] = data[k]; });
+      it.id = d.id;
+      out.push(it);
+    });
+    return out;
+  }
+  // The first draw waits for items and for meta/board (its words, its teams, its storageKey). A board whose meta/board
+  // doesn't answer within 4 seconds of its items draws with the defaults.
+  function refresh() {
+    if (!gotItems || !metaKnown) return;
+    if (!gotData) { gotData = true; clearTimeout(slow); }
+    setState(items.length ? "" : "The board is empty. Ask " + coordinator() + " to fill it in.");
+    render();
+  }
+  function takeItems(snap) {
+    items = rowsOf(snap);
+    gotItems = true;
+    if (!metaKnown && !metaWait) metaWait = setTimeout(function () { if (!metaKnown) takeMeta(null); }, 4000);
+    refresh();
+  }
+  function takeReplies(snap) {
+    replies = rowsOf(snap);
+    if (gotData) render();
+  }
+  function takeMeta(snap) {
+    meta = snap && snap.exists && snap.data ? snap.data() : null;
+    if (!metaKnown) { metaKnown = true; clearTimeout(metaWait); useStore(storeOf(meta)); }
+    refresh();
+  }
+  function noMeta() { if (!metaKnown) takeMeta(null); }
+  function failed() {
+    if (gotData) return;
+    clearTimeout(slow);
+    setState("The board couldn't load. Open it from claude.ai while signed in to the account that owns it.", true);
+  }
+
+  var slow = setTimeout(function () {
+    if (!gotData) setState("Still loading. If this stays, open the board from claude.ai.");
+  }, 10000);
+
+  // The box at the top: something new for the coordinator, not tied to a line. It's one more draft (item ""),
+  // and Send all beside it sends every draft on the board.
+  (function () {
+    var form = $("ask-form"), input = $("ask"), btn = $("send-all");
+    input.value = str(drafts[""]);
+    input.addEventListener("input", function () { setDraft("", input.value); });
+    // Enter in the box doesn't send: only Send all does.
+    form.addEventListener("submit", function (ev) { ev.preventDefault(); });
+    btn.addEventListener("click", function () { sendAll(); });
+    refreshSendAll();
+  })();
+
+  // A new version of the page reloads it: carry unsent words across.
+  var hot = null;
+  try { hot = window.claude && window.claude.hot ? window.claude.hot : null; } catch (e) { hot = null; }
+  try {
+    if (hot && hot.snapshot) hot.snapshot(function () { return { drafts: drafts, ask: $("ask").value, open: openRows }; });
+    if (hot && hot.ready) hot.ready(function (d) {
+      if (!d || typeof d !== "object") return;
+      if (d.drafts && typeof d.drafts === "object") Object.keys(d.drafts).forEach(function (k) { if (typeof d.drafts[k] === "string" && d.drafts[k].trim()) drafts[k] = d.drafts[k]; });
+      if (d.open && typeof d.open === "object") openRows = d.open;
+      if (typeof d.ask === "string" && d.ask.trim() && !hasDraft("")) drafts[""] = d.ask;
+      saveDrafts();
+      if (!$("ask").value) $("ask").value = str(drafts[""]);
+      if (gotData) render(); else refreshSendAll();
+    });
+  } catch (e) {}
+
+  async function start() {
+    try { db = (typeof claude !== "undefined" && claude.use) ? await claude.use("db") : null; } catch (e) { db = null; }
+    if (!db) { failed(); return; }
+    var col = db.collection("items"), doc = db.doc("meta/board"), inbox = db.collection("inbox");
+    try {
+      if (typeof col.onSnapshot === "function") {
+        col.onSnapshot(takeItems, failed);
+        inbox.onSnapshot(takeReplies, function () {});
+        if (typeof doc.onSnapshot === "function") doc.onSnapshot(takeMeta, noMeta);
+        else doc.get().then(takeMeta, noMeta);
+      } else {
+        var pull = function () {
+          col.get().then(takeItems, failed);
+          inbox.get().then(takeReplies, function () {});
+          doc.get().then(takeMeta, noMeta);
+        };
+        pull();
+        setInterval(pull, 30000);
+      }
+    } catch (e) { failed(); }
+  }
+  start();
+  // Times like "Yesterday" drift on a page left open: redraw the stamp once a minute.
+  setInterval(function () { if (gotData) renderTop(); }, 60000);
+})();
+</script>
+</body>
+</html>

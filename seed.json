@@ -1,0 +1,69 @@
+{
+  "note": "Made-up teams and lines for a first look at Who's on what. Write meta/board as one document and each entry under items as its own document (its key is the document id). Set updated and doneAt to the time you write them, in milliseconds.",
+  "meta/board": {
+    "headline": "Two things need you.",
+    "sub": "The logo is quick.",
+    "title": "Who's on what",
+    "label": "Spring newsletter",
+    "coordinator": "the planning chat",
+    "storageKey": "spring-newsletter",
+    "teams": [
+      { "name": "Planning", "short": "Plan", "chat": "planning" },
+      { "name": "Design", "short": "Design" },
+      { "name": "Writing", "short": "Write" },
+      { "name": "Research", "short": "Res" },
+      { "name": "Mailing", "short": "Mail" }
+    ]
+  },
+  "items": {
+    "pick-logo": {
+      "lane": "you",
+      "team": "Design",
+      "title": "Pick a logo for the newsletter",
+      "next": "Three choices are in the design chat. Reply with the one you like.",
+      "by": "Planning",
+      "order": 1
+    },
+    "sign-in-mailer": {
+      "lane": "you",
+      "team": "Mailing",
+      "title": "Sign in to the mailing service",
+      "next": "It needs your sign-in once before the first send.",
+      "must": "Open the mailing service from the mailing chat and sign in.",
+      "order": 2
+    },
+    "draft-lead-story": {
+      "lane": "now",
+      "team": "Writing",
+      "title": "Draft the lead story",
+      "next": "First draft by tomorrow noon.",
+      "order": 1
+    },
+    "check-dates": {
+      "lane": "now",
+      "team": "Research+Writing",
+      "title": "Check the dates in the events list",
+      "next": "Two dates still to confirm.",
+      "order": 2
+    },
+    "layout": {
+      "lane": "next",
+      "team": "Design",
+      "title": "Lay out the newsletter",
+      "next": "Once the lead story is in.",
+      "order": 1
+    },
+    "weekly-backup": {
+      "lane": "auto",
+      "team": "Planning",
+      "title": "Copy the drafts folder",
+      "next": "Every Sunday night",
+      "order": 1
+    },
+    "reader-survey": {
+      "lane": "done",
+      "team": "Research",
+      "title": "Sum up the reader survey"
+    }
+  }
+}
