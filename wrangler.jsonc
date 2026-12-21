@@ -13,5 +13,9 @@
   // The check's secret is a Worker secret (TURNSTILE_SECRET), set outside this file.
   "d1_databases": [{ "binding": "FEEDBACK", "database_name": "hermitsh-feedback", "database_id": "42b2273f-3fa1-42c0-8971-59de331456fd" }],
   "vars": { "FEEDBACK_SITEKEY": "0x4AAAAAAG7MDYyyIAM21p4z" },
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  // A ceiling on CPU time per request, against runaway code and floods. Normal requests use under 10 ms (the
+  // largest body allowed takes about 2 ms). A request past the ceiling gets Cloudflare's error 1102. Only
+  // enforced when deployed, and only on the Standard usage model, which this account uses.
+  "limits": { "cpu_ms": 50 }
 }
