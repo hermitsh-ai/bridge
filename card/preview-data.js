@@ -24,7 +24,7 @@
     ]
   };
   window.PREVIEW = {
-    name: "Who's on what",
+    name: "Bridge",
     before: [
       ["me", "Where are we on the newsletter?"],
       ["ai", "Two things are waiting on you; everything else is moving."]

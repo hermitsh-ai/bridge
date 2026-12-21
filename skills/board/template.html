@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Who's on what</title>
-<meta name="claude:search" content="Who's on what: a live, compact status board for a small team of people or AI chats. Each piece of work is one line: what is waiting on the owner, what each team is working on now, what is queued next, what runs on its own and what was finished. Lines and sections open as drop-downs for detail, and each line has a box to reply to the coordinator. Dense ledger rows on warm paper in ink and one red, also called a command center, activity monitor or team tracker.">
+<title>Bridge</title>
+<meta name="claude:search" content="Bridge: a live, compact status board for a small team of people or AI chats. Each piece of work is one line: what is waiting on the owner, what each team is working on now, what is queued next, what runs on its own and what was finished. Lines and sections open as drop-downs for detail, and each line has a box to reply to the coordinator. Dense ledger rows on warm paper in ink and one red, also called a command center, activity monitor or team tracker.">
 <style>
-/* Who's on what. Everything that names a person, a team or a project comes from the board's own data (meta/board),
+/* Bridge. Everything that names a person, a team or a project comes from the board's own data (meta/board),
    never from this file, so one page serves any board. Layout idea: a dense ledger. Every item is one line that opens for detail and a reply box; lanes are drop-downs that flow into as many columns as the pane fits. */
 :root {
   --bg: #f5f2eb;
@@ -150,7 +150,7 @@ summary::-webkit-details-marker { display: none; }
   <main class="lanes" id="lanes"></main>
 
   <p class="state" id="state" role="status">Loading the board…</p>
-  <p class="foot">Who's on what, from <a href="https://hermitsh.ai" rel="noreferrer">hermitsh</a></p>
+  <p class="foot">Bridge, from <a href="https://hermitsh.ai" rel="noreferrer">hermitsh</a></p>
 </div>
 
 <script>
@@ -165,8 +165,8 @@ summary::-webkit-details-marker { display: none; }
     { id: "done", title: "Done",            label: "",          mark: "\u2713", open: false, empty: "Nothing finished yet." }
   ];
   // What the page says when meta/board leaves a field out. Each field is optional; README.md lists them.
-  var DEFAULTS = { title: "Who's on what", label: "Who's on what", heading: "What's going on", coordinator: "the coordinating chat" };
-  var DEFAULT_STORE = "whos-on-what";
+  var DEFAULTS = { title: "Bridge", label: "Bridge", heading: "What's going on", coordinator: "the coordinating chat" };
+  var DEFAULT_STORE = "bridge";
   // The ring's message: sendToClaude takes at most 4 KiB as UTF-8, so the bytes are capped too, with room to spare.
   var MAX_RING = 3500, MAX_RING_BYTES = 4000;
   var DAY = 86400000;
