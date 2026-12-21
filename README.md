@@ -86,7 +86,7 @@ to leave the headline, other teams' lines and your replies to the coordinator.
 ## The card in the chat (optional)
 
 `card/` and `server/` are a small connector that shows the board as a card inside the conversation: what needs you
-first, the other lanes folded, a reply line on each thing that needs you with a one-tap "Mark done", and full screen
+first, the other lanes folded, a reply line on each thing that needs you with a one-tap "I've done this", and full screen
 for the whole board. What you send from the card goes into the chat as your own message.
 
 The connector is one tool, `show_board`. The connector is a small Cloudflare Worker with no storage: it holds each request in memory only long enough to
