@@ -60,4 +60,4 @@ A reply settles what its line asked and nothing else. A reply on the card is nev
 
 ## For people setting it up
 
-In Claude: Settings, then Connectors, add a custom connector, paste {{ORIGIN}}/mcp. No sign-in. A free Claude plan allows one custom connector.
+In Claude: Settings, then Connectors, add a custom connector, paste {{ORIGIN}}/mcp. No sign-in. A free Claude plan allows one custom connector. To have this tool and Answers Are In through one connector, add https://connect.hermitsh.ai/mcp instead.
