@@ -44,41 +44,45 @@ footer p { margin: 0 0 .375rem; }
 <main>
 <header><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#f3efe6"/><g transform="translate(0 -13)"><path d="M72 286L124 112H388L440 286Z" fill="none" stroke="#151515" stroke-width="22" stroke-linejoin="round"/><path d="M190 286A66 66 0 0 1 322 286Z" fill="#8a2b22" stroke="#8a2b22" stroke-width="22" stroke-linejoin="round"/><path d="M128 356H384M184 426H328" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/></g></svg><span><a href="/">Bridge</a></span></header>
 <h1>Privacy</h1>
-<p class="lead">Bridge has no accounts and no database of boards. This page says what it does see, how long anything is kept, and where.</p>
+<p class="lead">What Bridge sees, what it keeps, for how long, and who to write to. Last changed 22 December 2026.</p>
 
 <p class="label">The connector</p>
-<p>The connector is the address you add to Claude: https://bridge.hermitsh.ai/mcp, or https://connect.hermitsh.ai/mcp, which passes the same calls to it.</p>
+<p>The connector is the address you add to Claude: https://bridge.hermitsh.ai/mcp, or https://connect.hermitsh.ai/mcp, which passes the same calls to it. When Claude shows you a board, it sends the connector the board: its lines and labels, and anything Claude chose to copy onto them from your chat, a message or a document. The connector checks it, hands back the card, and forgets it. It holds each request in memory only while it answers, usually a few milliseconds.</p>
 <ul>
-<li><b>What it sees:</b> what Claude sends when it shows you a board. That is the board&rsquo;s lines and labels, including anything Claude copies onto them from your chat, a message or a document.</li>
-<li><b>For how long:</b> only while it answers, usually well under a second. It holds the board in memory, checks it, sends it back to your chat as the card, and forgets it.</li>
-<li><b>What it keeps:</b> nothing. It writes the board nowhere: no database, no logs, no accounts. It cannot read your chats or your files.</li>
-<li><b>Cloudflare</b> runs it. Cloudflare keeps its own standard records of each request, such as the time and the address it came from, under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare&rsquo;s privacy policy</a>. These do not include what the request held. hermitsh can see totals: how many requests came, when, and how many failed.</li>
+<li>It stores nothing from your boards or replies. There are no accounts, no cookies and no logs.</li>
+<li>It cannot read your chats or your files. It sees only what Claude sends it in a call.</li>
+<li>When Claude&rsquo;s own apps call it, the request comes from Anthropic&rsquo;s servers, not from your device, so the connector does not see your IP address. A program on your own computer that calls it directly reaches it from your address, as it would any website.</li>
 </ul>
 
-<p class="label">The card</p>
-<ul>
-<li>The card runs inside your chat app. It makes no network request of its own. What you send from it goes into the chat as your own message, and nowhere else.</li>
-<li>Where your chat app allows it, the card keeps a few things in your own browser: words you have typed but not sent, what you have sent from it, and, for each board, the id and lane of each line, so that next time it can mark what is new or has moved. It keeps nothing a line says for that.</li>
-<li>These never leave your browser. Each is dropped once it is 30 days old, the next time a Bridge card opens. Clearing your browser&rsquo;s data for the chat app removes them sooner.</li>
-</ul>
+<p class="label">Your replies</p>
+<p>The card shows inside your chat app. When you press Send, the card hands your replies to the chat app as your own message. They never reach hermitsh. The card makes no network request of its own. A line&rsquo;s Open button asks your chat app to open that line&rsquo;s link; the chat app does the opening.</p>
 
-<p class="label">The feedback form</p>
-<ul>
-<li><a href="/feedback">The form</a> keeps what you send: the kind of feedback, your words, an address if you give one, the time, and that it was about Bridge. Nothing else about you.</li>
-<li>What you send is kept for up to a year, then deleted. It is read by hermitsh to fix and improve the apps, and is not shared or sold.</li>
-<li>To check that you are a person, the form loads Cloudflare Turnstile, which runs in your browser under Cloudflare&rsquo;s privacy policy.</li>
-<li>To have what you sent deleted sooner, write to support@hermitsh.ai.</li>
-</ul>
-
-<p class="label">These pages</p>
-<p>The pages on this site set no cookies, run no analytics and load nothing from anywhere else. The one exception is the feedback form&rsquo;s check, above.</p>
+<p class="label">In your own browser</p>
+<p>Where the chat app allows it, the card keeps a few things in your browser&rsquo;s storage: words you have typed but not sent, the replies you sent from it, and, for each board, the id and lane of each line, so that next time it can mark what is new or has moved. It keeps nothing a line says for that. These stay on your device. Each is dropped once it is 30 days old, the next time a Bridge card opens in that browser. Clearing your browser&rsquo;s site data removes them at once.</p>
 
 <p class="label">The board page</p>
-<p>The Bridge plugin keeps a board as a private page in your own claude.ai account. hermitsh receives nothing from it. That page keeps its unsent drafts, which lanes are open, and its comment thread in your browser, and drops them once the board has gone 30 days unused, the next time a board page opens. Only board pages made from the plugin&rsquo;s template of 21 December 2026 or later do this. A board page made before then keeps them until you clear your browser&rsquo;s data, or until Claude publishes that board again from the current plugin.</p>
+<p>The Bridge plugin keeps a board as a private page in your own claude.ai account. hermitsh receives nothing from it. That page keeps its unsent drafts, which lanes are open, the comment thread that rings Claude, and which lines it has shown you, in your browser, and drops them once the board has gone 30 days unused, the next time a board page opens. Only board pages made from the plugin&rsquo;s template of 21 December 2026 or later do this. A board page made before then keeps them until you clear your browser&rsquo;s data, or until Claude publishes that board again from the current plugin.</p>
 
-<p class="label">Who to write to</p>
-<p>Bridge is run by hermitsh (Woods LLC). Questions about this page, or a request to delete what you sent: support@hermitsh.ai.</p>
-<p class="small">Last changed 21 December 2026. If this changes, this page will say so, with the date.</p>
+<p class="label">The feedback form</p>
+<p>The <a href="/feedback">feedback form</a> is the one place anything is kept. It stores what you choose to send:</p>
+<ul>
+<li>the kind of feedback, your words, a reply address if you give one, and the time;</li>
+<li>which hermitsh app it is about, and whether hermitsh has read it.</li>
+</ul>
+<p>It does not store your IP address or anything about your browser. hermitsh reads it to fix and improve the apps, and to reply if you asked for an answer. It is not sold or shared.</p>
+<p>What you send is kept for up to a year, then deleted. A job runs every day to delete anything older than 365 days. The database keeps a restore history for 30 days, so a deleted message is gone for good 30 days after that.</p>
+<p>The form uses Cloudflare Turnstile to check you are a person. That check runs in your browser, and Cloudflare handles your IP address and browser details to do it, under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare&rsquo;s privacy policy</a>. It loads on the feedback form only.</p>
+
+<p class="label">Counts</p>
+<p>To see where newcomers stop, hermitsh counts five steps: opening the preview, pressing Add to Claude, pressing Open Claude with this message, Claude connecting, and a board being shown. Each count is the name of the step and the time, nothing else: no address, no browser, no text from a board. Cloudflare keeps the counts for three months.</p>
+
+<p class="label">Cloudflare</p>
+<p>Bridge runs on Cloudflare. Like any host, Cloudflare handles each request, including the address it came from, to deliver it and protect the site, under its own policy. It may also ask your browser to report failed connections to it. In Cloudflare&rsquo;s dashboard, hermitsh sees counts: how many requests arrived, how many failed, how much computing time they used. Not what they held.</p>
+<p>These pages use no cookies and no tracking scripts, and load nothing from other sites. The feedback form is the one exception, for the check above.</p>
+
+<p class="label">Who runs it, and who to write to</p>
+<p>hermitsh, a small studio (Woods LLC). To ask about any of this, or to have something you sent through the feedback form deleted sooner, write to <a href="mailto:support@hermitsh.ai">support@hermitsh.ai</a>. There are no accounts, so say roughly when you sent it and what it said.</p>
+<p>Changes to this page are made in its <a href="https://github.com/hermitsh-ai/bridge">source on GitHub</a>, where every past version can be read.</p>
 
 <footer>
 <p><a href="/">Bridge</a> · <a href="/feedback">Send feedback</a> · <a href="https://github.com/hermitsh-ai/bridge">Source</a></p>

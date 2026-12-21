@@ -7,6 +7,9 @@ import { isObj, text, cut, safeId, some, serve } from "./rpc.js";
 export const CARD_VERSION = "0.3.1";
 export const CARD_URI = `ui://bridge/card-${CARD_VERSION}.html`;
 const LANES = ["you", "now", "next", "auto", "done"];
+// The first message the landing page offers, typed into a new chat by /start. It must make a real board: from what
+// Claude can see of the person's week, or from one question when it can see nothing.
+export const FIRST_PROMPT = "Show me a Bridge board of what's waiting on me and who's on the rest. Use what you can see of my week: email, calendar, recent chats. If you can't see any of it, ask me in one question what I'm working on.";
 const MAX_ITEMS = 200;
 
 // Claude's apps pass on only the first 2,048 characters of this, so it is kept under that (test.mjs checks), with
@@ -136,5 +139,6 @@ export const handle = (request, assets, env) => serve(request, {
   cardUri: CARD_URI,
   uriPrefix: "ui://bridge/",
   cardName: "Bridge card",
-  maxBytes: 300000
+  maxBytes: 300000,
+  firstPrompt: FIRST_PROMPT
 }, env);

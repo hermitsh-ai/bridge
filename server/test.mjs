@@ -1,7 +1,7 @@
 // node server/test.mjs — speaks MCP to the connector without deploying it.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { handle, boardUrl, safeLink, CARD_URI } from "./mcp.js";
+import { handle, boardUrl, safeLink, CARD_URI, FIRST_PROMPT } from "./mcp.js";
 
 const file = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const assets = { feedback: file("../site/feedback.html"), llms: file("../site/llms.txt"), card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg"), privacy: file("../site/privacy.html") };
@@ -213,4 +213,37 @@ const form = await handle(new Request("https://x.test/feedback"), assets, env);
 assert.ok((await form.text()).includes('data-sitekey="key"'));
 assert.match(form.headers.get("content-security-policy"), /challenges\.cloudflare\.com/);
 globalThis.fetch = realFetch;
+// The first connection: one button to Claude's add dialog, one to a first message, each press counted
+const steps = [];
+const countEnv = { EVENTS: { writeDataPoint: p => steps.push(p) } };
+const go = (p, init) => handle(new Request("https://x.test" + p, init), assets, countEnv);
+const added = await go("/add");
+assert.equal(added.status, 302);
+assert.equal(added.headers.get("location"), "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bridge&connectorUrl=https%3A%2F%2Fx.test%2Fmcp");
+const started = await go("/start");
+assert.equal(started.status, 302);
+assert.equal(started.headers.get("location"), "https://claude.ai/new?q=" + encodeURIComponent(FIRST_PROMPT));
+await go("/preview");
+const mcpCall = body => go("/mcp", { method: "POST", body: JSON.stringify(body) });
+await mcpCall({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
+await mcpCall({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+await mcpCall({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "show_board", arguments: { label: "L", items: [{ id: "a", lane: "you", title: "t" }] } } });
+await mcpCall({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "show_board", arguments: { items: [] } } });
+await go("/add", { method: "HEAD" });
+assert.deepEqual(steps.map(p => p.blobs[0]), ["add", "start", "preview", "initialize", "card"], "one count per step; failed calls and HEAD are not counted");
+for (const p of steps) assert.deepEqual(Object.keys(p).sort(), ["blobs", "doubles", "indexes"]), assert.equal(p.blobs.length, 1, "a count holds the step name and nothing else");
+// The first message makes a real board: from the person's own week, or from one question; never a made-up one
+assert.match(FIRST_PROMPT, /what's waiting on me/);
+assert.match(FIRST_PROMPT, /ask me in one question/);
+assert.ok(!/example|made-up|sample/i.test(FIRST_PROMPT));
+const front = await (await go("/")).text();
+for (const bit of ["href=\"/add\"", "href=\"/start\"", "Always allow", "class=\"small only-phone\"", "not in the Claude app", "signed in to the Claude account you want", "only an owner can add one",
+  "https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Bridge&amp;connectorUrl=https%3A%2F%2Fx.test%2Fmcp", FIRST_PROMPT.replaceAll("'", "&#39;"),
+  "wait for me to say", "https://connect.hermitsh.ai/add"]) assert.ok(front.includes(bit), bit);
+assert.ok(!front.includes("{{"), "every placeholder is filled");
+assert.equal((front.match(/class="btn primary"/g) || []).length, 1, "one main button");
+assert.ok(front.indexOf('class="btn primary"') < front.indexOf("Then, in Claude"), "the main button comes first");
+assert.match(await (await go("/robots.txt")).text(), /Disallow: \/add\nDisallow: \/start/);
+const privacyPage = await (await go("/privacy")).text();
+for (const bit of ["Cloudflare keeps the counts for three months", "restore history for 30 days", "does not see your IP address"]) assert.ok(privacyPage.includes(bit), bit);
 console.log("ok: the connector answers as it should");
