@@ -3,7 +3,7 @@
 A Claude skill that keeps one live status board for any project.
 
 Every piece of work is one line in one of five lanes: what needs you, what is being worked on now, what is up next,
-what runs on its own, and what is done. Claude keeps it current as the work moves. Each line opens for detail and has
+what runs on its own, and what is done. Claude keeps it current whenever you are working with it. Each line opens for detail and has
 a box to reply; one button sends every reply you've typed to Claude, which acts on them and updates the board.
 
 It suits work spread across several people, teams or Claude chats, where the question is always the same: what is
@@ -11,6 +11,13 @@ waiting on me, and who is on the rest?
 
 The board is a private claude.ai artifact. Only you can open it unless you choose to share it. With the optional
 connector, the same board also appears as a card inside the chat.
+
+## In short
+
+1. Add the plugin to Claude (see Install). It needs the claude.ai artifacts connector, which is the connector that
+   lets Claude make and keep pages on claude.ai; connect it in Claude under Settings, then Connectors.
+2. Say "set up a Who's on what board for this project".
+3. Open the link whenever you want to know where things stand. Reply on any line and press "Send all".
 
 ## What you get
 
@@ -32,12 +39,14 @@ any board.
 Claude Code with the claude.ai artifacts connector connected has both. Where either is missing, Claude tells you the
 board page can't run in that session and gives you the same board as text in the chat.
 
-The plugin has no program in it and installs nothing: it is instructions for Claude and one web page.
+The skill runs no program and installs nothing: it is instructions for Claude and one web page. (`card/` and `server/` in this repository are the optional connector described below. They run only if someone deploys them, and they are left out of the plugin's zip.)
 
 ## Install
 
 If you found this plugin in Claude's plugin directory, add it from there: on the plugins page in claude.ai, or with
 `/plugin` in Claude Code.
+
+From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/whos-on-what`, then `/plugin install whos-on-what@hermitsh`.
 
 From a copy of this repository:
 
@@ -56,10 +65,12 @@ Ask for it, or type `/whos-on-what:board` in Claude Code. Three things to try:
 
 1. Claude gathers the lines from the work in hand, publishes the page as a private artifact, and gives you the link.
 2. You open it whenever you want to know where things stand.
-3. You type replies on the lines that need you and press "Send all". Claude handles each one, answers under your
-   words, and moves the lines.
+3. You type replies on the lines that need you and press "Send all". The page saves them and leaves a comment for
+   Claude, which wakes the chat that keeps the board (the first time, claude.ai asks you to allow this). Claude
+   handles each one, answers under your words, and moves the lines. If the chat doesn't stir, say "check the board"
+   in it.
 
-Claude never invents lines, and it fills "Needs you" only from the place the step really sits, read at that moment.
+Claude is told never to invent lines, and to fill "Needs you" only from the place the step really sits, read at that moment.
 
 **A reply from the board can change the board, but it can't approve anything outside it.** Claude may move, edit or
 finish lines because of a reply, but for anything beyond the board (sending, spending, publishing, deleting, signing)
@@ -74,77 +85,43 @@ to leave the headline, other teams' lines and your replies to the coordinator.
 ## The card in the chat (optional)
 
 `card/` and `server/` are a small connector that shows the board as a card inside the conversation: what needs you
-first, the other lanes folded, a reply line on each thing that needs you with a one-tap "Done", and full screen for
-the whole board. What you send from the card goes into the chat as your own message.
+first, the other lanes folded, a reply line on each thing that needs you with a one-tap "Mark done", and full screen
+for the whole board. What you send from the card goes into the chat as your own message.
 
-- The connector is one tool, `show_board`. Claude sends it the board as it stands, and the card shows it.
-- **It keeps nothing.** It has no database, no accounts and no logs. Your replies go from the card into the chat and
-  never reach the connector.
-- The card shows the board as it stood when Claude showed it. The page is the live one.
+The connector is one tool, `show_board`. The connector is a small Cloudflare Worker with no storage: it holds each request in memory only long enough to
+answer it, and it writes no logs. What passes through it is what Claude sends: the board's lines, including anything
+Claude chooses to restate there. The card itself sends your replies into the chat and nowhere else; it makes no network
+request of its own. Cloudflare, which runs the Worker, records standard request details (time, address, status) but
+not content.
 
-To run it, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and add
-`https://<your worker's address>/mcp` to Claude as a custom connector. It needs no sign-in.
+The card shows the board as it stood when Claude showed it. The page is the live one.
+
+To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and
+add `https://<your worker's address>/mcp` to Claude as a custom connector (in Claude: Settings, then Connectors). It
+needs no sign-in. The Worker also serves a short page about itself at `/` and the card's preview at `/preview`.
 
 To try the card before deploying anything, serve the `card` folder over http and open `preview.html`: a stand-in chat
 that plays the chat app's side, with a made-up board. `node server/test.mjs` checks the connector.
 
 ## The data
 
-The page reads three things from its own database. Claude writes the first two; you never have to.
-
-### `meta/board` (one document)
-
-Every field is optional. Leave one out and the page uses its default.
-
-| Field | What it is | Default |
-|---|---|---|
-| `headline` | One line under the title, the most important thing right now | none |
-| `sub` | A softer second half of that line | none |
-| `updated` | When the board last changed, in milliseconds | none |
-| `title` | The browser tab's title | `Who's on what` |
-| `label` | The small label before the heading, usually the project's name | `Who's on what` |
-| `heading` | The heading | `What's going on` |
-| `coordinator` | Who the page rings, as it reads in a sentence: "Ask or tell ___ something", "Waiting for ___." | `the coordinating chat` |
-| `teams` | The teams in order, for the row of chips. Each is a name, or `{ "name", "short", "chat" }`: `short` is the label on a line, `chat` is the name used in "Only you, in the ___ chat:". The first team is also where a line with no team belongs. | the teams in the order they first appear in `items`, each labelled with its full name |
-| `storageKey` | The key this browser keeps your drafts, open lanes and comment thread under, so two boards never share them. Letters, digits, `.`, `_` and `-`. | `whos-on-what` |
-
-When the database can't be reached at all, `meta/board` can't be read either, so the few messages shown then use the
-defaults.
-
-### `items` (one document per line)
-
-| Field | What it is |
-|---|---|
-| `lane` | `you`, `now`, `next`, `auto` or `done` |
-| `title` | The line itself, short |
-| `team` | Who is on it: one team, or several joined with `+` (`Design+Writing`) |
-| `next` | The next step, shown when the line is open |
-| `must` | A step only you can take, somewhere the board can't reach (see below) |
-| `by` | Who asked for it |
-| `order` | Its place in its lane, lowest first |
-| `updated` | When it last changed, in milliseconds |
-| `doneAt` | When it was finished, in milliseconds (for `done`) |
-
-### `inbox` (one document per reply)
-
-Written by the page when you send. `item` (the line's id, or empty for the box at the top), `title`, `text`, `at`,
-`status` (`new`), and `batch` (shared by every reply sent together). Claude sets `status` to `done` and may add
-`answer`, which the line then shows after your words.
-
-`skills/board/seed.json` holds made-up teams and lines in this shape, for a first look.
+The page reads three things from its own database: `meta/board` (the title, the teams, the headline), `items` (one
+document per line) and `inbox` (one document per reply you send). Claude writes the first two; you never have to.
+[`skills/board/fields.md`](skills/board/fields.md) lists every field, and `skills/board/seed.json` holds made-up
+teams and lines in that shape.
 
 ## The lanes
 
-| Lane | Shows | The open line's step reads |
-|---|---|---|
-| Needs you (`you`) | What is waiting on you. Shown first, in red. | Your step |
-| Working now (`now`) | What someone is doing right now | Next |
-| Up next (`next`) | What is queued | Starts |
-| Runs on its own (`auto`) | Things on a timer. Closed at first. | When |
-| Done (`done`) | What was finished, newest first. Closed at first. | |
+| Lane | Shows |
+|---|---|
+| Needs you | What is waiting on you. Shown first, in red. |
+| Working now | What someone is doing right now |
+| Up next | What is queued |
+| Runs on its own | Things on a timer. Closed at first. |
+| Done | What was finished, newest first. Closed at first. |
 
-A line with `must` shows "Only you, in the ___ chat:" and the step, and carries an "in chat" flag. It is for a step
-the board can't do for you: a button in another chat, a sign-in, a signature.
+A line can also carry a step only you can take, somewhere the board can't reach: a button in another chat, a sign-in,
+a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
 
 ## Replies on the page
 
@@ -157,10 +134,10 @@ the board can't do for you: a button in another chat, a sign-in, a signature.
   ```
   Board replies (2) [batch b1x2y3]:
   - New: Can we move the review to Friday?
-  - "Pick a logo for the newsletter" [pick-logo]: The second one.
+  - [pick-logo] "Pick a logo for the newsletter": The second one.
   ```
 
-  The message stops at 3,500 characters (and 4 KiB), ending "(the rest is on the board)"; the full words are in
+  The message stops at 3,500 characters, ending "(the rest is on the board)"; the full words are in
   `inbox`. Later rings reuse the same comment thread.
 - **One status line** under the top box says how it went: sent; saved but Claude couldn't be rung (then say "check the
   board" in its chat); or which drafts didn't save, which stay drafts to send again.
@@ -179,10 +156,11 @@ the board can't do for you: a button in another chat, a sign-in, a signature.
 - The board lives in the artifact's own database on claude.ai, not in the plugin and not in any service of the
   plugin's author.
 - The artifact starts private to you, and the skill never shares it. If you share it, anyone who can open it can read
-  every line, and anyone you let interact can send replies. So titles name the work, not private matters.
+  every line and every reply, and anyone you let interact can send replies, which the board shows as "You" whoever
+  wrote them. So titles name the work, not private matters, and a shared board is best kept to people you trust.
 - Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only.
-- The connector for the card, if you run it, stores nothing and logs nothing.
-- The plugin's author receives nothing: no lines, no replies, no usage figures, no requests.
+- The plugin's author receives nothing from the page: no lines, no replies, no usage figures, no requests.
+- The card's connector is separate, and what it sees is set out under "The card in the chat". Whoever runs a connector can see how many requests it gets, but not what they held.
 
 ## If something goes wrong
 

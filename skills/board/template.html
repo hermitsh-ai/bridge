@@ -25,7 +25,7 @@
     --ink: #ebe8e0;
     --soft: rgba(235, 232, 224, 0.6);
     --ghost: rgba(235, 232, 224, 0.16);
-    --you: #c9665e;
+    --you: #e08a81;
     --wash: rgba(201, 102, 94, 0.12);
     color-scheme: dark;
   }
@@ -35,14 +35,14 @@
   --ink: #ebe8e0;
   --soft: rgba(235, 232, 224, 0.6);
   --ghost: rgba(235, 232, 224, 0.16);
-  --you: #c9665e;
+  --you: #e08a81;
   --wash: rgba(201, 102, 94, 0.12);
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 0.9375rem/1.3 var(--display); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 0.9375rem/1.3 var(--display); overflow-wrap: anywhere; }
 .page { padding: 0.625rem 0.875rem 2rem; display: flex; flex-direction: column; gap: 0.5rem; }
 button { font: inherit; color: inherit; }
 
@@ -104,14 +104,16 @@ summary::-webkit-details-marker { display: none; }
 .mark { font: 400 0.625rem/1 var(--label); color: var(--soft); text-align: center; }
 .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row[open] .title { white-space: normal; overflow: visible; font-weight: 500; }
-.tag { font: 400 0.5625rem/1 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+.tag { max-width: 45vw; overflow: hidden; text-overflow: ellipsis; font: 400 0.625rem/1.2 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+.row[open] > summary { grid-template-columns: 0.625rem minmax(0, 1fr); }
+.row[open] .tag { grid-column: 2; max-width: none; white-space: normal; }
 .tag .flag { color: var(--you); font-weight: 500; }
 .more { margin: 0; padding: 0 0 0.4375rem 1.125rem; display: flex; flex-direction: column; gap: 0.25rem; }
 .step { margin: 0; color: var(--soft); line-height: 1.35; }
 .step b { font-weight: 500; color: var(--ink); }
 .must { margin: 0; color: var(--you); line-height: 1.35; }
 .must b { font-weight: 500; }
-.meta { margin: 0; font: 400 0.5625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
+.meta { margin: 0; font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
 
 #lane-you .row > summary { background: var(--wash); box-shadow: inset 2px 0 0 var(--you); padding-left: 0.4375rem; }
 #lane-you .title { font-weight: 500; }
@@ -137,18 +139,18 @@ summary::-webkit-details-marker { display: none; }
   <p class="headline" id="headline" hidden></p>
 
   <form class="ask" id="ask-form">
-    <input id="ask" type="text" autocomplete="off" aria-label="Ask or tell the coordinating chat something" placeholder="Ask or tell the coordinating chat something. It goes on the board.">
+    <input id="ask" type="text" autocomplete="off" aria-label="Ask or tell the coordinating chat something" placeholder="Ask or tell the coordinating chat something">
     <button class="btn" id="send-all" type="button" disabled>Send all (0)</button>
   </form>
-  <div id="asks" hidden></div>
+  <div id="asks" role="status" hidden></div>
 
   <div class="bar" id="bar" hidden></div>
   <div class="teams" id="teams" role="group" aria-label="Show one team" hidden></div>
 
   <main class="lanes" id="lanes"></main>
 
-  <p class="state" id="state">Loading the board…</p>
-  <p class="foot">Who's on what, from <a href="https://hermitsh.ai">hermitsh</a></p>
+  <p class="state" id="state" role="status">Loading the board…</p>
+  <p class="foot">Who's on what, from <a href="https://hermitsh.ai" rel="noreferrer">hermitsh</a></p>
 </div>
 
 <script>
@@ -175,9 +177,9 @@ summary::-webkit-details-marker { display: none; }
   var meta = null;
   var filter = "";
   var gotItems = false, metaKnown = false, gotData = false, metaWait = null;
-  var openRows = {};
+  var openRows = Object.create(null);
   // Unsent words, by item id ("" is the box at the top). Kept in this browser so they survive closing the board.
-  var drafts = {};
+  var drafts = Object.create(null);
   var status = null;
   var busy = false;
   var openLanes = {};
@@ -202,7 +204,7 @@ summary::-webkit-details-marker { display: none; }
     } catch (e) {}
     try { thread = localStorage.getItem(sk("thread")) || null; } catch (e) {}
     var typed = drafts;
-    drafts = {};
+    drafts = Object.create(null);
     try {
       var kept = JSON.parse(localStorage.getItem(sk("drafts")) || "null");
       if (kept && typeof kept === "object") Object.keys(kept).forEach(function (k) { if (typeof kept[k] === "string" && kept[k].trim()) drafts[k] = kept[k]; });
@@ -313,7 +315,7 @@ summary::-webkit-details-marker { display: none; }
     if (hasDraft("")) out.push({ key: "", title: "", raw: drafts[""], text: drafts[""].trim() });
     var by = {};
     LANES.forEach(function (l) { by[l.id] = []; });
-    items.forEach(function (it) { if (by[it.lane]) by[it.lane].push(it); });
+    items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title)) by[it.lane].push(it); });
     LANES.forEach(function (l) {
       sortLane(by[l.id], l.id).forEach(function (it) {
         if (it.id && hasDraft(it.id)) out.push({ key: it.id, title: str(it.title), raw: drafts[it.id], text: drafts[it.id].trim() });
@@ -338,7 +340,8 @@ summary::-webkit-details-marker { display: none; }
     var clean = function (s) { return s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ""); };
     var lines = list.map(function (d) {
       var text = clean(d.text).replace(/\s*\n\s*/g, " / ");
-      return d.key ? "- \"" + clean(d.title) + "\" [" + d.key + "]: " + text : "- New: " + text;
+      // The id comes first and the title is quoted as data, so no line's own words can pass for another line's reply.
+      return d.key ? "- [" + d.key + "] " + JSON.stringify(clean(d.title).replace(/\s+/g, " ").trim()) + ": " + text : "- New: " + text;
     });
     var head = "Board replies (" + list.length + ") [batch " + batch + "]:";
     var full = head + "\n" + lines.join("\n");
@@ -377,6 +380,9 @@ summary::-webkit-details-marker { display: none; }
     return { text: out.join(" "), bad: !rang || failed.length > 0 };
   }
 
+  // A write or a ring that never answers counts as not done after 20 seconds, so "Sending" can't stay for ever.
+  function within(promise) { return Promise.race([promise, new Promise(function (done) { setTimeout(function () { done(false); }, 20000); })]); }
+
   // Send all: every draft saved to the inbox at once (one batch), then one ring for the lot. A draft that didn't
   // save stays a draft. The writes start straight from the click, so the ring follows inside its gesture.
   async function sendAll() {
@@ -395,8 +401,8 @@ summary::-webkit-details-marker { display: none; }
     var results = await Promise.all(list.map(function (d, i) {
       d.id = "r" + stamp + Math.random().toString(36).slice(2, 6) + i.toString(36);
       try {
-        return Promise.resolve(db.doc("inbox/" + d.id).set({ item: d.key, title: d.title, text: d.text, at: now, status: "new", batch: batch }))
-          .then(function () { return true; }, function () { return false; });
+        return within(Promise.resolve(db.doc("inbox/" + d.id).set({ item: d.key, title: d.title, text: d.text, at: now, status: "new", batch: batch }))
+          .then(function () { return true; }, function () { return false; }));
       } catch (e) { return Promise.resolve(false); }
     }));
     var saved = [], failed = [];
@@ -407,7 +413,9 @@ summary::-webkit-details-marker { display: none; }
       if (d.key === "" && $("ask").value === d.raw) $("ask").value = "";
     });
     saveDrafts();
-    var rang = saved.length ? await ring(ringText(batch, saved), $("ask-form")) : false;
+    // Show what was saved straight away; the board's own copy replaces these when it next arrives.
+    saved.forEach(function (d) { if (!replies.some(function (r) { return r.id === d.id; })) replies.push({ id: d.id, item: d.key, title: d.title, text: d.text, at: now, status: "new", batch: batch }); });
+    var rang = saved.length ? await within(ring(ringText(batch, saved), $("ask-form"))) : false;
     busy = false;
     status = statusFor(saved.length, rang, failed);
     if (gotData) render(); else { renderAsks(); refreshSendAll(); }
@@ -422,8 +430,8 @@ summary::-webkit-details-marker { display: none; }
     var ta = el("textarea");
     ta.rows = 1;
     ta.setAttribute("data-draft", it.id);
-    ta.setAttribute("aria-label", "Reply to " + coordinator() + " about this. Send all, at the top, sends it.");
-    ta.placeholder = it.lane === "you" ? "Reply here: yes, no, or what to change" : "Say something about this";
+    ta.setAttribute("aria-label", "Reply about " + str(it.title) + ". Send all, at the top, sends it.");
+    ta.placeholder = it.lane === "you" ? "Reply here, then Send all at the top" : "Say something, then Send all at the top";
     ta.value = drafts[it.id] || "";
     ta.addEventListener("input", function () { setDraft(it.id, ta.value); onDraft(hasDraft(it.id)); });
     box.appendChild(ta);
@@ -438,6 +446,7 @@ summary::-webkit-details-marker { display: none; }
     d.open = !!openRows[it.id];
     d.addEventListener("toggle", function () { if (d.open) openRows[it.id] = true; else delete openRows[it.id]; });
     var s = el("summary");
+    s.setAttribute("data-key", "row:" + it.id);
     s.appendChild(el("span", "mark", lane.mark));
     s.appendChild(el("span", "title", str(it.title)));
     var tag = el("span", "tag");
@@ -491,7 +500,7 @@ summary::-webkit-details-marker { display: none; }
     $("heading").textContent = setting("heading");
     var ask = $("ask"), hint = "Ask or tell " + coordinator() + " something";
     ask.setAttribute("aria-label", hint);
-    ask.placeholder = hint + ". It goes on the board.";
+    ask.placeholder = hint;
     var h = $("headline"), st = $("stamp");
     var head = meta ? str(meta.headline) : "", sub = meta ? str(meta.sub) : "";
     h.textContent = "";
@@ -548,6 +557,7 @@ summary::-webkit-details-marker { display: none; }
     function chip(name, label, state, tip) {
       var b = el("button", "chip");
       b.type = "button";
+      b.setAttribute("data-key", "chip:" + name);
       b.title = tip;
       b.setAttribute("aria-pressed", filter === name ? "true" : "false");
       if (state != null) b.appendChild(el("i", "dot" + (state ? " is-" + state : "")));
@@ -590,10 +600,11 @@ summary::-webkit-details-marker { display: none; }
     // A redraw must not take the box someone is typing in: remember it and hand it back.
     var act = document.activeElement;
     var typing = act && act.getAttribute ? act.getAttribute("data-draft") : null;
+    var held = typing == null && act && act.getAttribute && act !== document.body ? (act.id ? "#" + act.id : act.getAttribute("data-key")) : null;
     var caret = typing != null && typeof act.selectionStart === "number" ? act.selectionStart : null;
 
     var by = { you: [], now: [], next: [], auto: [], done: [] };
-    items.forEach(function (it) { if (by[it.lane]) by[it.lane].push(it); });
+    items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title)) by[it.lane].push(it); });
     renderTop();
     renderAsks();
     renderBar(by);
@@ -610,6 +621,10 @@ summary::-webkit-details-marker { display: none; }
           break;
         }
       }
+    } else if (held) {
+      var again = held.charAt(0) === "#" ? document.getElementById(held.slice(1)) : null;
+      if (!again) { var keyed = document.querySelectorAll("[data-key]"); for (var k = 0; k < keyed.length; k++) if (keyed[k].getAttribute("data-key") === held) { again = keyed[k]; break; } }
+      if (again && again.focus) again.focus({ preventScroll: true });
     }
   }
 
@@ -686,7 +701,7 @@ summary::-webkit-details-marker { display: none; }
     if (hot && hot.ready) hot.ready(function (d) {
       if (!d || typeof d !== "object") return;
       if (d.drafts && typeof d.drafts === "object") Object.keys(d.drafts).forEach(function (k) { if (typeof d.drafts[k] === "string" && d.drafts[k].trim()) drafts[k] = d.drafts[k]; });
-      if (d.open && typeof d.open === "object") openRows = d.open;
+      if (d.open && typeof d.open === "object") openRows = Object.assign(Object.create(null), d.open);
       if (typeof d.ask === "string" && d.ask.trim() && !hasDraft("")) drafts[""] = d.ask;
       saveDrafts();
       if (!$("ask").value) $("ask").value = str(drafts[""]);
