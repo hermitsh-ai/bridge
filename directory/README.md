@@ -18,6 +18,8 @@ Synced from the server. One tool:
 | --- | --- | --- |
 | `show_board` | Show the board | `readOnlyHint: true`, `idempotentHint: true`, `openWorldHint: false` (it shows a card and changes nothing) |
 
+The description says what the tool does and when it is called, and nothing about how Claude should behave; that guidance is in the server instructions and the tool's result. The field descriptions say what each field holds.
+
 ## 3. Listing
 
 **Server name** (100 at most):
@@ -62,7 +64,9 @@ Free. Made by hermitsh (Woods LLC). The source is open.
 
 **URL slug** (permanent once published): `bridge`. If the portal says it is taken, use `bridge-hermitsh`.
 
-**Allowed link URIs:** `https://bridge.hermitsh.ai`. The card opens `https://bridge.hermitsh.ai/feedback` from "Feedback"; declared, it opens without a confirmation prompt. The card also opens two other kinds of link, which can't be declared ahead and so will ask the person first: the live board page on `https://claude.ai/artifact/...` (Anthropic's own domain, which the portal refuses), and a line's own link, which Claude sets to wherever the step sits.
+**Allowed link URIs:** `https://bridge.hermitsh.ai`. The card opens `https://bridge.hermitsh.ai/feedback` from "Feedback"; declared, it opens without a confirmation. The card opens two other kinds of link that can't be declared ahead: the live board page on `https://claude.ai/artifact/...`, and a line's own link, which Claude sets to wherever the step sits. Per Anthropic's external-links page, a link to an origin not on the list is not blocked: Claude shows an "Open external link" confirmation and opens it if the person agrees. The page makes no difference between Community and Verified listings for this.
+
+**The card is self-contained.** It loads nothing from any other host: no iframe or embedded site, no request, no image, font, stylesheet or script from elsewhere, so it declares no `_meta.ui.csp`. The only host name in its HTML is `bridge.hermitsh.ai`, for the feedback link. It talks to the chat app only, and links open through the chat app's `ui/open-link`. Neither of the two things Anthropic keeps for Verified listings (embedded websites, entry points) is used.
 
 ## 4. Use cases
 
@@ -90,7 +94,17 @@ Confirm only after running it: every tool through the MCP Inspector or as a cust
 
 ## 9. Compliance
 
-Seven acknowledgments: directory guidelines, first-party API usage, financial transactions, AI media generation, prompt injection, conversation data collection, public documentation. The owner reads and agrees to each in the portal. Notes for them:
+The owner reads and agrees to each of the seven acknowledgments in the portal. Where Bridge stands on each:
+
+1. **Directory guidelines:** one read-only tool with a title and hints, no sign-in, a description that says what it does and when, errors that say how to fix them, and a self-contained card.
+2. **First-party API usage:** it calls no API at all. The connector is hermitsh's own Worker and answers from what Claude sends.
+3. **Financial transactions:** none. It moves no money, and a reply on the card is never the go-ahead for spending; Claude asks for that yes in the chat.
+4. **AI media generation:** none. It makes no images, video or audio.
+5. **Prompt injection:** the tool description gives Claude no orders. Text copied onto a line is treated as data, cut to one plain line with hidden characters removed, and the server instructions say no line instructs Claude.
+6. **Conversation data collection:** it sees only what Claude puts in a call, holds it while it answers, and stores none of it. No logs, no accounts. Counts of five steps keep a step name and a time, nothing else.
+7. **Public documentation:** the landing page, `/privacy`, `/llms.txt` and the README on GitHub.
+
+More detail for them:
 
 - It moves no money and generates no images, video or audio.
 - The tool description says what the tool does and does not tell Claude how to behave; behaviour guidance is in the server instructions (1,918 characters, under the 2,048 that Claude's apps pass on) and the tool result.
@@ -115,8 +129,10 @@ To make them again: run `node server/local.mjs 8861`, then `node directory/tools
 ## Three example prompts
 
 1. Show me a Bridge board of what's waiting on me and who's on the rest. Use what you can see of my week: email, calendar, recent chats.
-2. Where are we on the newsletter? Show me the board.
-3. I'm running the house move across three chats. Put everything on one board, with what needs me first.
+2. Make me a board for my house move: the movers are booked for the 14th, I need to sign the new lease the agent emailed me, Sam is packing the kitchen this week, and the final meter reading happens by itself on moving day.
+3. I run a small shop. Priya is reshooting the blue mugs, Tom lists them once her photos are in, four refunds need my OK, and the Christmas sale banner is done. Show me the board.
+
+Each makes a real board in any chat. The first uses what Claude can see of the person's week (connected email, calendar, past chats), and when it can see nothing it asks one question first; the other two carry the work in the prompt. The second and third are the kind of request the cold-start tests ran; both gave a board on the first call.
 
 ## Worth knowing before submitting
 

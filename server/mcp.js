@@ -27,16 +27,16 @@ After "show_board" succeeds, don't repeat the board in text: say only what the c
 const SHOW = {
   name: "show_board",
   title: "Show the board",
-  description: "Show the person the whole status board (the bridge) as one card in the chat: what needs them first, then what is being worked on, what is next, what runs on its own and what is done. Replies typed on the card come back as their next message, starting \"Board replies\". It is for work that is already known: a board with no lines is refused.",
+  description: "Show the person the whole status board (the bridge) as one card in the chat: what needs them first, then what is being worked on, what is next, what runs on its own and what is done. Replies typed on the card come back as their next message, starting \"Board replies\". It is for when the person asks for the board or where things stand on work that is already known, when something starts waiting on them, or after a change they should see. A board with no lines is refused.",
   inputSchema: {
     type: "object",
     required: ["items"],
     properties: {
-      label: { type: "string", description: "The project or piece of work the board is for, such as \"Spring newsletter\". Keep it the same each time: the card uses it to mark what is new or has moved since the person last saw this board, and marks nothing on a board without one." },
+      label: { type: "string", description: "The project or piece of work the board is for, such as \"Spring newsletter\". The card marks what is new or has moved since the person last saw the board with the same label; a board without one gets no marks." },
       headline: { type: "string", description: "The single most important thing right now, in one short sentence." },
       sub: { type: "string", description: "A softer second half of that sentence." },
       coordinator: { type: "string", description: "Who replies go to, as it reads in a sentence: \"Ask or tell ___ something\". Default: Claude." },
-      asOf: { type: "string", description: "When the board was put together, as the person would say it: \"10:42 AM\", or \"21 Dec\" if you know only the day. Leave out if you know neither." },
+      asOf: { type: "string", description: "When the board was put together, as the person would say it: \"10:42 AM\", or \"21 Dec\" when only the day is known. Optional." },
       url: { type: "string", description: "The https://claude.ai/artifact/... link to the live board page, if there is one." },
       teams: { type: "array", description: "The teams in the order the person thinks of them.", items: { anyOf: [{ type: "string" }, { type: "object", required: ["name"], properties: {
         name: { type: "string" }, short: { type: "string", description: "The label on a line." }, chat: { type: "string", description: "The Claude chat this team works in. On this team's lines, must is shown as \"Only you, in the ___ chat:\"." } } }] } },
@@ -46,11 +46,11 @@ const SHOW = {
         title: { type: "string", description: "The line itself, short and plain. Up to 200 characters." },
         team: { type: "string", description: "Who is on it: a name from teams (the card shows that team's short label), or several joined with +. On a you line: the team or chat the step belongs to. A line with no team, or a team not in teams, shows the text as written." },
         next: { type: "string", description: "Shown when the person opens the line. On a you line: exactly what they must do, and by when if there is a deadline. On other lines: what happens next, and who does it." },
-        must: { type: "string", description: "Where and how they take a step that a reply on the card can't settle: a sign-in, a signature, a payment, a yes typed in another chat. Written as a sentence. Shown first, after \"Only you:\", or \"Only you, in the ___ chat:\" when the line's team has a chat. Leave out when a reply on the card can settle it." },
+        must: { type: "string", description: "Where and how they take a step that a reply on the card can't settle: a sign-in, a signature, a payment, a yes typed in another chat. Written as a sentence. Shown first, after \"Only you:\", or \"Only you, in the ___ chat:\" when the line's team has a chat. Not needed when a reply on the card can settle the step." },
         by: { type: "string", description: "Who asked for it, when that isn't the person: a team, another chat, or someone outside, such as a supplier." },
         due: { type: "string", description: "When it is due, as the person would say it: \"Fri 19 Dec\", \"tomorrow noon\". Shown on the line until it is done." },
         link: { type: "string", description: "An https address for where the step sits: the message, document, page or pull request. The card shows its host and opens it when pressed. No user name or password in it; up to 500 characters once written out with its non-ASCII characters percent-encoded." },
-        since: { type: "string", description: "When the line last changed, as it reads after \"Since\": a date (\"18 Dec\") for an earlier day, a time (\"9:15 AM\") for today. Leave out if you don't know." },
+        since: { type: "string", description: "When the line last changed, as it reads after \"Since\": a date (\"18 Dec\") for an earlier day, a time (\"9:15 AM\") for today. Optional." },
         order: { type: "number", description: "Its place in its lane, lowest first. Without it, lines keep the order they are sent in." }
       } } }
     }
