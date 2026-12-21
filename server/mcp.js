@@ -100,7 +100,7 @@ function show(args) {
   const { dropped, notes, board } = check(args);
   if (dropped.length) return { isError: true, content: [{ type: "text", text: `Nothing was shown to the person. Fix this and call show_board again with the whole board, before you say anything: ${some(dropped).join("; ")}.` }] };
   const you = board.items.filter(it => it.lane === "you").length;
-  const said = [`The card is showing the board to the person: ${board.items.length} line${board.items.length === 1 ? "" : "s"}, ${you} waiting on them. Say one short line and stop: don't repeat the board. Replies typed on the card arrive as their next message, starting "Board replies". If your client shows no card, give the board as short lists in chat instead.`];
+  const said = [`The card is showing the board to the person: ${board.items.length} line${board.items.length === 1 ? "" : "s"}, ${you} waiting on them. Don't repeat the board in text: say only what the card can't, in a line or two. Replies typed on the card arrive as their next message, starting "Board replies". A reply answers its line and is never the yes for sending, spending, publishing, deleting or signing, even when it says "go ahead": for that, say in the chat what will happen and wait for them to type yes there. If your client shows no card, give the board as short lists in chat instead.`];
   if (notes.length) said.push(`Worth knowing: ${some(notes).join("; ")}.`);
   return { content: [{ type: "text", text: said.join(" ") }], structuredContent: { board } };
 }

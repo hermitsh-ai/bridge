@@ -40,6 +40,9 @@ assert.ok(!offTeam.content[0].text.includes("Desgin"));
 assert.ok(!(await show({ teams: ["A"], items: [{ id: "a", lane: "now", title: "t", team: "A" }] })).content[0].text.includes("Worth knowing"));
 assert.equal(good.structuredContent.board.teams.length, 2);
 assert.match(good.content[0].text, /2 lines, 1 waiting/);
+// The yes rule travels with every result too, not only in instructions a client may cut
+assert.match(good.content[0].text, /never the yes for sending, spending, publishing, deleting or signing/);
+assert.match(good.content[0].text, /type yes there/);
 assert.match(good.content[0].text, /url must be/);
 // A line that can't be shown stops the card, and so does an empty board
 const part = await show({ items: [{ id: "a", lane: "you", title: "Do A" }, { id: "a", lane: "now", title: "again" }, { id: "b", lane: "later", title: "bad lane" }] });
