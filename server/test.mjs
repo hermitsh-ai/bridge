@@ -14,6 +14,9 @@ const show = async args => (await rpc("tools/call", { name: "show_board", argume
 const init = await rpc("initialize", { protocolVersion: "2025-06-18" });
 assert.equal(init.result.protocolVersion, "2025-06-18");
 assert.match(init.result.instructions, /Board replies/);
+// Claude's apps pass on the first 2,048 characters and no more
+assert.ok(init.result.instructions.length <= 2048, `the instructions are ${init.result.instructions.length} characters; Claude's apps keep 2,048`);
+for (const must of ["never the yes", "type yes", "whole board", "never from memory", "nothing was shown"]) assert.ok(init.result.instructions.includes(must), must);
 assert.equal((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
 
 // The tool and its card
@@ -25,9 +28,10 @@ assert.ok((await rpc("resources/read", { uri: CARD_URI })).result.contents[0].te
 
 // What it shows
 const good = await show({ label: "L", url: "javascript:alert(1)", teams: ["A", { name: "B", short: "b" }, 7], items: [
-  { id: "a", lane: "you", title: "Do A", team: "A", next: "now" }, { id: "c", lane: "done", title: "C" } ] });
+  { id: "a", lane: "you", title: "Do A", team: "A", next: "now", since: "Tues\nday" }, { id: "c", lane: "done", title: "C" } ] });
 assert.deepEqual(good.structuredContent.board.items.map(i => i.id), ["a", "c"]);
 assert.equal(good.structuredContent.board.url, undefined);
+assert.equal(good.structuredContent.board.items[0].since, "Tues day");
 assert.equal(good.structuredContent.board.teams.length, 2);
 assert.match(good.content[0].text, /2 lines, 1 waiting/);
 assert.match(good.content[0].text, /url must be/);

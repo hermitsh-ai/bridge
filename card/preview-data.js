@@ -11,7 +11,7 @@
       { name: "Writing", short: "Write" }, { name: "Research", short: "Res" }, { name: "Mailing", short: "Mail" }
     ],
     items: [
-      { id: "pick-logo", lane: "you", team: "Design", title: "Pick a logo for the newsletter", next: "Three choices are in the design chat. Reply with the one you like.", by: "Planning", order: 1 },
+      { id: "pick-logo", lane: "you", team: "Design", title: "Pick a logo for the newsletter", next: "Three choices are in the design chat. Reply with the one you like.", by: "Planning", since: "Tuesday", order: 1 },
       { id: "sign-in-mailer", lane: "you", team: "Mailing", title: "Sign in to the mailing service", next: "It needs your sign-in once before the first send.", must: "Open the mailing service from the mailing chat and sign in.", order: 2 },
       { id: "draft-lead-story", lane: "now", team: "Writing", title: "Draft the lead story", next: "First draft by tomorrow noon.", order: 1 },
       { id: "check-dates", lane: "now", team: "Research", title: "Check the dates in the events list", next: "Two dates still to confirm.", order: 2 },

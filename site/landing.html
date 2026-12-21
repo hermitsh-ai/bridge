@@ -50,15 +50,17 @@ footer p { margin: 0 0 .375rem; }
 <header><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#f3efe6"/><g transform="translate(0 -13)"><path d="M72 286L124 112H388L440 286Z" fill="none" stroke="#151515" stroke-width="22" stroke-linejoin="round"/><path d="M190 286A66 66 0 0 1 322 286Z" fill="#8a2b22" stroke="#8a2b22" stroke-width="22" stroke-linejoin="round"/><path d="M128 356H384M184 426H328" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/></g></svg><span>Bridge</span></header>
 <h1>What needs you, and who is on the rest.</h1>
 <p class="lead">One board for any project, kept by Claude. Every piece of work is one line, with who is on it: a person, a team, or another Claude chat. What needs you comes first. Ask where things stand and it appears in your chat.</p>
+<p>It is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents. If all the work is in one short chat, you don&rsquo;t need it.</p>
 <a class="btn primary" href="/preview">Try the card</a>
 <a class="btn" href="#add">Add it to Claude</a>
-<p class="small">New and in beta: expect a few rough edges, and <a href="/feedback">tell us what you find</a>.</p>
+<p class="small">New and in beta: expect a few rough edges. <a href="/feedback">Say what you find.</a></p>
 
 <p class="label" id="add">Add it to Claude</p>
 <ol>
 <li><b>Copy this address.</b><span>It is the connector: a small add-on that gives Claude one new thing it can do.</span><span class="addr"><code>{{ORIGIN}}/mcp</code><button type="button" data-copy="{{ORIGIN}}/mcp">Copy</button></span></li>
 <li><b>Add it in Claude&rsquo;s settings.</b><span>In Claude on the web or the desktop app, open Settings, then Connectors, and choose to add a custom connector. Give it any name, paste the address and confirm. There is no sign-in and nothing to pay.</span></li>
-<li><b>Try it.</b><span>In a new chat, say: &ldquo;Use Bridge to show a board for a made-up newsletter project, with two things waiting on me.&rdquo; The card appears in the chat. If Claude asks whether it may use the connector, allow it.</span></li>
+<li><b>Try it on real work.</b><span>In a chat where Claude already knows a project, say: &ldquo;Show the board: what needs me, and who is on the rest?&rdquo; If Claude can read your mail or calendar, try: &ldquo;Look through this week&rsquo;s mail and show a board of what is waiting on me.&rdquo; The card appears in the chat. If Claude asks whether it may use the connector, allow it.</span></li>
+<li><b>Keep it going.</b><span>Reply on a line, or press &ldquo;I&rsquo;ve done this&rdquo;, and send. Claude acts on it and shows the board again. Later, ask &ldquo;where are we?&rdquo; in the same chat. No real work to hand? Say: &ldquo;Show a made-up example board.&rdquo;</span></li>
 </ol>
 <p class="small">Want Answers Are In as well? Add <code>https://connect.hermitsh.ai/mcp</code> instead: one connector with both tools.</p>
 <p class="small">On a free Claude plan you can add one custom connector. On a Team or Enterprise plan, an owner adds it. To remove it: Settings, Connectors, then remove.</p>
@@ -66,10 +68,11 @@ footer p { margin: 0 0 .375rem; }
 <p class="label">What it keeps</p>
 <p>Nothing. The connector has no accounts and no database, and it writes no logs. Claude sends it the board as it stands, it hands back the card, and your replies go from the card into your chat and nowhere else.</p>
 <p>It does see what Claude sends it, for as long as it takes to answer. It can do one thing only, show this card: it cannot read your chats or your files. Cloudflare, which runs it, records the time and address of each request, but not what it held, and hermitsh can see how many requests arrive.</p>
-<p>The one exception is the <a href="/feedback">feedback form</a>: what you choose to send there is kept, so we can read it.</p>
+<p>The one exception is the <a href="/feedback">feedback form</a>: what you choose to send there is kept, so that it can be read.</p>
 
 <p class="label">For a board that lasts</p>
-<p>The card is a snapshot. For a board that lasts between chats, the Bridge plugin keeps it as a private live page on claude.ai, which several Claude chats can report in to. <a href="https://github.com/hermitsh-ai/bridge">It is on GitHub.</a></p>
+<p>The card is a snapshot: it shows what the chat you are in knows, at the moment you ask. For a board that lasts between chats, the Bridge plugin keeps it as a private live page on claude.ai. Several Claude chats on your account can report in to it, each writing its own lines, and you reply to all of them from one page.</p>
+<p>It needs the claude.ai artifacts connector. In Claude Code, run <code>/plugin marketplace add hermitsh-ai/bridge</code>, then <code>/plugin install bridge@hermitsh</code>, and say &ldquo;set up a Bridge board for this project&rdquo;. <a href="https://github.com/hermitsh-ai/bridge">GitHub has the steps for claude.ai</a> and the rest of the instructions.</p>
 
 <p class="label">Who runs it</p>
 <p>hermitsh, a small studio (Woods LLC). It is free and the source is open. Questions and problems: <a href="/feedback">send feedback here</a>, or write to support@hermitsh.ai.</p>
