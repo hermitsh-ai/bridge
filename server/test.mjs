@@ -151,7 +151,7 @@ const pageSource = file("../skills/board/template.html");
 const pageBetween = (a, b) => { const i = pageSource.indexOf(a), j = pageSource.indexOf(b, i); assert.ok(i > 0 && j > i, a); return pageSource.slice(i, j); };
 const boardSweep = new Function("localStorage", pageBetween("  var KEEP_FOR = ", "  // ── end board sweep ──") + "\nreturn sweepBoards;");
 const pageStore = fakeStore([
-  ["news-bridge-at", String(NOW - 31 * DAY)], ["news-lanes", "{}"], ["news-drafts", "{}"], ["news-thread", "t1"],
+  ["news-bridge-at", String(NOW - 31 * DAY)], ["news-lanes", "{}"], ["news-drafts", "{}"], ["news-thread", "t1"], ["news-seen", "{}"],
   ["my-board-bridge-at", String(NOW - 2 * DAY)], ["my-board-lanes", "{}"], ["my-board-drafts", "{}"],
   ["junk-bridge-at", "not a time"], ["junk-drafts", "{}"],
   ["legacy-lanes", "{}"], ["legacy-drafts", "{}"],
@@ -160,6 +160,24 @@ const pageStore = fakeStore([
 boardSweep(pageStore)(NOW);
 assert.deepEqual([...pageStore.m.keys()].sort(), ["legacy-drafts", "legacy-lanes", "my-board-bridge-at", "my-board-drafts", "my-board-lanes", "other-app-at", "other-app-lanes"]);
 assert.ok(pageSource.includes("    sweepBoards(Date.now());\n"), "the board page sweeps when its board opens");
+// The board page checks a line's link by the same rule as the server and the card
+const pageSafeLink = new Function(pageBetween("  var LINK_MAX = ", "  // ── end board safeLink ──") + "\nreturn safeLink;")();
+for (const v of refused) assert.equal(pageSafeLink(v), "", "page: " + JSON.stringify(v));
+for (const [v, want] of kept) assert.equal(pageSafeLink(v), want, "page: " + v);
+assert.ok(/a\.href = link;/.test(pageSource) && !/innerHTML/.test(pageSource), "the page sets a link's address through the DOM and never writes markup");
+// The board page marks what moved since the last visit in this browser, keeping only ids and lanes
+const pageMarks = store => new Function("localStorage", "LANES", "str", "stamp", "sk",
+  "var items = [], store = 'b';\n" + pageBetween("  var seenBefore = null", "  // ── end board marks ──") + "\nreturn { set: function (v) { items = v; }, readSeen: readSeen, markOf: markOf, goneCount: goneCount, keepSeen: keepSeen };")
+  (store, [{ id: "you", title: "Needs you" }, { id: "now" }, { id: "next" }, { id: "auto" }, { id: "done" }], v => typeof v === "string" ? v : "", () => {}, n => "b-" + n);
+const visitStore = markStore();
+const visit1 = pageMarks(visitStore);
+visit1.readSeen(); visit1.set([{ id: "a", lane: "you", title: "Sign the lease" }, { id: "b", lane: "now", title: "Pack" }]);
+assert.equal(visit1.markOf({ id: "a", lane: "you" }), "", "the first visit marks nothing");
+visit1.keepSeen();
+assert.deepEqual(JSON.parse(visitStore.m.get("b-seen")), { l: { a: "you", b: "now" } }, "only ids and lanes are kept");
+const visit2 = pageMarks(visitStore);
+visit2.readSeen(); visit2.set([{ id: "a", lane: "done", title: "Sign the lease" }, { id: "c", lane: "now", title: "Book movers" }]);
+assert.deepEqual([visit2.markOf({ id: "a", lane: "done" }), visit2.markOf({ id: "c", lane: "now" }), visit2.goneCount()], ["you", "new", 1]);
 
 // A flood gets a short answer
 const junk = await (await post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "show_board", arguments: { items: [{ id: "a", lane: "now", title: "t" }, ...Array(5000).fill(0)] } } })).text();

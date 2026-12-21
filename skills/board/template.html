@@ -108,6 +108,12 @@ summary::-webkit-details-marker { display: none; }
 .row[open] > summary { grid-template-columns: 0.625rem minmax(0, 1fr); }
 .row[open] .tag { grid-column: 2; max-width: none; white-space: normal; }
 .tag .flag { color: var(--you); font-weight: 500; }
+.tag .fresh { color: var(--ink); font-weight: 500; }
+.was { margin: 0; color: var(--soft); line-height: 1.35; }
+.go { margin: 0; }
+.go a { color: inherit; text-underline-offset: 3px; }
+.moved { margin: 0.25rem 0 0; font: 400 0.75rem/1.4 var(--label); color: var(--soft); }
+.moved b { color: var(--ink); font-weight: 500; }
 .more { margin: 0; padding: 0 0 0.4375rem 1.125rem; display: flex; flex-direction: column; gap: 0.25rem; }
 .step { margin: 0; color: var(--soft); line-height: 1.35; }
 .step b { font-weight: 500; color: var(--ink); }
@@ -137,6 +143,7 @@ summary::-webkit-details-marker { display: none; }
     <p class="stamp" id="stamp" hidden></p>
   </div>
   <p class="headline" id="headline" hidden></p>
+  <p class="moved" id="moved" role="status" hidden></p>
 
   <form class="ask" id="ask-form">
     <input id="ask" type="text" autocomplete="off" aria-label="Ask or tell the coordinating chat something" placeholder="Ask or tell the coordinating chat something">
@@ -186,8 +193,8 @@ summary::-webkit-details-marker { display: none; }
   LANES.forEach(function (l) { openLanes[l.id] = l.open; });
   var thread = null;
 
-  // This browser keeps three things per board: which lanes are open, the comment thread that rings the coordinator,
-  // and unsent drafts. They're stored under meta/board's storageKey (two boards never share them), so nothing is read
+  // This browser keeps four things per board: which lanes are open, the comment thread that rings the coordinator,
+  // unsent drafts, and each line's lane as last shown (for the marks of what moved). They're stored under meta/board's storageKey (two boards never share them), so nothing is read
   // or written until meta/board has answered. Words typed before then win over stored ones.
   var store = "";
   function sk(name) { return store + "-" + name; }
@@ -211,7 +218,7 @@ summary::-webkit-details-marker { display: none; }
         var at = Number(localStorage.getItem(m[0]));
         if (!(at > 0 && now - at < KEEP_FOR)) stale.push(m[1]);
       }
-      stale.forEach(function (p) { ["lanes", "drafts", "thread", "bridge-at"].forEach(function (n) { localStorage.removeItem(p + "-" + n); }); });
+      stale.forEach(function (p) { ["lanes", "drafts", "thread", "seen", "bridge-at"].forEach(function (n) { localStorage.removeItem(p + "-" + n); }); });
     } catch (e) {}
   }
   // ── end board sweep ──
@@ -221,6 +228,7 @@ summary::-webkit-details-marker { display: none; }
     store = prefix;
     sweepBoards(Date.now());
     try { if (!localStorage.getItem(sk("bridge-at"))) stamp(); } catch (e) {}
+    readSeen();
     try {
       var saved = JSON.parse(localStorage.getItem(sk("lanes")) || "null");
       if (saved && typeof saved === "object") LANES.forEach(function (l) { if (typeof saved[l.id] === "boolean") openLanes[l.id] = saved[l.id]; });
@@ -258,6 +266,52 @@ summary::-webkit-details-marker { display: none; }
     return d.toLocaleDateString([], { month: "short", day: "numeric" });
   }
   function doneTime(it) { return num(it.doneAt) || num(it.updated); }
+
+  // ── board safeLink ── (the same rule as card/card.html and server/mcp.js; server/test.mjs runs all three)
+  // A line's link: a plain https address with a dotted host, no user name or password, nothing hidden, at most 500
+  // characters once parsed. Only its host is shown, as text; the address is set on the link through the DOM.
+  var LINK_MAX = 500;
+  var HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0\u{e0100}-\u{e01ef}]/u;
+  function safeLink(v) {
+    if (typeof v !== "string" || !/^https:\/\/[^\s]+$/iu.test(v) || /^https:\/\/[^/?#\\]*@/i.test(v) || HIDDEN.test(v)) return "";
+    var u;
+    try { u = new URL(v); } catch (e) { return ""; }
+    if (u.protocol !== "https:" || u.username || u.password || !u.hostname.includes(".") || u.hostname.endsWith(".") || u.href.length > LINK_MAX) return "";
+    return u.href;
+  }
+  // ── end board safeLink ──
+
+  // ── board marks ──
+  // What moved since the person last looked at this board in this browser. When the board's storage is known, the
+  // lanes kept at the last visit are read once; every draw then keeps the lanes as shown, so the next visit compares
+  // with this one. Only each line's id and lane are kept, nothing a line says. The first visit marks nothing.
+  var seenBefore = null, seenRead = false;
+  function readSeen() {
+    if (seenRead || !store) return;
+    seenRead = true;
+    try {
+      var s = JSON.parse(localStorage.getItem(sk("seen")) || "null");
+      if (s && typeof s === "object" && s.l && typeof s.l === "object") seenBefore = s.l;
+    } catch (e) {}
+  }
+  function markOf(it) {
+    if (!seenBefore) return "";
+    if (!Object.prototype.hasOwnProperty.call(seenBefore, it.id)) return "new";
+    var was = seenBefore[it.id];
+    return was !== it.lane && LANES.some(function (l) { return l.id === was; }) ? was : "";
+  }
+  function goneCount() {
+    if (!seenBefore) return 0;
+    return Object.keys(seenBefore).filter(function (id) { return !items.some(function (it) { return it.id === id; }); }).length;
+  }
+  function keepSeen() {
+    if (!store) return;
+    var l = {};
+    items.forEach(function (it) { if (str(it.title).trim()) l[it.id] = it.lane; });
+    try { localStorage.setItem(sk("seen"), JSON.stringify({ l: l })); } catch (e) {}
+    stamp();
+  }
+  // ── end board marks ──
 
   // A meta/board field, or its default when it's missing or empty.
   function setting(name) { var v = meta ? str(meta[name]).trim() : ""; return v || DEFAULTS[name]; }
@@ -475,10 +529,12 @@ summary::-webkit-details-marker { display: none; }
     var tag = el("span", "tag");
     var draftFlag = el("span", "flag", "draft \u00B7 ");
     draftFlag.hidden = !hasDraft(it.id);
+    var mk = markOf(it);
+    if (mk) tag.appendChild(el("span", "fresh", (mk === "new" ? "new" : "moved") + " \u00B7 "));
     tag.appendChild(draftFlag);
     if (waiting) tag.appendChild(el("span", "flag", "replied \u00B7 "));
     else if (str(it.must)) tag.appendChild(el("span", "flag", "in chat \u00B7 "));
-    tag.appendChild(document.createTextNode(lane.id === "done" ? when(doneTime(it)) : shortTeams(it)));
+    tag.appendChild(document.createTextNode(lane.id === "done" ? when(doneTime(it)) : (str(it.due).trim() ? "due " + str(it.due).trim().slice(0, 40) + (shortTeams(it) ? " \u00B7 " : "") : "") + shortTeams(it)));
     s.appendChild(tag);
     d.appendChild(s);
 
@@ -495,6 +551,19 @@ summary::-webkit-details-marker { display: none; }
       m.appendChild(el("b", "", "Only you, in the " + (first ? teamInfo(first).chat : "team's") + " chat: "));
       m.appendChild(document.createTextNode(it.must));
       more.appendChild(m);
+    }
+    var link = safeLink(it.link);
+    if (link) {
+      var go = el("p", "go"), a = el("a", "", "Open " + new URL(link).host);
+      a.href = link;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      go.appendChild(a);
+      more.appendChild(go);
+    }
+    if (mk && mk !== "new") {
+      var wasLane = LANES.filter(function (l) { return l.id === mk; })[0];
+      more.appendChild(el("p", "was", "Was in " + (wasLane ? wasLane.title : mk) + " when you last looked."));
     }
     var bits = [];
     var team = str(it.team) || defaultTeam();
@@ -533,6 +602,17 @@ summary::-webkit-details-marker { display: none; }
     items.forEach(function (it) { latest = Math.max(latest, num(it.updated), num(it.doneAt)); });
     st.textContent = latest ? "Last change " + when(latest) : "";
     st.hidden = !latest;
+  }
+
+  function renderMoved() {
+    var box = $("moved");
+    box.textContent = "";
+    var fresh = 0, moved = 0;
+    items.forEach(function (it) { if (!str(it.title).trim()) return; var m = markOf(it); if (m === "new") fresh++; else if (m) moved++; });
+    var gone = goneCount();
+    var bits = [fresh ? fresh + " new" : "", moved ? moved + " moved" : "", gone ? gone + " gone" : ""].filter(Boolean);
+    if (bits.length) { box.appendChild(el("b", "", "Since you last looked: ")); box.appendChild(document.createTextNode(bits.join(", ") + ".")); }
+    box.hidden = !bits.length;
   }
 
   function renderAsks() {
@@ -634,7 +714,9 @@ summary::-webkit-details-marker { display: none; }
     renderBar(by);
     renderTeams();
     renderLanes(by);
+    renderMoved();
     refreshSendAll();
+    keepSeen();
 
     if (typing != null) {
       var boxes = document.querySelectorAll("textarea[data-draft]");

@@ -31,9 +31,15 @@ defaults.
 | `next` | The next step, shown when the line is open |
 | `must` | A step only you can take, somewhere the board can't reach (see below) |
 | `by` | Who asked for it |
+| `due` | When it is due, as the person would say it ("Fri 19 Dec"). Shown on the line until it is done |
+| `link` | An https address for where its step sits: the message, document, page or pull request. The page shows its host and opens it in a new tab. Refused, and not shown, when it isn't a plain https address, has a user name or password, or is longer than 500 characters once written out |
 | `order` | Its place in its lane, lowest first |
 | `updated` | When it last changed, in milliseconds |
 | `doneAt` | When it was finished, in milliseconds (for `done`) |
+
+The page marks what moved since the person last looked at it in that browser: "new" or "moved" on a line, "Was in
+___ when you last looked" on a moved one, and a line under the headline with the counts. It keeps only each line's id
+and lane in the browser for that, and drops them once the board has gone 30 days unused.
 
 ## `inbox` (one document per reply)
 

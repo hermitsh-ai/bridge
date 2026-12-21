@@ -95,7 +95,8 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
    - `meta/board`: at least `label` (the project's name), `coordinator` (how the page names you in a sentence, such as
      "the planning chat"), `teams` in the order the person thinks of them, and a `storageKey` of its own (letters,
      digits, `.`, `_`, `-`). Add `headline`: the single most important thing right now.
-   - each line: `lane`, `title`, and what applies of `team`, `next`, `must`, `by`, `order`, `updated` (now, in
+   - each line: `lane`, `title`, and what applies of `team`, `next`, `must`, `by`, `due`, `link` (an https address for
+     where its step sits), `order`, `updated` (now, in
      milliseconds). An id is short, lowercase and hyphenated (`pick-logo`) and never changes. Give
      every line a `team`, spelt exactly as in `teams`; a line without one is shown under the first team. For work
      that finished before you set the board up, set `doneAt` only if you know when it finished (if you know only
