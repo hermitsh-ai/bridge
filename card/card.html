@@ -77,13 +77,13 @@ button:disabled { cursor: default; opacity: 0.4; }
 .lane.you .lane-h .n, .lane.you .lane-h::before { color: var(--red); }
 
 .row { border-bottom: 0.5px solid var(--rule); }
-.row-h { display: grid; grid-template-columns: 0.75rem minmax(60%, 1fr) minmax(0, auto); align-items: baseline; gap: 0.5rem; width: 100%; padding: 0.5rem 0.25rem 0.5rem 0; min-height: 2.75rem; }
+.row-h { display: grid; grid-template-columns: 0.75rem minmax(55%, 1fr) minmax(0, auto); align-items: baseline; gap: 0.5rem; width: 100%; padding: 0.5rem 0.25rem 0.5rem 0; min-height: 2.75rem; }
 .mark { font: 400 0.625rem/1 var(--mono); color: var(--muted); text-align: center; }
 .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1rem; }
 .row.open .title { white-space: normal; overflow: visible; font-weight: 600; }
 .row.open .row-h { grid-template-columns: 0.75rem minmax(0, 1fr); }
 .row.open .tag { grid-column: 2; max-width: none; white-space: normal; }
-.tag { max-width: 38%; overflow: hidden; text-overflow: ellipsis; font: 500 0.75rem/1.2 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 500 0.75rem/1.2 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .tag .flag { color: var(--red); }
 .tag .fresh { color: var(--text); }
 .was { margin: 0; color: var(--muted); font-size: 0.875rem; }
@@ -564,7 +564,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.3.1" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.3.2" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");
