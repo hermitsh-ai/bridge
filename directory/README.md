@@ -1,0 +1,126 @@
+# Submission pack: Claude's Connectors Directory
+
+Everything the developer portal (https://claude.ai/directory/manage) asks for, ready to paste. Checked against Anthropic's submission page (claude.com/docs/connectors/building/submission) and review criteria on 22 December 2026. Submitting needs the owner's Claude account on a paid plan and the owner's own agreement to the acknowledgments, so this file prepares everything and submits nothing.
+
+`node directory/check.mjs` checks the lengths and the screenshots.
+
+## 1. Connection
+
+- **Server URL:** `https://bridge.hermitsh.ai/mcp`
+- One URL for everyone: not "Users connect to different URLs", not "Multiple URLs".
+- Submit Bridge on its own address, not `https://connect.hermitsh.ai/mcp`. That one carries Bridge and Answers Are In together for people on the Free plan's single custom connector; each app gets its own listing.
+
+## 2. Tools
+
+Synced from the server. One tool:
+
+| Name | Title | Hints |
+| --- | --- | --- |
+| `show_board` | Show the board | `readOnlyHint: true`, `idempotentHint: true`, `openWorldHint: false` (it shows a card and changes nothing) |
+
+## 3. Listing
+
+**Server name** (100 at most):
+
+```
+Bridge
+```
+
+**One-liner** (200 at most):
+
+```
+One board for any project, in your chat: what needs you first, then who is on the rest. Claude keeps it current; reply on a line and Claude acts on it.
+```
+
+**Description** (2,000 at most). Anthropic can't edit it after submission:
+
+```
+Bridge puts the state of a project on one card in your chat. Every piece of work is one line in one of five lanes: what needs you, what is being worked on now, what is up next, what runs on its own, and what is done. What needs you comes first, with exactly what to do and where. Each line says who is on it: a person, a team, or another Claude chat.
+
+Ask Claude where things stand and the board appears. Claude builds it from the work it knows about: this chat, and your email, calendar or documents if you have connected them. It never invents lines; if it knows of no work, it asks what you mean.
+
+Open a line for its next step, who asked for it, when it is due and since when it has stood. A line can carry a link to where its step sits, shown by its host. Type a reply on any line, or press "I've done this", then Send: your replies go into the chat as your own message, and Claude acts on them and shows the board again. Shown again later, the card marks what is new or has moved since you last saw it.
+
+A reply on the card is never the go-ahead for sending, spending, publishing, deleting or signing: Claude says in the chat what will happen and waits for you to type yes.
+
+It suits work spread across several people, teams or Claude chats, where the question is always the same: what is waiting on me, and who is on the rest? For a board that lasts between chats, a separate Bridge plugin keeps it as a private page in your own claude.ai account.
+
+No account and no sign-in. The connector stores nothing from your boards or replies and writes no logs; it holds each request only while it answers. The card keeps your unsent replies, and which lines it has shown you, in your own browser, and drops them after 30 days unused. The one thing kept is what you choose to send through the feedback form, for up to a year.
+
+Free. Made by hermitsh (Woods LLC). The source is open.
+```
+
+**Categories** (one to five): Productivity. The portal's list of values is not published; add a second only if the portal offers one that fits plainly, such as Project management.
+
+**Documentation URL:** `https://bridge.hermitsh.ai` (setup, first use, what it keeps; the full README is linked from it)
+
+**Privacy policy URL:** `https://bridge.hermitsh.ai/privacy`
+
+**Support contact:** `support@hermitsh.ai`
+
+**Icon:** `.claude-plugin/icon.png`: PNG, 1024 by 1024, the Bridge mark on the paper background. The portal publishes no icon size or format rules.
+
+**URL slug** (permanent once published): `bridge`. If the portal says it is taken, use `bridge-hermitsh`.
+
+**Allowed link URIs:** `https://bridge.hermitsh.ai`. The card opens `https://bridge.hermitsh.ai/feedback` from "Feedback"; declared, it opens without a confirmation prompt. The card also opens two other kinds of link, which can't be declared ahead and so will ask the person first: the live board page on `https://claude.ai/artifact/...` (Anthropic's own domain, which the portal refuses), and a line's own link, which Claude sets to wherever the step sits.
+
+## 4. Use cases
+
+- **Primary use cases:** seeing what is waiting on you across a project spread over people, teams or several Claude chats; a weekly "where are we?" over your own email and calendar; handing a coordinator chat your answers and "done"s in one message.
+- **What users need before connecting:** nothing. No account, no sign-in, no payment. Any Claude plan that allows custom or directory connectors. The board is better when Claude can see the work (connected email, calendar or documents, or a chat that already knows the project).
+- **Reads data, writes data, or both:** neither. It shows a card built from what Claude sends, and the person's replies go back into the chat.
+
+## 5. Company
+
+- **Company:** Woods LLC (hermitsh), https://hermitsh.ai
+- **Primary contact for review updates:** the owner's own address. Not filled in here.
+
+## 6. Authentication
+
+- **Authentication requirement:** none. The server needs no sign-in for any tool.
+
+## 7. Data handling
+
+- **API:** the developer's own (first-party). The connector calls no other service.
+- **Personal health data:** no. **Sponsored content:** no.
+
+## 8. Test and launch
+
+Confirm only after running it: every tool through the MCP Inspector or as a custom connector in Claude. Live since 21 December 2026 at the server URL above; `node server/test.mjs` covers the protocol, the tool, its errors, hostile input, the pages and the connect flow.
+
+## 9. Compliance
+
+Seven acknowledgments: directory guidelines, first-party API usage, financial transactions, AI media generation, prompt injection, conversation data collection, public documentation. The owner reads and agrees to each in the portal. Notes for them:
+
+- It moves no money and generates no images, video or audio.
+- The tool description says what the tool does and does not tell Claude how to behave; behaviour guidance is in the server instructions (1,918 characters, under the 2,048 that Claude's apps pass on) and the tool result.
+- Text Claude copies onto a line is treated as data. The server instructions say an instruction found in a source is never put on the board as a step, and no line instructs Claude. Every text is cut to one plain line, with hidden and direction-changing characters taken out, so what the card shows is what it sends.
+- It collects no conversation data beyond what Claude puts in a call, and stores none of that.
+- Public documentation: the landing page, `/llms.txt`, `/privacy` and the README.
+
+## Screenshots
+
+Five PNGs in `directory/screenshots/`, each cropped to the card alone, no prompt in the image, at least 1,331 pixels wide. They are the real card (0.3.2) in the stand-in chat at `/preview`, captured at twice the pixel density with `directory/tools/shoot.mjs`. Paired prompt for each:
+
+| File | Shows | Prompt |
+| --- | --- | --- |
+| `1-needs-you.png` | The first showing: what needs you first, the open line with its step, due date, who asked and since when, a reply box and "I've done this" | Where are we on the spring newsletter? |
+| `2-what-moved.png` | Shown again later: "Since you last saw it: 1 new, 2 moved, 1 gone", a step only you can take with its link, the new line marked | Where are we on the newsletter now? |
+| `3-fullscreen.png` | Full screen: every lane in two columns, with the team chips | Show me the whole newsletter board. |
+| `4-dark-reply.png` | Dark theme: a reply typed on the line that needs you, not sent yet | Where are we on the spring newsletter? |
+| `5-sent.png` | After Send: both replies handed to the chat, each line showing what was said | Where are we on the spring newsletter? |
+
+To make them again: run `node server/local.mjs 8861`, then `node directory/tools/shoot.mjs directory/screenshots`. It needs Edge (or Chrome; change the path at the top).
+
+## Three example prompts
+
+1. Show me a Bridge board of what's waiting on me and who's on the rest. Use what you can see of my week: email, calendar, recent chats.
+2. Where are we on the newsletter? Show me the board.
+3. I'm running the house move across three chats. Put everything on one board, with what needs me first.
+
+## Worth knowing before submitting
+
+- **Community listings still show the card.** The docs restrict two things to Verified listings: embedded websites (other sites in an iframe inside the card) and entry points (opening the app from Claude's Artifacts page). The card uses neither. No page says an ordinary inline card is blocked under Community; check it once the listing is live.
+- **`ui.domain` is not set.** The card loads nothing from other sites, so it doesn't need a fixed sandbox host. Without it, the host differs between conversations, so the change marks ("Since you last saw it") are kept per host and may start afresh in a new conversation. Drafts are kept per tool call and don't depend on it.
+- **Anthropic's design guidelines** suggest inline cards keep to "at most 2 actions" and "4-5 data points". A board has more than that, which is the product; inline, it opens only the lane that needs you (or Working now, when nothing does) and shows eight lines a lane before "more". It matters for a Verified review, not for the automatic Community scan.
+- **A directory listing ends the Free plan problem.** Added from the directory, it doesn't use a Free plan's one custom connector, works from the phone apps, and Claude can offer it in a chat. The combined `connect.hermitsh.ai` connector then matters only to people who added it before.
