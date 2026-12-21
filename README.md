@@ -168,6 +168,9 @@ a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
 - Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only, and dropped once the board has gone 30 days unused.
 - The plugin's author receives nothing from the page: no lines, no replies, no usage figures, no requests.
 - The hosted connector's feedback form (`/feedback`) is the one thing that is kept: the kind, the words, an address if one is given, and the time, behind a human check. What you send is kept for up to a year, then deleted.
+  Bridge has no delete of its own for this: the promise rests on the daily delete in the `answers-are-in` Worker
+  (a cron at 04:23 UTC that calls `prune()` in `server/rpc.js` on the shared `hermitsh-feedback` table). If that
+  Worker or its cron is ever removed, give Bridge the same cron first.
 - The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each after 30 days.
 - The hosted connector's full privacy page is at https://bridge.hermitsh.ai/privacy.
 - The card's connector is separate, and what it sees is set out under "The card in the chat". Whoever runs a connector can see how many requests it gets, but not what they held.

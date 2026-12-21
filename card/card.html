@@ -214,12 +214,14 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   // ── safeLink (the same rule as safeLink in server/mcp.js; server/test.mjs runs both on the same hostile values) ──
   // A line's link: a plain https address with a dotted host, no user name or password, nothing hidden, at most 500
   // characters. It comes back as the parsed address, so the host shown is the host it opens (a look-alike host
-  // shows in its xn-- form). It is never put into the page as markup: only its host is shown, as text.
+  // shows in its xn-- form). It is never put into the page as markup: only its host is shown, as text. The limit is on
+  // the parsed address, as on the server, so an address the server kept is never dropped here.
   const HIDDEN = new RegExp(UNSEEN.source, "u");   // the same set as UNSEEN, without the global flag's memory between calls
+  const LINK_MAX = 500;                            // on the parsed address, as in server/mcp.js
   const safeLink = v => {
-    if (typeof v !== "string" || v.length > 500 || !/^https:\/\/[^\s]+$/iu.test(v) || /^https:\/\/[^/?#\\]*@/i.test(v) || HIDDEN.test(v)) return "";
+    if (typeof v !== "string" || !/^https:\/\/[^\s]+$/iu.test(v) || /^https:\/\/[^/?#\\]*@/i.test(v) || HIDDEN.test(v)) return "";
     let u; try { u = new URL(v); } catch (e) { return ""; }
-    if (u.protocol !== "https:" || u.username || u.password || !u.hostname.includes(".") || u.hostname.endsWith(".") || u.href.length > 600) return "";
+    if (u.protocol !== "https:" || u.username || u.password || !u.hostname.includes(".") || u.hostname.endsWith(".") || u.href.length > LINK_MAX) return "";
     return u.href;
   };
   // ── end safeLink ──
@@ -395,11 +397,14 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   // What moved since the person last saw this board: kept in this browser only, under the board's label, as each
   // line's id and lane and nothing that a line says. A card works out its marks once, from what was kept before it
   // was shown, and keeps them with its drafts. So a card the chat app draws again later shows the marks it first
-  // had, and doesn't compare itself with a newer board. The first time a board is seen, nothing is marked.
-  const seenKey = () => "bridge-seen:" + hash(S.board?.label || "");
+  // had, and doesn't compare itself with a newer board. The first time a board is seen, nothing is marked. A board
+  // with no label marks nothing and keeps nothing for marks: unrelated boards would otherwise share one key.
+  // ── marks ──
+  const seenKey = () => "bridge-seen:" + hash(S.board.label);
   function mark() {
     if (S.marks) return;
     S.marks = { lines: Object.create(null), gone: 0 };
+    if (!S.board?.label) { keep(); return; }
     try {
       const prev = JSON.parse(localStorage.getItem(seenKey()) || "null");
       if (isObj(prev) && isObj(prev.l)) {
@@ -416,6 +421,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     } catch (e) {}
     keep();
   }
+  // ── end marks ──
   function movedLine() {
     const m = S.marks;
     if (!m) return "";
@@ -558,7 +564,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.3.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.3.1" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

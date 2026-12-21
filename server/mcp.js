@@ -4,7 +4,7 @@
 
 import { isObj, text, cut, safeId, some, serve } from "./rpc.js";
 
-export const CARD_VERSION = "0.3.0";
+export const CARD_VERSION = "0.3.1";
 export const CARD_URI = `ui://bridge/card-${CARD_VERSION}.html`;
 const LANES = ["you", "now", "next", "auto", "done"];
 const MAX_ITEMS = 200;
@@ -29,7 +29,7 @@ const SHOW = {
     type: "object",
     required: ["items"],
     properties: {
-      label: { type: "string", description: "The project or piece of work the board is for, such as \"Spring newsletter\"." },
+      label: { type: "string", description: "The project or piece of work the board is for, such as \"Spring newsletter\". Keep it the same each time: the card uses it to mark what is new or has moved since the person last saw this board, and marks nothing on a board without one." },
       headline: { type: "string", description: "The single most important thing right now, in one short sentence." },
       sub: { type: "string", description: "A softer second half of that sentence." },
       coordinator: { type: "string", description: "Who replies go to, as it reads in a sentence: \"Ask or tell ___ something\". Default: Claude." },
@@ -46,7 +46,7 @@ const SHOW = {
         must: { type: "string", description: "Where and how they take a step that a reply on the card can't settle: a sign-in, a signature, a payment, a yes typed in another chat. Written as a sentence. Shown first, after \"Only you:\", or \"Only you, in the ___ chat:\" when the line's team has a chat. Leave out when a reply on the card can settle it." },
         by: { type: "string", description: "Who asked for it, when that isn't the person: a team, another chat, or someone outside, such as a supplier." },
         due: { type: "string", description: "When it is due, as the person would say it: \"Fri 19 Dec\", \"tomorrow noon\". Shown on the line until it is done." },
-        link: { type: "string", description: "An https address for where the step sits: the message, document, page or pull request. The card shows its host and opens it when pressed. No user name or password in it; up to 500 characters." },
+        link: { type: "string", description: "An https address for where the step sits: the message, document, page or pull request. The card shows its host and opens it when pressed. No user name or password in it; up to 500 characters once written out with its non-ASCII characters percent-encoded." },
         since: { type: "string", description: "When the line last changed, as it reads after \"Since\": a date (\"18 Dec\") for an earlier day, a time (\"9:15 AM\") for today. Leave out if you don't know." },
         order: { type: "number", description: "Its place in its lane, lowest first. Without it, lines keep the order they are sent in." }
       } } }
@@ -63,13 +63,16 @@ const ID = /^[A-Za-z0-9_.-]{1,60}$/;
 const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0\u{e0100}-\u{e01ef}]/u;
 
 /** A line's link: a plain https address with a dotted host, no user name or password, nothing hidden, at most 500
- *  characters. Returned as the parsed address, so the host the card shows is the host it opens (a look-alike host
+ *  characters once parsed. Returned as the parsed address, so the host the card shows is the host it opens (a look-alike host
  *  comes out in its xn-- form). The card applies the same rule (safeLink in card.html); test.mjs runs both. */
+// One limit, on the parsed address, in the server and the card alike: the card checks the server's address again,
+// and an address percent-encodes to more characters than it was typed with ("é" becomes 6).
+export const LINK_MAX = 500;
 export function safeLink(v) {
-  if (typeof v !== "string" || v.length > 500 || !/^https:\/\/[^\s]+$/iu.test(v) || /^https:\/\/[^/?#\\]*@/i.test(v) || HIDDEN.test(v)) return "";
+  if (typeof v !== "string" || !/^https:\/\/[^\s]+$/iu.test(v) || /^https:\/\/[^/?#\\]*@/i.test(v) || HIDDEN.test(v)) return "";
   let u;
   try { u = new URL(v); } catch { return ""; }
-  if (u.protocol !== "https:" || u.username || u.password || !u.hostname.includes(".") || u.hostname.endsWith(".") || u.href.length > 600) return "";
+  if (u.protocol !== "https:" || u.username || u.password || !u.hostname.includes(".") || u.hostname.endsWith(".") || u.href.length > LINK_MAX) return "";
   return u.href;
 }
 

@@ -84,14 +84,23 @@ const refused = ["javascript:alert(1)", "JAVASCRIPT:alert(1)", " javascript:aler
   "https://localhost/", "https://example.com./", "https://exa mple.com/", "https://example.com/\n", "https://example.com/a\u202eb", "https://exa\u200bmple.com/",
   "https://example.com/" + "a".repeat(500), " https://example.com/", "//example.com/", "https:example.com", "vbscript:x", "https://[::1]/", 7, null, {}, ["https://example.com/"], undefined];
 for (const v of refused) { assert.equal(safeLink(v), "", JSON.stringify(v)); assert.equal(cardSafeLink(v), "", "card: " + JSON.stringify(v)); }
-const kept = [["https://github.com/hermitsh-ai/bridge/pull/7", "https://github.com/hermitsh-ai/bridge/pull/7"],
+// One limit, on the parsed address: 90 "é" grow to 560 characters once encoded (refused by both, with a note), while
+// 80 grow to exactly 500 (kept by both). Whatever the server keeps, the card keeps when the result arrives.
+refused.push("https://example.com/" + "\u00e9".repeat(90));
+for (const v of refused.slice(-1)) { assert.equal(safeLink(v), "", "90 é"); assert.equal(cardSafeLink(v), "", "card: 90 é"); }
+const kept = [["https://example.com/" + "\u00e9".repeat(80), "https://example.com/" + "%C3%A9".repeat(80)],
+  ["https://github.com/hermitsh-ai/bridge/pull/7", "https://github.com/hermitsh-ai/bridge/pull/7"],
   ["HTTPS://Mail.Example.com/inbox#msg-1", "https://mail.example.com/inbox#msg-1"],
   ["https://example.com:8443/x?a=1", "https://example.com:8443/x?a=1"],
   ["https://example.com/<script>alert(1)</script>", "https://example.com/%3Cscript%3Ealert(1)%3C/script%3E"],
   ['https://example.com/"onmouseover="x', "https://example.com/%22onmouseover=%22x"],
   ["https://evil.example\\@example.com/", "https://evil.example/@example.com/"],
   ["https://\u0430pple.com/", "https://xn--pple-43d.com/"]];
-for (const [v, want] of kept) { assert.equal(safeLink(v), want, v); assert.equal(cardSafeLink(v), want, "card: " + v); }
+for (const [v, want] of kept) { assert.equal(safeLink(v), want, v); assert.equal(cardSafeLink(v), want, "card: " + v); assert.equal(cardSafeLink(safeLink(v)), safeLink(v), "the card keeps what the server kept: " + v); }
+assert.equal(kept[0][1].length, 500);
+const grown = await show({ items: [{ id: "a", lane: "you", title: "t", link: "https://example.com/" + "\u00e9".repeat(90) }] });
+assert.equal(grown.structuredContent.board.items[0].link, undefined);
+assert.match(grown.content[0].text, /link on line 1 was left out/);
 // On the board: a good link is kept as parsed; a bad one is left out with a note that names the line, never the link
 const linked = await show({ items: [{ id: "a", lane: "you", title: "t", link: "https://example.com/x", due: "Fri\n19 Dec" }, { id: "b", lane: "now", title: "t", link: "javascript:alert('pwned')" }] });
 assert.equal(linked.isError, undefined);
@@ -123,6 +132,20 @@ const store = fakeStore([
 sweepOf(store)(NOW);
 assert.deepEqual([...store.m.keys()].sort(), ["answers:other-app", "bridge-seen:fresh", "bridge:fresh", "bridgeless"]);
 assert.ok(cardSource.includes("  sweep();\n"), "the card sweeps when it starts");
+// Marks: a labelled board marks what moved since it was last seen; a board with no label marks nothing and keeps nothing
+const markOf = (S, store) => new Function("S", "LANES", "localStorage", "hash", "keep", "isObj", between("  const seenKey = ", "  // ── end marks ──") + "\nreturn mark;")
+  (S, [{ id: "you" }, { id: "now" }, { id: "next" }, { id: "auto" }, { id: "done" }], store, k => k, () => {}, v => !!v && typeof v === "object" && !Array.isArray(v));
+const markStore = () => { const m = new Map(); return { m, getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); } }; };
+const ms = markStore();
+const showMarks = (label, items) => { const S = { board: { label }, items, marks: null }; markOf(S, ms)(); return S.marks; };
+assert.deepEqual(Object.keys(showMarks("News", [{ id: "a", lane: "you" }, { id: "b", lane: "now" }]).lines), [], "nothing marked the first time");
+const second = showMarks("News", [{ id: "a", lane: "done" }, { id: "c", lane: "now" }]);
+assert.deepEqual({ ...second.lines }, { a: "you", c: "new" });
+assert.equal(second.gone, 1);
+const before = ms.m.size;
+const bare1 = showMarks("", [{ id: "x", lane: "you" }]), bare2 = showMarks(undefined, [{ id: "y", lane: "now" }]);
+assert.deepEqual([{ ...bare1.lines }, bare1.gone, { ...bare2.lines }, bare2.gone], [{}, 0, {}, 0], "no label, no marks");
+assert.equal(ms.m.size, before, "no label, nothing kept for marks");
 // The board page does the same for every board's keys, and only for keys beside a "-bridge-at"
 const pageSource = file("../skills/board/template.html");
 const pageBetween = (a, b) => { const i = pageSource.indexOf(a), j = pageSource.indexOf(b, i); assert.ok(i > 0 && j > i, a); return pageSource.slice(i, j); };
