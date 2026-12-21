@@ -1,10 +1,12 @@
-// The Who's on what connector: a Worker with no storage, no secrets and no bindings.
+// The Bridge connector: a Worker with no storage, no secrets and no bindings.
 // Logs and preview addresses are off, so the "keeps nothing" claim is pinned here as well as in the code.
 {
-  "name": "whos-on-what",
+  "name": "bridge",
   "main": "server/index.js",
   "compatibility_date": "2026-11-01",
   "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.svg", "**/preview-data.js"], "fallthrough": false }],
+  // Its public address. The workers.dev address stays on for testing.
+  "routes": [{ "pattern": "bridge.hermitsh.ai", "custom_domain": true }],
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false }

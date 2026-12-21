@@ -1,11 +1,11 @@
 {
-  "name": "whos-on-what",
-  "displayName": "Who's on what",
+  "name": "bridge",
+  "displayName": "Bridge",
   "version": "0.2.0",
-  "description": "A live status board for any project, kept by Claude: one line per piece of work, in five lanes (needs you, working now, up next, runs on its own, done). You reply on the board and Claude acts on it. The board is a private claude.ai artifact; with the Who's on what connector it also shows as a card in the chat. Needs the claude.ai artifacts connector.",
+  "description": "A live status board for any project, kept by Claude: one line per piece of work, in five lanes (needs you, working now, up next, runs on its own, done). You reply on the board and Claude acts on it. The board is a private claude.ai artifact; with the Bridge connector it also shows as a card in the chat. Needs the claude.ai artifacts connector.",
   "author": { "name": "hermitsh.ai", "url": "https://hermitsh.ai" },
-  "homepage": "https://github.com/hermitsh-ai/whos-on-what",
-  "repository": "https://github.com/hermitsh-ai/whos-on-what",
+  "homepage": "https://github.com/hermitsh-ai/bridge",
+  "repository": "https://github.com/hermitsh-ai/bridge",
   "license": "MIT",
   "keywords": ["status", "board", "tracker", "coordination", "artifacts"]
 }

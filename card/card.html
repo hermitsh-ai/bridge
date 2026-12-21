@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Who's on what</title>
+<title>Bridge</title>
 <style>
-/* Who's on what, as a card in the chat. The hermitsh look: warm paper, ink, one red; serif body, mono labels,
+/* Bridge, as a card in the chat. The hermitsh look: warm paper, ink, one red; serif body, mono labels,
    hairline rules. Inline it leads with what needs you and keeps the rest folded; full screen, the whole board.
    It shows the board as it stood when Claude showed it. Replies go into the chat as your message.
    No outside files, no storage and no <form>: the chat app's frame allows none of them. */
@@ -151,7 +151,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const app = document.getElementById("app");
   const root = document.documentElement;
 
-  // ── the bridge ──
+  // ── the link to the chat app ──
   let nextId = 1;
   const waiting = new Map(), listeners = {};
   const post = m => { try { window.parent.postMessage({ jsonrpc: "2.0", ...m }, "*"); } catch (e) {} };
@@ -302,7 +302,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (!b) { app.innerHTML = `<p class="wait">${esc(S.problem || "Loading the board…")}</p>`; return sized(); }
     const full = S.mode === "fullscreen";
     const sizer = S.canFull ? `<button class="icon-btn" data-act="${full ? "inline" : "full"}" aria-label="${full ? "Back to the chat" : "Open the whole board"}">${full ? I_SMALL : I_FULL}</button>` : "";
-    const bar = `<div class="bar"><span class="brand">${MARK}Who's on what</span><span class="label">${esc(b.label)}</span>${b.asOf ? `<span class="stamp">As of ${esc(b.asOf)}</span>` : ""}${sizer}</div>`;
+    const bar = `<div class="bar"><span class="brand">${MARK}Bridge</span><span class="label">${esc(b.label)}</span>${b.asOf ? `<span class="stamp">As of ${esc(b.asOf)}</span>` : ""}${sizer}</div>`;
     const headline = b.headline ? `<p class="headline">${esc(b.headline)}${b.sub ? ` <span>${esc(b.sub)}</span>` : ""}</p>` : "";
     const chips = full && S.teams.length > 1 ? `<div class="teams" role="group" aria-label="Show one team">${S.teams.map(t => {
       const mine = S.items.filter(it => teamsOf(it).includes(t.name));
@@ -450,7 +450,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (isObj(r.structuredContent?.board)) load(r.structuredContent.board);
   });
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Who's on what", version: "0.2.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 8000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.2.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 8000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

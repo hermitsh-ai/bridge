@@ -1,19 +1,19 @@
 ---
 name: board
 description: >-
-  Keep a "Who's on what" status board for the person you coordinate work for. One line per piece of work, in five
-  lanes (needs you, working now, up next, runs on its own, done). Use it when they ask for a status board, a tracker
-  or "who's on what" for a project, when they ask where things stand on a project that has a board, in the same turn
+  Keep a "Bridge" status board for the person you coordinate work for. One line per piece of work, in five
+  lanes (needs you, working now, up next, runs on its own, done). Use it when they ask for the bridge, a status board, a tracker, a command
+  centre or "who's on what" for a project, when they ask where things stand on a project that has a board, in the same turn
   as anything on a board changes, and when the board sends you replies ("Board replies"). Works for any project.
-  Needs the claude.ai artifacts connector for the live board page, or the Who's on what connector for a card in the
+  Needs the claude.ai artifacts connector for the live board page, or the Bridge connector for a card in the
   chat. With neither, it gives the same board as text.
 compatibility: >-
   The live board page needs the claude.ai artifacts connector (tools publish_files, read_declaration,
-  declare_capabilities, db_list, db_write). The card in the chat needs the Who's on what connector (tool show_board).
+  declare_capabilities, db_list, db_write). The card in the chat needs the Bridge connector (tool show_board).
   Where both are missing, the skill writes the board in chat instead.
 ---
 
-# Who's on what: keeping the board
+# Bridge: keeping the board
 
 A board is one line per piece of work, each in one of five lanes: what needs the person (`you`), what is being worked
 on now (`now`), what is up next (`next`), what runs on its own (`auto`) and what is done (`done`). Nothing about it
@@ -25,7 +25,7 @@ There are two ways to show a board, and they work together:
 - **The board page**: `template.html` in this skill's folder, published as a private claude.ai artifact that reads its
   own database. It is live and it lasts: the person can open it any time, and you change it by writing data, never by
   editing the page. This is where the board is kept.
-- **The card**: the Who's on what connector's `show_board` tool puts the board in the chat as a card, leading with
+- **The card**: the Bridge connector's `show_board` tool puts the board in the chat as a card, leading with
   what needs the person. It shows what you send it and keeps nothing.
 
 ## 0. Check what can run here
@@ -36,7 +36,7 @@ usually carry a connector's prefix, such as `mcp__claude-artifacts__publish_file
 | You have | Do this |
 |---|---|
 | The artifacts connector (`publish_files`, `read_declaration`, `declare_capabilities`, `db_list`, `db_write`) and a way to copy files | Keep the board as a page. |
-| The Who's on what connector (`show_board`) | Show the board as a card when the person asks where things stand. |
+| The Bridge connector (`show_board`) | Show the board as a card when the person asks where things stand. |
 | Both | Keep the page, and show the card from the page's lines. |
 | Neither | Say in one sentence that the board page can't run in this session and what is missing, then write the board in chat: the five lanes as short lists, "Needs you" first, one line each. |
 
@@ -64,7 +64,7 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
    `index.html`, unchanged. This skill's folder is the one this SKILL.md is in. The connector asks you to read a file
    you didn't write before publishing it, so read the copy once. If the work is something the person has called
    confidential, ask before you publish.
-3. **Publish it** with `publish_files`: `title` "Who's on what: <project>", `icon: "list"`, and one file,
+3. **Publish it** with `publish_files`: `title` "Bridge: <project>", `icon: "list"`, and one file,
    `{ "as": "index.html", "path": "<your folder>/index.html" }`. Keep the slug and the claude.ai URL it returns. If the connector asks you to call
    its `guide` first, do. If `publish_files` refuses the file because of where it is, make the folder inside the
    person's working folder instead, tell them it is there, and offer to remove it afterwards.
@@ -113,7 +113,7 @@ new ask, a job handed to a team, a step that starts waiting on the person, and a
 - Titles are short and plain, and name the work, not the person's private matters. Anyone who can open the board can
   read them.
 
-In a later conversation, find the board with the connector's `list_artifacts` (`query: "Who's on what"`), then read
+In a later conversation, find the board with the connector's `list_artifacts` (`query: "Bridge"`), then read
 its lines with `db_list` (collection `items`, then `meta`) before you change anything. With several boards, ask which;
 with none, say so and offer to set one up.
 
@@ -187,7 +187,7 @@ If a ring didn't come through, the person may say "check the board": read every 
 A chat that does one team's work can report in to a board another chat keeps, when it has the artifacts connector on
 the same claude.ai account:
 
-1. Find the board with `list_artifacts` (`query: "Who's on what"`), and read `meta/board` and your team's lines with
+1. Find the board with `list_artifacts` (`query: "Bridge"`), and read `meta/board` and your team's lines with
    `db_list`. If it isn't clear which board, or which team you are, ask.
 2. Write only your own team's lines, with `merge` and `ifVersion` as above: move one from `next` to `now` when you start, set `next` to the real next step,
    move it to `done` with `doneAt` when you finish, and set `updated`. Add a line for work the board doesn't have yet.

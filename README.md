@@ -1,6 +1,7 @@
-# Who's on what
+# Bridge
 
-A Claude skill that keeps one live status board for any project.
+A Claude skill that keeps one live status board for any project. The name is the bridge of a ship: the one place
+from which you can see who is on what.
 
 Every piece of work is one line in one of five lanes: what needs you, what is being worked on now, what is up next,
 what runs on its own, and what is done. Claude keeps it current whenever you are working with it. Each line opens for detail and has
@@ -16,7 +17,7 @@ connector, the same board also appears as a card inside the chat.
 
 1. Add the plugin to Claude (see Install). It needs the claude.ai artifacts connector, which is the connector that
    lets Claude make and keep pages on claude.ai; connect it in Claude under Settings, then Connectors.
-2. Say "set up a Who's on what board for this project".
+2. Say "set up a Bridge board for this project".
 3. Open the link whenever you want to know where things stand. Reply on any line and press "Send all".
 
 ## What you get
@@ -46,20 +47,20 @@ The skill runs no program and installs nothing: it is instructions for Claude an
 If you found this plugin in Claude's plugin directory, add it from there: on the plugins page in claude.ai, or with
 `/plugin` in Claude Code.
 
-From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/whos-on-what`, then `/plugin install whos-on-what@hermitsh`.
+From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install bridge@hermitsh`.
 
 From a copy of this repository:
 
 - **Claude Code, for one session:** start it with `claude --plugin-dir <path to your copy of this repository>`.
 - **claude.ai:** from the top of the repository, make a zip with
-  `git archive --format=zip --output whos-on-what.zip HEAD` (this leaves out the `.git` folder), then on your plugins
+  `git archive --format=zip --output bridge.zip HEAD` (this leaves out the `.git` folder), then on your plugins
   page choose Add, then Upload plugin, and pick the zip.
 
 ## Use
 
-Ask for it, or type `/whos-on-what:board` in Claude Code. Three things to try:
+Ask for it, or type `/bridge:board` in Claude Code. Three things to try:
 
-- "Set up a Who's on what board for the newsletter project."
+- "Set up a Bridge board for the newsletter project."
 - "Where are we?" (in a chat that keeps a board)
 - "Check the board." (after you've sent replies from it)
 
@@ -95,6 +96,10 @@ request of its own. Cloudflare, which runs the Worker, records standard request 
 not content.
 
 The card shows the board as it stood when Claude showed it. The page is the live one.
+
+hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in Claude, open Settings, then Connectors, add a custom connector and
+paste that address. It needs no sign-in, and [https://bridge.hermitsh.ai](https://bridge.hermitsh.ai) has a preview of the card to try first.
+hermitsh, as its operator, can see how many requests it gets and when, but not the board in them.
 
 To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and
 add `https://<your worker's address>/mcp` to Claude as a custom connector (in Claude: Settings, then Connectors). It
@@ -176,14 +181,14 @@ a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
 
 ## Support
 
-- **Questions and problems:** open an issue at https://github.com/hermitsh-ai/whos-on-what/issues.
+- **Questions and problems:** open an issue at https://github.com/hermitsh-ai/bridge/issues.
 - **Security reports:** use "Report a vulnerability" on the repository's
-  [Security tab](https://github.com/hermitsh-ai/whos-on-what/security), which reaches the maintainers privately.
+  [Security tab](https://github.com/hermitsh-ai/bridge/security), which reaches the maintainers privately.
   Please don't put the details of a vulnerability in a public issue.
 
 ## More from hermitsh
 
-[Answers Are In](https://github.com/hermitsh-ai/answers-are-in), a tap-to-answer survey for the moment Claude needs
+[Answers Are In](https://answers.hermitsh.ai), a tap-to-answer survey for the moment Claude needs
 several decisions from you. And at [hermitsh.ai](https://hermitsh.ai): Mese, Quest and SHrimp, apps for humans and AI.
 
 ## Licence
