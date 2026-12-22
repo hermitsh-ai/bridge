@@ -1052,6 +1052,9 @@ for (const old of ["No account, no sign-in", "kept by Claude, in your chat", "is
 // The plugin's page does keep the board and the replies, in the person's own account: the board page says so before anything else
 const accountLine = "The plugin's board page keeps the board and your replies in your own claude.ai account.";
 assert.ok(boardPage.includes(accountLine) && boardPage.indexOf(accountLine) < boardPage.indexOf("## In short"), "board-page: whose account keeps the board");
+// Someone new to adding apps finds hermitsh's guide, with pictures, at the start of /help and under the README's buttons
+assert.ok(file("../site/help.html").includes('<p class="label" id="add">Adding it</p>\n<p class="small">New to this? <a href="https://hermitsh.ai/guides/add-an-app-to-claude" target="_blank" rel="noopener">How to add an app to Claude, with pictures</a></p>'), "/help links the guide at the start");
+assert.ok(file("../README.md").includes("New to this? [How to add an app to Claude, with pictures](https://hermitsh.ai/guides/add-an-app-to-claude)"), "the README links the guide");
 // The README stays short: 300 words at most, counting what a reader sees (no tags, no link addresses)
 const seen = readmeNow.replace(/<[^>]+>/g, " ").replace(/\]\([^)]*\)/g, "]").replace(/[#*\[\]`]/g, " ");
 const words = seen.split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).length;

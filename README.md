@@ -9,6 +9,8 @@
 
 **[Add to Claude](https://bridge.hermitsh.ai/add)** · [Try the board first](https://bridge.hermitsh.ai/preview)
 
+New to this? [How to add an app to Claude, with pictures](https://hermitsh.ai/guides/add-an-app-to-claude)
+
 In Claude's connectors directory. No new account. Free.
 
 ## Say one of these
@@ -32,14 +34,14 @@ A reply isn't a yes to spend, send or delete. Claude is told to ask you for that
 
 ## A board that lasts between chats
 
-Want a board that lasts between chats? Bridge's plugin keeps one as a page in your own claude.ai account. [How to get it](docs/board-page.md)
+Bridge's plugin keeps one as a page in your own claude.ai account. [How to get it](docs/board-page.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-3-dark.png">
   <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-3-light.png" alt="Bridge's board page for a made-up spring newsletter. Four things need you, each with a tick to say it's done, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. One has had no change since Saturday. The other lanes are closed, each with its count: fifteen being worked on, four waiting, four queued, six that run on their own and thirty done. Since you last looked: 2 new, 2 moved." width="100%">
 </picture>
 
-Bridge's board page, from its plugin. Made-up content.
+The plugin's page. Made-up content.
 
 ## What it keeps
 
