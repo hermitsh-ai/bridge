@@ -48,7 +48,7 @@ const SHOW = {
         next: { type: "string", description: "Shown when the person opens the line. On a you line: exactly what they must do, and by when if there is a deadline. On other lines: what happens next, and who does it." },
         must: { type: "string", description: "Where and how they take a step that a reply on the card can't settle: a sign-in, a signature, a payment, a yes typed in another chat. Written as a sentence. Shown first, after \"Only you:\", or \"Only you, in the ___ chat:\" when the line's team has a chat. Not needed when a reply on the card can settle the step." },
         by: { type: "string", description: "Who asked for it, when that isn't the person: a team, another chat, or someone outside, such as a supplier." },
-        due: { type: "string", description: "When it is due, as the person would say it: \"Fri 19 Dec\", \"tomorrow noon\". Shown on the line until it is done." },
+        due: { type: "string", description: "When it is due, as the person would say it: \"Fri 18 Dec\", \"tomorrow noon\". Shown on the line until it is done." },
         link: { type: "string", description: "An https address for where the step sits: the message, document, page or pull request. The card shows its host and opens it when pressed. No user name or password in it; up to 500 characters once written out with its non-ASCII characters percent-encoded." },
         since: { type: "string", description: "When the line last changed, as it reads after \"Since\": a date (\"18 Dec\") for an earlier day, a time (\"9:15 AM\") for today. Optional." },
         order: { type: "number", description: "Its place in its lane, lowest first. Without it, lines keep the order they are sent in." }

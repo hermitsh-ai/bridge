@@ -1,0 +1,102 @@
+# For developers
+
+[Back to the README](../README.md)
+
+## What is where
+
+- `plugin/`: the plugin, which is the skill, the board page's template and `.mcp.json`. It is all that gets installed.
+- `card/` and `server/`: the Bridge connector, a Cloudflare Worker. `server/rpc.js` is shared, byte for byte, with
+  Answers Are In.
+- `site/`: the connector's own pages: the landing page, privacy, feedback, `llms.txt` and `og.png`.
+- `directory/`: the pack for Claude's Connectors Directory.
+- `docs/`: these pages, and `docs/img/` for the README's pictures.
+- `tools/pictures.mjs`: makes `docs/img/` and `site/og.png` again, from made-up content. It needs Edge or Chrome and
+  nothing else, and takes several minutes. Deploy the Worker again after `site/og.png` changes.
+- `tools/headless.mjs`: what that script and `directory/tools/shoot.mjs` share. It serves the connector from the
+  script's own process, and starts a headless browser on a profile folder of its own in the temp folder. It stops only
+  processes started with that folder, on exit, on Ctrl+C, and at the start of the next run if one was killed.
+
+## Install from a copy of this repository
+
+From a copy of this repository:
+
+- **Claude Code, for one session:** start it with `claude --plugin-dir <path to your copy of this repository>/plugin`.
+- **claude.ai:** from the top of the repository, make a zip with
+  `git archive --format=zip --output bridge.zip HEAD:plugin` (the plugin's folder alone), then on your plugins
+  page choose Add, then Upload plugin, and pick the zip.
+
+## Run your own, or try it here
+
+To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and
+add `https://<your worker's address>/mcp` to Claude as a custom connector (in Claude: Settings, then Connectors). It
+needs no sign-in. The Worker also serves a short page about itself at `/` and the card's preview at `/preview`.
+
+To try the card before deploying anything, serve the `card` folder over http and open `preview.html`: a stand-in chat
+that plays the chat app's side, with a made-up board. `node server/test.mjs` checks the connector. `node server/local.mjs` runs it on
+your own machine, with nothing to install.
+
+`directory/` is the submission pack for Claude's Connectors Directory: every field the portal asks for, the screenshots,
+and `node directory/check.mjs` to check them against its limits.
+
+## The feedback form's delete
+
+Bridge has no delete of its own for this: the promise rests on the daily delete in the `answers-are-in` Worker
+(a cron at 04:23 UTC that calls `prune()` in `server/rpc.js` on the shared `hermitsh-feedback` table). If that
+Worker or its cron is ever removed, give Bridge the same cron first.
+
+## For maintainers: check that the plugin installs
+
+As of 22 December 2026, hermitsh hasn't yet tested installing `hermitsh-bridge@hermitsh` from GitHub. Whoever first has the `claude`
+command should run this once, and again after any push that changes `plugin/` or `.claude-plugin/`. It takes about
+two minutes. The commands are from Claude Code's plugin docs (code.claude.com/docs/en/plugins/cli-reference.md); the
+exact wording of the output may differ between versions.
+
+1. **Validate**, from a checkout of `main`:
+
+   ```
+   claude plugin validate .
+   claude plugin validate ./plugin --strict
+   ```
+
+   Success: each prints "Validation passed" and exits 0. The first checks the marketplace and the plugin it points at;
+   the second also fails on warnings.
+
+2. **Install from GitHub**, in a terminal:
+
+   ```
+   claude plugin marketplace add hermitsh-ai/bridge
+   claude plugin uninstall bridge@hermitsh
+   claude plugin install hermitsh-bridge@hermitsh
+   claude plugin list
+   claude plugin details hermitsh-bridge
+   ```
+
+   Success: "Successfully added marketplace: hermitsh"; the uninstall of the old name either works or says it isn't
+   installed; the install exits 0; the list shows `hermitsh-bridge`, the version in
+   `plugin/.claude-plugin/plugin.json`, enabled; the details show one
+   skill, `board`. If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh`
+   first.
+
+3. **Use it**, in a Claude Code session (run `/reload-plugins`, or start a new session):
+   - Type `/`: `/hermitsh-bridge:board` is in the list.
+   - `/mcp`: a server from the plugin called `bridge` is connected, with one tool, `show_board`.
+   - Say "Show me a Bridge board for a made-up example project." Claude calls `show_board` from that server (its full
+     name is `mcp__plugin_hermitsh-bridge_bridge__show_board`) and the call succeeds. Claude Code shows the result as
+     text, not as a card.
+
+4. **Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh`, then
+   `claude plugin marketplace remove hermitsh`.
+
+What a failure means:
+
+- **Validation fails:** the fix is in this repository. Validation publishes nothing.
+- **Adding the marketplace fails:** the repository isn't public, or `.claude-plugin/marketplace.json` isn't on its
+  default branch yet. The install command on the landing page only works after that push.
+- **The install can't find the plugin:** the marketplace entry's `name` must equal `plugin/.claude-plugin/plugin.json`'s
+  `name` (both `hermitsh-bridge`), and its `source` must be `./plugin`.
+- **No `/hermitsh-bridge:board`, or no `bridge` server in `/mcp`:** run `/reload-plugins`, then look at
+  `/plugin errors`.
+
+The `version` in `plugin/.claude-plugin/plugin.json` pins what people get: raise it with every release that changes
+`plugin/`, or installed copies keep the old one. `node server/test.mjs` fails if anything in `plugin/` changes while the
+version stays the same: raise the version, then set `PLUGIN_LOCK` in the test to the version and the hash it prints.

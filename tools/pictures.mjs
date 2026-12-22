@@ -1,0 +1,320 @@
+// node tools/pictures.mjs — makes the README's pictures and the link-preview card, all from made-up content: the card in
+// /preview (a stand-in chat with the made-up "Spring newsletter" board in card/preview-data.js), and the board page from
+// its template with a stand-in database. None of it is a real board.
+//
+// It serves the connector from its own process and starts a headless Edge or Chrome (tools/headless.mjs, which also
+// makes sure it stops, and touches no other process), drives them over the DevTools protocol, and writes:
+//   docs/img/hero-light.png, hero-dark.png     the top of the card, cut after the first line's step
+//   docs/img/reply-*.png                       that line with a reply typed, not sent
+//   docs/img/since-*.png                       the board shown again later, saying what moved
+//   docs/img/using-the-card-*.gif              a reply typed and sent, then the next showing; loops
+//   docs/img/board-page.png                    the plugin's board page
+//   site/og.png                                the 1280 x 640 card for link previews, also the GitHub social preview
+// The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
+// and edge drawn by the browser around the cut, and clear outside them. PNGs are cut to 256 colours and the GIF is
+// encoded here (both from Answers Are In's tools/pictures.mjs, with transparency added), so nothing needs installing.
+// Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,board,loop,og picks parts (all by default):
+// the whole run takes several minutes, most of it the browser drawing at 3.43 density. ORG_OUT, if set, is where the picture for the
+// hermitsh organisation page goes (1200 x 676, with a clear margin); it is not part of this repository.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { deflateSync, inflateSync } from "node:zlib";
+import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
+
+const ROOT = new URL("../", import.meta.url);
+const OUT = new URL("docs/img/", ROOT);
+const PREFIX = "bridge-pictures-"; // this script's browser profile folders, in the temp folder
+const WIDTH = 504, DENSITY = 3.43; // the card comes out 480 wide on screen, about 1,646 pixels in the picture
+const only = (process.env.ONLY || "").split(",").filter(Boolean), want = part => !only.length || only.includes(part);
+
+// ── PNG in and out, and 256 colours (with how clear each is) ──
+const CRC = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
+const crc32 = buf => { let c = -1; for (const b of buf) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+function decodePNG(buf) {
+  let at = 8, width, height, type, idat = [];
+  while (at < buf.length) {
+    const len = buf.readUInt32BE(at), kind = buf.toString("latin1", at + 4, at + 8), data = buf.subarray(at + 8, at + 8 + len);
+    if (kind === "IHDR") { width = data.readUInt32BE(0); height = data.readUInt32BE(4); type = data[9]; if (data[8] !== 8 || data[12]) throw new Error("only 8-bit, non-interlaced PNGs"); }
+    if (kind === "IDAT") idat.push(data);
+    at += 12 + len;
+  }
+  const bpp = type === 6 ? 4 : type === 2 ? 3 : 0;
+  if (!bpp) throw new Error("only RGB or RGBA PNGs");
+  const raw = inflateSync(Buffer.concat(idat)), stride = width * bpp, out = Buffer.alloc(width * height * 4);
+  let prev = Buffer.alloc(stride);
+  for (let y = 0; y < height; y++) {
+    const f = raw[y * (stride + 1)], line = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? line[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      line[x] = (line[x] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]) & 255;
+    }
+    for (let x = 0; x < width; x++) { const s = x * bpp, d = (y * width + x) * 4; out[d] = line[s]; out[d + 1] = line[s + 1]; out[d + 2] = line[s + 2]; out[d + 3] = bpp === 4 ? line[s + 3] : 255; }
+    prev = line;
+  }
+  return { width, height, rgba: out };
+}
+const chunk = (kind, data) => { const head = Buffer.alloc(8); head.writeUInt32BE(data.length); head.write(kind, 4, "latin1"); const tail = Buffer.alloc(4); tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data]))); return Buffer.concat([head, data, tail]); };
+function encodePNG({ width, height }, indices, palette) {
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 3;
+  const raw = Buffer.alloc((width + 1) * height);
+  for (let y = 0; y < height; y++) { raw[y * (width + 1)] = 0; indices.copy(raw, y * (width + 1) + 1, y * width, (y + 1) * width); }
+  const plte = Buffer.alloc(palette.length * 3); palette.forEach((c, i) => { plte[i * 3] = c[0]; plte[i * 3 + 1] = c[1]; plte[i * 3 + 2] = c[2]; });
+  // How clear each colour is, up to the last that is not solid
+  let last = -1; palette.forEach((c, i) => { if (c[3] < 255) last = i; });
+  const trns = last < 0 ? [] : [chunk("tRNS", Buffer.from(palette.slice(0, last + 1).map(c => c[3])))];
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("PLTE", plte), ...trns, chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
+}
+// The most-used colours (counted in 5-bit buckets, each bucket's mean taken), and every pixel mapped to the nearest. A card
+// is flat colour and anti-aliased text, so this keeps it sharp. Clear and half-clear pixels (the corners' edge) get up to
+// 48 places of their own, so the corners stay smooth.
+const bucket = (rgba, i) => rgba[i + 3] === 0 ? -1 : ((((rgba[i] >> 3) << 10) | ((rgba[i + 1] >> 3) << 5) | (rgba[i + 2] >> 3)) << 3) | (rgba[i + 3] >> 5);
+function palette(images) {
+  const sum = new Map();
+  for (const { rgba } of images) for (let i = 0; i < rgba.length; i += 4) {
+    const k = bucket(rgba, i), s = sum.get(k);
+    if (s) { s[0] += rgba[i]; s[1] += rgba[i + 1]; s[2] += rgba[i + 2]; s[3] += rgba[i + 3]; s[4]++; } else sum.set(k, [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3], 1]);
+  }
+  const mean = ([r, g, b, a, n]) => [Math.round(r / n), Math.round(g / n), Math.round(b / n), Math.round(a / n)];
+  const all = [...sum.entries()].sort((a, b) => b[1][4] - a[1][4]);
+  const clear = all.filter(([k, s]) => k === -1 || s[3] / s[4] < 255).slice(0, 48), solid = all.filter(([k, s]) => k !== -1 && s[3] / s[4] === 255);
+  return [...clear, ...solid].slice(0, 256).map(([k, s]) => k === -1 ? [0, 0, 0, 0] : mean(s));
+}
+function mapTo(pal, { rgba }) {
+  const out = Buffer.alloc(rgba.length / 4), seen = new Map();
+  for (let i = 0, p = 0; i < rgba.length; i += 4, p++) {
+    const key = rgba[i + 3] === 0 ? -1 : rgba.readUInt32BE(i);
+    let best = seen.get(key);
+    if (best === undefined) {
+      let d = Infinity;
+      pal.forEach(([r, g, b, a], j) => { const e = key === -1 ? a * a * 4 : (r - rgba[i]) ** 2 + (g - rgba[i + 1]) ** 2 + (b - rgba[i + 2]) ** 2 + 4 * (a - rgba[i + 3]) ** 2; if (e < d) { d = e; best = j; } });
+      seen.set(key, best);
+    }
+    out[p] = best;
+  }
+  return out;
+}
+const small = img => { const pal = palette([img]); return encodePNG(img, mapTo(pal, img), pal); };
+
+// ── GIF: one shared palette, LZW, looping forever ──
+function lzw(indices) {
+  const out = [], CLEAR = 256, END = 257;
+  let bits = 9, next = 258, dict = new Map(), acc = 0, n = 0;
+  const put = code => { acc |= code << n; n += bits; while (n >= 8) { out.push(acc & 255); acc >>>= 8; n -= 8; } };
+  put(CLEAR);
+  let w = indices[0];
+  for (let i = 1; i < indices.length; i++) {
+    const k = indices[i], key = (w << 8) | k, hit = dict.get(key);
+    if (hit !== undefined) { w = hit; continue; }
+    put(w);
+    if (next < 4096) { dict.set(key, next++); if (next > (1 << bits) && bits < 12) bits++; }
+    else { put(CLEAR); dict = new Map(); next = 258; bits = 9; }
+    w = k;
+  }
+  put(w); put(END);
+  if (n > 0) out.push(acc & 255);
+  return Buffer.from(out);
+}
+function encodeGIF(frames) {
+  const { width, height } = frames[0], pal = palette(frames);
+  while (pal.length < 256) pal.push([0, 0, 0, 255]);
+  const head = Buffer.alloc(13); head.write("GIF89a", "latin1"); head.writeUInt16LE(width, 6); head.writeUInt16LE(height, 8); head[10] = 0xf7;
+  const parts = [head, Buffer.from(pal.flatMap(([r, g, b]) => [r, g, b])), Buffer.from([0x21, 0xff, 0x0b, ...Buffer.from("NETSCAPE2.0"), 3, 1, 0, 0, 0])];
+  for (const f of frames) {
+    const gce = Buffer.from([0x21, 0xf9, 4, 4, 0, 0, 0, 0]); gce.writeUInt16LE(Math.round(f.ms / 10), 4);
+    const desc = Buffer.alloc(10); desc[0] = 0x2c; desc.writeUInt16LE(width, 5); desc.writeUInt16LE(height, 7);
+    const data = lzw(mapTo(pal, f)), blocks = [];
+    for (let i = 0; i < data.length; i += 255) { const piece = data.subarray(i, i + 255); blocks.push(Buffer.from([piece.length]), piece); }
+    parts.push(gce, desc, Buffer.from([8]), ...blocks, Buffer.from([0]));
+  }
+  parts.push(Buffer.from([0x3b]));
+  return Buffer.concat(parts);
+}
+
+// Pads every frame to the tallest, with the page's own background, so the loop keeps one size (from Answers Are In).
+function padTo(frames, bg) {
+  const width = frames[0].width, height = Math.max(...frames.map(f => f.height));
+  return frames.map(f => {
+    const rgba = Buffer.alloc(width * height * 4);
+    for (let i = 0; i < rgba.length; i += 4) { rgba[i] = bg[0]; rgba[i + 1] = bg[1]; rgba[i + 2] = bg[2]; rgba[i + 3] = 255; }
+    f.rgba.copy(rgba, 0, 0, Math.min(f.rgba.length, rgba.length));
+    return { width, height, rgba, ms: f.ms };
+  });
+}
+
+// ── the board page, from its template, with a stand-in database and a made-up board ──
+const day = 864e5, now = Date.now();
+const meta = { label: "Spring newsletter", headline: "One thing needs you.", sub: "The mailing service sign-in.", coordinator: "the planning chat", storageKey: "docs-newsletter",
+  teams: [{ name: "Planning", short: "Plan", chat: "planning" }, { name: "Design" }, { name: "Writing", short: "Write" }, { name: "Research", short: "Res" }, { name: "Mailing", short: "Mail", chat: "mailing" }] };
+const visit1 = [
+  { id: "pick-logo", lane: "you", team: "Design", title: "Pick a logo for the newsletter", next: "Three choices are in the design chat. Reply with the one you like.", by: "Planning", updated: now - 3 * day },
+  { id: "sign-in-mailer", lane: "you", team: "Mailing", title: "Sign in to the mailing service", next: "It needs your sign-in once before the first send.", must: "Open the mailing service and sign in.", updated: now - day },
+  { id: "draft-lead-story", lane: "now", team: "Writing", title: "Draft the lead story", next: "First draft by tomorrow noon.", updated: now - day },
+  { id: "check-dates", lane: "now", team: "Research", title: "Check the dates in the events list", next: "Two dates still to confirm.", updated: now - day },
+  { id: "layout", lane: "next", team: "Design", title: "Lay out the newsletter", next: "Once the lead story is in." },
+  { id: "weekly-backup", lane: "auto", team: "Planning", title: "Copy the drafts folder", next: "Every Sunday night" },
+  { id: "name", lane: "done", team: "Planning", title: "Settle the newsletter's name", doneAt: now - 4 * day }
+];
+const visit2 = [
+  { ...visit1[0], lane: "done", next: "The second one.", doneAt: now - 3600e3 },
+  { ...visit1[1], due: "Fri 14 May", link: "https://mail.example.com/sign-in", updated: now - 7200e3 },
+  { ...visit1[2], lane: "done", next: "Drafted.", doneAt: now - 5400e3 },
+  visit1[3],
+  { id: "proofread", lane: "now", team: "Writing", title: "Proofread the lead story", next: "By the end of the day.", updated: now - 3600e3 },
+  { ...visit1[4], lane: "now", next: "The lead story is in.", updated: now - 1800e3 },
+  visit1[5], visit1[6]
+];
+const replies = [{ id: "r1", item: "pick-logo", title: "Pick a logo for the newsletter", text: "The second one.", at: now - 4000e3, status: "done", answer: "Noted: the second logo. It's on Design's line now." }];
+async function boardServer() {
+  const template = readFileSync(new URL("plugin/skills/board/template.html", ROOT), "utf8");
+  const server = createServer((q, r) => {
+    const items = new URL(q.url, "http://x").searchParams.get("v") === "2" ? visit2 : visit1;
+    const data = v => JSON.stringify(v).replace(/</g, "\\u003c");
+    const mock = `<script>(function () {
+      var docs = ${data(items)}.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; });
+      var replies = ${data(replies)}.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; });
+      var meta = ${data(meta)};
+      window.claude = { use: async function () { return {
+        collection: function (name) { return { onSnapshot: function (cb) { setTimeout(function () { cb({ docs: name === "items" ? docs : name === "inbox" ? replies : [] }); }, 40); } }; },
+        doc: function () { return { onSnapshot: function (cb) { setTimeout(function () { cb({ exists: true, data: function () { return meta; } }); }, 50); } }; }
+      }; } };
+    })();</script>`;
+    r.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    r.end(template.replace("<script>", mock + "<script>"));
+  });
+  await new Promise((ok, fail) => server.once("error", fail).listen(0, "127.0.0.1", ok));
+  return { server, origin: `http://127.0.0.1:${server.address().port}` };
+}
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+  clearEarlier(PREFIX);
+  const made = [];
+  let site, board, web;
+  try {
+    site = await connector(ROOT);
+    board = await boardServer();
+    web = await browser(PREFIX);
+    const { cdp } = web;
+    const js = async expr => { const r = await cdp("Runtime.evaluate", { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300)); return r.result.value; };
+    await cdp("Page.enable"); await cdp("Network.enable"); await cdp("Network.setCacheDisabled", { cacheDisabled: true });
+    const view = (width, height, scale) => cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
+    const clear = on => cdp("Emulation.setDefaultBackgroundColorOverride", on ? { color: { r: 0, g: 0, b: 0, a: 0 } } : {});
+    const go = async url => { await cdp("Page.navigate", { url }); await sleep(1600); };
+    const shot = async clip => decodePNG(Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: 1 }, captureBeyondViewport: true })).data, "base64"));
+    const save = (url, bytes, extra) => { writeFileSync(url, bytes); made.push([fileURLToPath(url), bytes.length, bytes.readUInt32BE(16), bytes.readUInt32BE(20), extra]); };
+    const preview = `${site.origin}/preview`;
+    const fresh = async dark => {
+      await go(preview);
+      await js(`Object.keys(localStorage).filter(k => k.startsWith("bridge")).forEach(k => localStorage.removeItem(k)); return 1;`);
+      await go(preview);
+      if (dark) { await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(500); }
+    };
+    // Where things are inside the card, in the card's own coordinates
+    const inCard = `const f = document.querySelector(".frame"), ifr = f.querySelector("iframe"), d = ifr.contentDocument;
+      const at = el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; };
+      const row = id => d.querySelector('[data-act="row"][data-id="' + id + '"]').closest(".row");
+      const between = (a, b) => (at(a).bottom + at(b).top) / 2;`;
+    // A piece of the card from one height to another: the frame is made that tall and the card moved up inside it, so the
+    // browser draws the card's own rounded corners and edge around the piece. The page behind is made clear.
+    const piece = async range => {
+      await clear(true);
+      const clip = await js(`${inCard} const [from, to] = (() => { ${range} })();
+        document.documentElement.style.background = document.body.style.background = "transparent";
+        ifr.style.marginTop = -Math.round(from) + "px"; f.style.boxSizing = "content-box"; f.style.height = Math.round(to - from) + "px";
+        const r = f.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, width: r.width, height: r.height };`);
+      await sleep(200);
+      const img = await shot(clip);
+      await js(`${inCard} ifr.style.marginTop = ""; f.style.boxSizing = ""; f.style.height = ""; document.documentElement.style.background = document.body.style.background = ""; return 1;`);
+      await clear(false);
+      return img;
+    };
+
+    for (const theme of want("stills") ? ["light", "dark"] : []) {
+      const dark = theme === "dark";
+      await view(WIDTH, 1600, DENSITY);
+      await fresh(dark);
+      // The hero: the top of the card, cut after the first line's step. Taken before anything is typed.
+      save(new URL(`hero-${theme}.png`, OUT), small(await piece(`const r = row("pick-logo"); return [0, between(r.querySelector(".step"), r.querySelector(".by"))];`)));
+      // A reply typed on that line, not sent: the whole line, with a little of the card above it
+      await js(`${inCard} const i = d.querySelector('[data-draft="pick-logo"]'); i.focus(); i.value = "The second one, with the darker red."; i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); return 1;`);
+      await sleep(400);
+      save(new URL(`reply-${theme}.png`, OUT), small(await piece(`const r = at(row("pick-logo")); return [r.top - 14, r.bottom];`)));
+      // Shown again later: what moved since you last saw it
+      await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
+      save(new URL(`since-${theme}.png`, OUT), small(await piece(`const s = row("sign-in-mailer").querySelector(".step"); return [0, between(s, s.nextElementSibling)];`)));
+    }
+
+    // The board page, on its second visit, so it shows what moved
+    if (want("board")) {
+    await view(1000, 900, 1.6);
+    await go(`${board.origin}/board?v=1`);
+    await js(`Object.keys(localStorage).forEach(k => localStorage.removeItem(k)); location.reload(); return 1;`).catch(() => {});
+    await sleep(1600);
+    await go(`${board.origin}/board?v=2`);
+    await js(`document.querySelectorAll("details.lane").forEach(l => { if (l.id !== "lane-done" && l.id !== "lane-auto") l.open = true; }); const r = document.querySelector('[data-key="row:sign-in-mailer"]'); if (r) r.parentElement.open = true; return 1;`);
+    await sleep(400);
+    save(new URL("board-page.png", OUT), small(await shot(await js(`return { x: 0, y: 0, width: innerWidth, height: Math.ceil(document.querySelector(".foot").getBoundingClientRect().bottom + 16) };`))));
+    }
+
+    // The loop, light and dark, at the same narrow width: a reply typed and sent, then the next showing, held two seconds.
+    // The first frame is the card complete on its own. The stand-in chat's own toolbar and notes are hidden.
+    for (const theme of want("loop") ? ["light", "dark"] : []) {
+      const W = WIDTH, H = 560, frames = [];
+      await view(W, H, 2);
+      await fresh(theme === "dark");
+      await js(`const st = document.createElement("style"); st.textContent = ".tools, .demo, .log { display: none !important; }"; document.head.appendChild(st); scrollTo(0, 0); return 1;`); await sleep(400);
+      // Each frame ends between two lines, never through one: halfway between the lowest message, line or lane that fits
+      // and whatever comes next
+      const edge = () => js(`${inCard} const ir = ifr.getBoundingClientRect();
+        const boxes = [...document.querySelectorAll(".msg, .frame")].map(e => e.getBoundingClientRect())
+          .concat([...d.querySelectorAll(".row, .row-h, .more > *, .lane-h, .bar, .snap, .headline, .ask, .hint")].map(e => { const r = e.getBoundingClientRect(); return { top: ir.top + r.top, bottom: ir.top + r.bottom }; }));
+        const end = Math.max(...boxes.map(r => r.bottom).filter(b => b > 40 && b <= ${H} - 2));
+        const next = Math.min(${H}, ...boxes.map(r => r.top).filter(t => t >= end - 0.5));
+        return Math.ceil(Math.min((end + next) / 2, end + 12));`);
+      const frame = async ms => frames.push({ ...await shot({ x: 0, y: await js("return scrollY;"), width: W, height: await edge() }), ms });
+      const type = text => js(`${inCard} const i = d.querySelector('[data-draft="pick-logo"]'); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event("input", { bubbles: true })); return 1;`);
+      await frame(1000);
+      await type("The second one"); await sleep(150); await frame(250);
+      await type("The second one, with the darker red."); await sleep(150); await frame(800);
+      await js(`${inCard} d.querySelector('[data-act="send"]').click(); return 1;`); await sleep(900);
+      // Down to the chat's new message, starting at the top of a lane so no line is cut at the top either
+      await js(`${inCard} const ir = ifr.getBoundingClientRect(), low = document.documentElement.scrollHeight - ${H};
+        const tops = [...d.querySelectorAll(".lane-h")].map(e => ir.top + scrollY + e.getBoundingClientRect().top).filter(t => t >= low + 4);
+        scrollTo(0, Math.floor((tops.length ? Math.min(...tops) : low) - 8)); return 1;`); await sleep(300); await frame(1500);
+      await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
+      await js(`scrollTo(0, 0); return 1;`); await sleep(300); await frame(2000);
+      const bg = (await js(`return getComputedStyle(document.body).backgroundColor;`)).match(/\d+/g).map(Number);
+      const gif = encodeGIF(padTo(frames, bg)), url = new URL(`using-the-card-${theme}.gif`, OUT);
+      writeFileSync(url, gif);
+      made.push([fileURLToPath(url), gif.length, gif.readUInt16LE(6), gif.readUInt16LE(8), `${frames.length} frames, ${frames.reduce((s, f) => s + f.ms, 0) / 1000} s, loops`]);
+    }
+
+    // The link-preview card, 1280 x 640, in full colour: its soft shadow bands at 256 colours
+    if (want("og")) {
+    await view(1280, 640, 1);
+    await go(pathToFileURL(fileURLToPath(new URL("tools/social.html", ROOT))).href);
+    await sleep(600);
+    save(new URL("site/og.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
+    }
+
+    // For the organisation page: 1200 x 676, the card's top with its name, its own corners, and a clear margin of 8
+    if (process.env.ORG_OUT) {
+      const w = 1184, h = 660, fw = await (async () => { await view(WIDTH, 1200, 1); await fresh(false); return js(`return document.querySelector(".frame").getBoundingClientRect().width;`); })();
+      await view(WIDTH, 1200, w / fw);
+      await fresh(false);
+      const img = await piece(`return [0, ${(h / (w / fw)) - 2}];`);
+      const out = { width: w + 16, height: h + 16, rgba: Buffer.alloc((w + 16) * (h + 16) * 4) };
+      for (let y = 0; y < Math.min(img.height, h); y++) img.rgba.copy(out.rgba, ((y + 8) * out.width + 8) * 4, y * img.width * 4, (y * img.width + Math.min(img.width, w)) * 4);
+      const url = pathToFileURL(process.env.ORG_OUT);
+      save(url, small(out), "not in this repository");
+    }
+  } finally {
+    if (web) await web.close();
+    board?.server.close(); site?.server.close();
+  }
+  for (const [file, bytes, w, h, extra] of made) console.log(`${file.replace(fileURLToPath(ROOT), "")}  ${w} x ${h}  ${Math.round(bytes / 1024)} KB${extra ? "  " + extra : ""}`);
+}
+
+await main();

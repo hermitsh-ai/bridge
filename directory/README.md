@@ -129,7 +129,8 @@ Five PNGs in `directory/screenshots/`, each cropped to the card alone, no prompt
 | `4-dark-reply.png` | Dark theme: a reply typed on the line that needs you, not sent yet | Where are we on the spring newsletter? |
 | `5-sent.png` | After Send: both replies handed to the chat, each line showing what was said | Where are we on the spring newsletter? |
 
-To make them again: run `node server/local.mjs 8861`, then `node directory/tools/shoot.mjs directory/screenshots`. It needs Edge (or Chrome; change the path at the top).
+To make them again: `node directory/tools/shoot.mjs directory/screenshots`. It starts the connector itself on a free port and
+needs Edge or Chrome (set `BROWSER` if it is somewhere else).
 
 ## Three example prompts
 
@@ -145,3 +146,16 @@ Each makes a real board in any chat. The first uses what Claude can see of the p
 - **`ui.domain` is not set.** The card loads nothing from other sites, so it doesn't need a fixed sandbox host. Without it, the host differs between conversations, so the change marks ("Since you last saw it") are kept per host and may start afresh in a new conversation. Drafts are kept per tool call and don't depend on it.
 - **Anthropic's design guidelines** suggest inline cards keep to "at most 2 actions" and "4-5 data points". A board has more than that, which is the product; inline, it opens only the lane that needs you (or Working now, when nothing does) and shows eight lines a lane before "more". It matters for a Verified review, not for the automatic Community scan.
 - **A directory listing ends the Free plan problem.** Added from the directory, it doesn't use a Free plan's one custom connector, works from the phone apps, and Claude can offer it in a chat. The combined `connect.hermitsh.ai` connector then matters only to people who added it before.
+
+## At the first portal edit
+
+What was submitted stays above as it was sent, until the listing can be edited. Then:
+
+- **Screenshots.** The five submitted ones show the made-up board due "Fri 19 Dec": a date now past, and a Saturday in
+  2026. Retake them with `node directory/tools/shoot.mjs directory/screenshots`, which now shows "Fri 14 May" (spring
+  2027), look at each, run `node directory/check.mjs`, and upload all five.
+- **Description, the yes sentence.** "Claude says in the chat what will happen and waits for you to type yes" promises what
+  Claude will do; the connector can only tell it to. Replace it with: "Claude is told to say in the chat what will happen
+  and wait for you to type yes."
+- **Compliance, financial transactions.** The answer makes the same promise. Replace it with: "None. It moves no money,
+  and a reply on the card isn't the go-ahead for spending; Claude is told to ask for that yes in the chat."

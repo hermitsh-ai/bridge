@@ -31,7 +31,7 @@ defaults.
 | `next` | The next step, shown when the line is open |
 | `must` | A step only you can take, somewhere the board can't reach (see below) |
 | `by` | Who asked for it |
-| `due` | When it is due, as the person would say it ("Fri 19 Dec"). Shown on the line until it is done |
+| `due` | When it is due, as the person would say it ("Fri 18 Dec"). Shown on the line until it is done |
 | `link` | An https address for where its step sits: the message, document, page or pull request. The page shows its host and opens it in a new tab. Refused, and not shown, when it isn't a plain https address, has a user name or password, or is longer than 500 characters once written out |
 | `order` | Its place in its lane, lowest first |
 | `updated` | When it last changed, in milliseconds |

@@ -22,7 +22,7 @@ Where neither works, Claude writes the board in the chat as text.
 - **The page:** the lines and your replies are kept in a private page in your own claude.ai account until you delete it. When you send replies, the page leaves a comment on itself so that Claude sees them. hermitsh receives none of it from the page; when Claude shows the board as a card, its lines pass through the connector, as above. The page loads nothing from anywhere else. If you share the page, whoever can open it can read every line.
 - **In your browser:** the card and the page keep your unsent replies and which lines they have shown you, and drop them after 30 days unused, the next time one opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.
 
-A reply is never the yes for sending, spending, publishing or deleting. Claude asks for that in the chat.
+A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.
 
 ## Who makes it
 

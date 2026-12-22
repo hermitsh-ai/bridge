@@ -1,0 +1,147 @@
+# The board page: a board that lasts between chats
+
+[Back to the README](../README.md)
+
+The plugin's board page keeps the board and your replies in your own claude.ai account.
+
+A Claude skill that keeps one live status board for any project. The name is the bridge of a ship: the one place
+from which you can see who is on what.
+
+Every piece of work is one line in one of five lanes: what needs you, what is being worked on now, what is up next,
+what runs on its own, and what is done. Claude keeps it current whenever you are working with it. Each line opens for detail and has
+a box to reply; one button sends every reply you've typed to Claude, which acts on them and updates the board.
+
+It suits work spread across several people, teams or Claude chats, where the question is always the same: what is
+waiting on me, and who is on the rest?
+
+The board is a private claude.ai artifact. Only you can open it unless you choose to share it. The plugin also adds
+the Bridge connector, so the same board can appear as a card inside the chat.
+
+<img src="img/board-page.png" alt="The board page for a made-up spring newsletter: every lane at once, a chip for each team, a box to tell the planning chat something, and one new line and three moved since you last looked." width="100%">
+
+## In short
+
+1. Add the plugin to Claude (see Install). It needs the claude.ai artifacts connector, which is the connector that
+   lets Claude make and keep pages on claude.ai; connect it in Claude under Settings, then Connectors.
+2. Say "set up a Bridge board for this project".
+3. Open the link whenever you want to know where things stand. Reply on any line and press "Send all".
+
+## What you get
+
+- **Needs you**, first and in red: what is waiting on you, and exactly what to do about each.
+- **Working now**, **Up next**, **Runs on its own** and **Done**, one short line each, with who is on it.
+- A reply box on every line, and one at the top for anything new. Replies are drafts until you press "Send all".
+- A chip per team to see only that team's lines.
+- Light and dark, phone and computer.
+
+Nothing in the page names a person, a team or a project. All of that comes from the board's data, so one page serves
+any board.
+
+## Requirements
+
+- **The claude.ai artifacts connector.** The skill uses its tools `publish_files`, `read_declaration`,
+  `declare_capabilities`, `db_list` and `db_write` to publish the page, give it a database and keep it current.
+- **A way to write and copy files**, to put the page in a folder before publishing it.
+
+Claude Code with the claude.ai artifacts connector connected has both. Where either is missing, Claude tells you the
+board page can't run in that session and gives you the same board as text in the chat.
+
+The skill runs no program and installs nothing: it is instructions for Claude and one web page. The plugin also adds hermitsh's Bridge connector, described below. (`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)
+
+## Install
+
+If you found this plugin in Claude's plugin directory, add it from there: on the plugins page in claude.ai, or with
+`/plugin` in Claude Code.
+
+From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh`.
+If you installed it before 22 December 2026, it was called `bridge`: remove that first with
+`/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`. The old name no longer exists.
+
+The plugin is the `plugin/` folder: its manifest, the skill, its own README and licence, and `.mcp.json`, which adds
+the Bridge connector so the card works in an ordinary chat.
+
+For installing from a copy of this repository, see [For developers](developers.md).
+
+## Use
+
+Ask for it, or type `/hermitsh-bridge:board` in Claude Code. Three things to try:
+
+- "Set up a Bridge board for the newsletter project."
+- "Where are we?" (in a chat that keeps a board)
+- "Check the board." (after you've sent replies from it)
+
+1. Claude gathers the lines from the work in hand, publishes the page as a private artifact, and gives you the link.
+2. You open it whenever you want to know where things stand.
+3. You type replies on the lines that need you and press "Send all". The page saves them and leaves a comment for
+   Claude, which wakes the chat that keeps the board (the first time, claude.ai asks you to allow this). Claude
+   handles each one, answers under your words, and moves the lines. If the chat doesn't stir, say "check the board"
+   in it.
+
+Claude is told never to invent lines, and to fill "Needs you" only from the place the step really sits, read at that moment.
+
+**A reply from the board can change the board, but it isn't approval for anything outside it.** Claude may move, edit
+or finish lines because of a reply, but for anything beyond the board (sending, spending, publishing, deleting,
+signing) it is told to ask for a yes in the chat.
+
+### Several chats, one board
+
+One chat keeps the board (the coordinator). Other Claude chats on the same claude.ai account, each doing one team's
+work, can report in: they find the board by its title and write their own team's lines. The skill tells them how, and
+to leave the headline, other teams' lines and your replies to the coordinator.
+
+## The card in the chat
+
+`card/` and `server/` are a small connector that shows the board as a card inside the conversation: what needs you
+first, the other lanes folded, a reply line on each thing that needs you with a one-tap "I've done this", and full screen
+for the whole board. A line can carry a due date and a link to where its step sits, shown by its host. When the same
+board is shown again, the card marks what is new or has moved since you last saw it; it keeps only each line's id and
+lane in your browser to do that. What you send from the card goes into the chat as your own message.
+
+The card shows the board as it stood when Claude showed it. The page is the live one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/since-dark.png">
+  <img src="img/since-light.png" alt="The card shown again later. One thing needs you now, and since you last saw it one line is new, two moved and one is gone." width="100%">
+</picture>
+
+What passes through the connector, and what hermitsh can see: [What it keeps](what-it-keeps.md).
+
+## The data
+
+The page reads three things from its own database: `meta/board` (the title, the teams, the headline), `items` (one
+document per line) and `inbox` (one document per reply you send). Claude writes the first two; you never have to.
+[`plugin/skills/board/fields.md`](../plugin/skills/board/fields.md) lists every field, and `plugin/skills/board/seed.json` holds made-up
+teams and lines in that shape.
+
+## The lanes
+
+| Lane | Shows |
+|---|---|
+| Needs you | What is waiting on you. Shown first, in red. |
+| Working now | What someone is doing right now |
+| Up next | What is queued |
+| Runs on its own | Things on a timer. Closed at first. |
+| Done | What was finished, newest first. Closed at first. |
+
+A line can also carry a step only you can take, somewhere the board can't reach: a button in another chat, a sign-in,
+a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
+
+## Replies on the page
+
+- **Each line's box only holds a draft.** Typing keeps it, in this browser too, so it survives closing the board. A
+  red "draft" flag shows on the line.
+- **The box at the top** is for something new, not tied to a line. It's one more draft.
+- **"Send all (n)"** beside it sends every draft at once. Each becomes one `inbox` document, all sharing one `batch`
+  id. Then the page rings Claude once, with a comment listing them:
+
+  ```
+  Board replies (2) [batch b1x2y3]:
+  - New: Can we move the review to Friday?
+  - [pick-logo] "Pick a logo for the newsletter": The second one.
+  ```
+
+  The message stops at 3,500 characters, ending "(the rest is on the board)"; the full words are in
+  `inbox`. Later rings reuse the same comment thread.
+- **One status line** under the top box says how it went: sent; saved but Claude couldn't be rung (then say "check the
+  board" in its chat); or which drafts didn't save, which stay drafts to send again.
+- Each line keeps its last few replies: "You, 10:42 AM: ..." and then "Waiting for ..." or Claude's answer.
