@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Try Bridge</title>
-<meta name="claude:search" content="Try Bridge's card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. Nothing you tap or type here is sent anywhere.">
+<meta name="claude:search" content="Try Bridge's card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. This is a demo: the page does that, not Claude. Nothing you tap or type here is sent anywhere.">
 <style>
 /* One page, two ways. At /preview, where every post links, it shows the card by itself on the landing page's paper,
    light or dark as the device is, and after Send shows the board again, as Claude would. At /preview?bench, an address
@@ -40,7 +40,7 @@ body.phone .chat { max-width: 24.5rem; }
 </style>
 </head>
 <body>
-<p class="demo">A demo with made-up content. Nothing you tap or type here is sent anywhere. <a href="/{{VIA}}#add">Add it to Claude</a> · <a href="/{{VIA}}">About</a> · <a href="https://hermitsh.ai/terms">Terms</a> · An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
+<p class="demo">A demo with made-up content. <span class="payoff">This page updates the board, not Claude, and any reply counts as done. In Claude, your reply goes into the chat and your own Claude decides what changes. </span>Nothing you tap or type here is sent anywhere. <a href="/{{VIA}}#add">Add it to Claude</a> · <a href="/{{VIA}}">About</a> · <a href="https://hermitsh.ai/terms">Terms</a> · An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
 <div class="chat" id="chat"></div>
 <script src="preview-data.js"></script>
 <script>
@@ -55,6 +55,7 @@ body.phone .chat { max-width: 24.5rem; }
   // ── the stand-in chat's tools, at /preview?bench only ──
   if (bench) {
     document.documentElement.classList.add("bench");
+    demo.querySelector(".payoff").remove();                // the stand-in chat does not update the board
     const robots = document.createElement("meta"); robots.name = "robots"; robots.content = "noindex"; document.head.appendChild(robots);
     const tools = document.createElement("div"); tools.className = "tools";
     tools.innerHTML = '<b id="name"></b><button id="t-phone" aria-pressed="false">Phone width</button><button id="t-dark" aria-pressed="false">Dark</button><button id="t-reset">Start again</button>';

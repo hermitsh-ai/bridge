@@ -1173,6 +1173,10 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   assert.ok(previewPage.includes("P.afterSend("), "/preview shows the board again after Send");
   assert.ok(!/stand-in/.test(previewPage.match(/<meta name="claude:search" content="([^"]*)"/)[1]), "the page's description no longer calls it a stand-in chat");
   assert.ok(file("../site/help.html").includes('<p class="small"><a href="/preview{{VIA}}">See the card first</a>, with a made-up board.</p>'), "/help no longer calls it a stand-in chat");
+  // The wording check: the page, not Claude, updates the board, and says so under the card and in its description
+  assert.ok(previewPage.includes('<p class="demo">A demo with made-up content. <span class="payoff">This page updates the board, not Claude, and any reply counts as done. In Claude, your reply goes into the chat and your own Claude decides what changes. </span>Nothing you tap or type here is sent anywhere.'), "/preview says the page, not Claude, updates the board");
+  assert.ok(previewPage.includes('<meta name="claude:search" content="Try Bridge\'s card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. This is a demo: the page does that, not Claude. Nothing you tap or type here is sent anywhere.">'), "and so does its description");
+  assert.ok(previewPage.includes('demo.querySelector(".payoff").remove();'), "the stand-in chat, which does not, leaves it out");
   // The tools that drive the stand-in chat go to /preview?bench
   for (const t of ["../tools/pictures.mjs", "../directory/tools/shoot.mjs", "../tools/card-foot.mjs"]) assert.ok(!/\/preview(`|"|\?(?!bench))/.test(file(t)) && file(t).includes("/preview?bench"), t + " drives /preview?bench");
 }
