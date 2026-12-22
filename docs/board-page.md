@@ -77,6 +77,10 @@ If Answers Are In's was one of them, add it again from
 [its page](https://github.com/hermitsh-ai/answers-are-in/blob/main/docs/survey-page.md). Your board stays in your
 claude.ai account. If you have only Answers Are In under that name, leave it: the two no longer clash.
 
+Added it from GitHub? To get a newer version later, in a terminal: `claude plugin marketplace update hermitsh-bridge`, then
+`claude plugin update hermitsh-bridge@hermitsh-bridge`. It loads in your next session. Claude Code only does this by itself
+if auto-update is on for this marketplace.
+
 The plugin is the `plugin/` folder: its manifest, the skill, its own README and licence, and `.mcp.json`, which adds
 the Bridge connector so the card works in an ordinary chat.
 
