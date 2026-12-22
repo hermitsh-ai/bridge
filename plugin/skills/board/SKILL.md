@@ -65,7 +65,8 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
    `index.html`, unchanged. This skill's folder is the one this SKILL.md is in. The connector asks you to read a file
    you didn't write before publishing it, so read the copy once. If the work is something the person has called
    confidential, ask before you publish.
-3. **Publish it** with `publish_files`: `title` "Bridge: <project>", `icon: "list"`, and one file,
+3. **Publish it** with `publish_files`: `title` "Bridge: <project>", `icon: "list"`, `contract` set to the runtime
+   contract version that `describe_capabilities` gives (so a survey can open over the board), and one file,
    `{ "as": "index.html", "path": "<your folder>/index.html" }`. Keep the slug and the claude.ai URL it returns. The board is a plain page made from this skill's template,
    not one of the connector's artifact types. `publish_files` warns that the page uses a database and comments. The
    next step declares both. If the connector asks you to call
@@ -154,6 +155,21 @@ The page and the card mark a line in `you`, `now` or `wait` that has not changed
 since Monday"). That mark is a prompt to check the line, not a reason to touch `updated`: set `updated` only when
 the line really changes.
 
+## A survey on a line
+
+When a step that needs the person is a choice best made with pictures or mockups, or is several questions at once, put
+it in a survey and link the survey from the line. Make the survey with Answers Are In's survey skill, as a private
+claude.ai page with its pictures, and tell it the board's link and the line's id, so its answers name the line. Then
+`merge` the survey page's claude.ai link into the line as `survey`, and keep `next` saying what is needed in a sentence.
+Only a plain `https://claude.ai/artifact/...` link is shown, and only by a page whose head has a `bridge:features` line
+that names `survey`: on an older page, ask once whether to bring it up to date (step 5) before you rely on it.
+
+The line then has "Answer the survey". On the board page it opens the survey over the board, or in its own tab where
+the page can't embed. When the person sends their answers on it, the line's tick is ticked, and Send all brings you
+"Answers are in on the survey page for [id]." Read that survey page's answers as Answers Are In's skill says, act on
+them, and move the line to `done` with the outcome in `next`, in the same turn. An answer settles what the survey
+asked and nothing else: it is never the yes for sending, spending, publishing, deleting or signing.
+
 ## "Needs you" comes from the real source
 
 Fill the `you` lane only from where the step actually sits: the message, thread, document or chat that is waiting on
@@ -224,7 +240,8 @@ If you are not the chat that keeps this board, change nothing and do nothing els
 2. Handle each one: do it, or put it on the right team's line, or say why not. "Done." means they took the step:
    move the line on. On the page a line has a tick: a ticked line arrives as "Done.", with any words they typed for
    it after it. A tick means "I did this step", so move the line on; it is never a yes to something the line asks,
-   such as sending, spending, publishing, deleting or signing. A reply that answers a `you` line settles it: move that line to `done` with what they chose in
+   such as sending, spending, publishing, deleting or signing. A line with a survey arrives as "Answers are in on the
+   survey page for [id]." instead: read that survey page's answers (see "A survey on a line"). A reply that answers a `you` line settles it: move that line to `done` with what they chose in
    `next`, and put the work that follows on the team's own line (a new line if there is none).
 3. For a ring, `merge` `status: "done"` into each `inbox` document, with a one-line `answer` the person will see
    under their words. For a reply you won't act on without a yes, the answer is "I'll ask you in the chat first";
@@ -260,7 +277,8 @@ when they say yes to it (see "Which lane").
 
 1. **Find it and see how old it is.** Find the board as in step 2, then `get_artifact` with its slug: keep its
    `version` and its `read` value. Read the page's first lines with `read_artifact` (`limit: 12`). If its head has
-   `<meta name="bridge:lanes" content="you now wait next auto done">`, it is current: stop here.
+   `<meta name="bridge:lanes" content="you now wait next auto done">` and a `bridge:features` line that names
+   `survey`, it is current: stop here.
 2. **Keep this browser's things.** Each browser keeps the person's unsent words, which lanes are open and the comment
    thread under `meta/board`'s `storageKey`. Read `meta/board` with `db_list`. If it has no `storageKey`, find
    `DEFAULT_STORE` in the old page (`read_artifact`) and `merge` that value in as `storageKey`, with `ifVersion`,
@@ -270,7 +288,7 @@ when they say yes to it (see "Which lane").
    `comments`. Nothing in the data needs to change: the lanes it already uses, and every field, are read as before.
 4. **Publish the new page over the old one.** Copy this skill's `template.html` into your working area as
    `index.html`, read it once, and call `publish_files` with the `slug`, the `version` from step 1 as
-   `base_version`, and that one file; pass `shared_live` with the `read` value when it is `users`, `org` or
+   `base_version`, `contract` as in step 1.3, and that one file; pass `shared_live` with the `read` value when it is `users`, `org` or
    `public`, and leave out `title` so the board keeps its name.
 5. **Check.** `read_declaration` again. If `db` or `comments` is missing, call `declare_capabilities` with the
    capabilities in step 1.4 and the new version as `base_version`. Then `db_list` `items` and `inbox`: every line

@@ -6,6 +6,7 @@
 <title>Bridge</title>
 <meta name="claude:search" content="Bridge: a live, compact status board for a small team of people or AI chats. Each piece of work is one line: what is waiting on the owner, what each team is working on now, what is waiting on something else, what is queued, what runs on its own and what was finished. Lines and sections open as drop-downs for detail, and each line has a box to reply to the coordinator. Dense ledger rows on warm paper in ink and one red, also called a command center, activity monitor or team tracker.">
 <meta name="bridge:lanes" content="you now wait next auto done">
+<meta name="bridge:features" content="tick survey">
 <style>
 /* Bridge. Everything that names a person, a team or a project comes from the board's own data (meta/board),
    never from this file, so one page serves any board. Layout idea: a dense ledger. Every item is one line that opens for detail and a reply box; lanes are drop-downs that flow into as many columns as the pane fits. */
@@ -70,6 +71,19 @@ h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-trans
 .said b { font-weight: 500; color: var(--ink); }
 .said.is-bad { color: var(--you); }
 #asks { display: flex; flex-direction: column; gap: 0.125rem; }
+/* A line's survey: one button on the open line. It opens over the board, or in its own tab where the page can't embed */
+.sv { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 0.75rem; max-width: 30rem; margin: 0.125rem 0; padding: 0.5rem 0.625rem; border: 1px solid var(--ink); color: var(--ink); text-decoration: none; cursor: pointer; }
+.sv-t { font-weight: 500; }
+.sv-d { grid-column: 1; font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
+.sv-go { grid-column: 2; grid-row: 1 / 3; }
+.veil { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-start; justify-content: center; padding: 3vh 0.75rem; background: rgba(20, 20, 20, 0.45); }
+.veil[hidden] { display: none; }
+.pop { width: min(44rem, 100%); max-height: 94vh; overflow: auto; background: var(--bg); border: 1px solid var(--ink); }
+.pop-h { display: flex; align-items: center; gap: 0.5rem; padding: 0 0 0 0.75rem; border-bottom: 1px solid var(--ghost); font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
+.pop-h b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 500; }
+.pop-x { margin-left: auto; flex: none; width: 2.75rem; height: 2.75rem; background: none; border: 0; font-size: 1.25rem; color: var(--ink); cursor: pointer; }
+.pop-body { padding: 0.5rem; }
+.pop-body > div { min-height: 12rem; }
 .said.top { font: 400 0.6875rem/1.35 var(--label); }
 
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; padding: 0.3125rem 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ghost); font: 400 0.6875rem/1.3 var(--label); font-variant-numeric: tabular-nums; }
@@ -185,6 +199,7 @@ summary::-webkit-details-marker { display: none; }
   <main class="lanes" id="lanes"></main>
 
   <p class="state" id="state" role="status">Loading the board…</p>
+  <div class="veil" id="survey-veil" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="survey-title"><div class="pop-h"><span>Survey for</span><b id="survey-title"></b><button type="button" class="pop-x" id="survey-close" aria-label="Close the survey">&times;</button></div><div class="pop-body" id="survey-body"></div></div></div>
   <p class="foot">Bridge, from <a href="https://hermitsh.ai" rel="noreferrer">hermitsh</a> · <a href="https://hermitsh.ai/terms" rel="noreferrer">Terms</a>. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
 </div>
 
@@ -434,13 +449,81 @@ summary::-webkit-details-marker { display: none; }
   }
   // ── end top answer ──
   // A "Done." sent for a line and not yet handled: its tick shows as sent.
-  function tickSent(it) { return repliesFor(it.id).some(function (r) { return r.status !== "done" && /^Done\./.test(str(r.text)); }); }
+  function tickSent(it) { return repliesFor(it.id).some(function (r) { return r.status !== "done" && /^(Done\.|Answers are in on the survey page)/.test(str(r.text)); }); }
+  // ── board survey ──
+  // A line can carry a survey: a link to an Answers Are In survey page, kept only when it is a plain link to an artifact on
+  // claude.ai. Its button opens the survey over the board as a live embed where the page can embed, and in its own tab
+  // where it can't. When the embedded survey says it is answered, the line's tick is ticked for it, so Send all sends
+  // "Answers are in on the survey page for [id]." and the chat that keeps the board reads the answers there.
+  function surveyUrl(v) { return typeof v === "string" && /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]{6,80}$/.test(v) ? v : ""; }
+  function surveyText(it) { return "Answers are in on the survey page for [" + it.id + "]."; }
+  var embedNs;                 // undefined until asked; null where the page can't embed
+  var surveyOpen = null;       // { id, handle } while a survey is open over the board
+  function surveyButton(it, url) {
+    var a = el("a", "sv");
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.setAttribute("data-key", "survey:" + it.id);
+    a.appendChild(el("span", "sv-t", "Answer the survey"));
+    a.appendChild(el("span", "sv-d", embedNs ? "Opens over the board" : "Opens in its own tab"));
+    a.appendChild(el("span", "sv-go", "\u2197"));
+    a.addEventListener("click", function (ev) { if (embedNs && openSurvey(it)) ev.preventDefault(); });
+    return a;
+  }
+  function openSurvey(it) {
+    var url = surveyUrl(it.survey);
+    if (!url || !embedNs || typeof embedNs.render !== "function") return false;
+    closeSurvey(true);
+    var body = $("survey-body"), host = el("div");
+    var alt = el("a", "", "Open the survey in its own tab");   // shown where the embed doesn't run
+    alt.href = url; alt.target = "_blank"; alt.rel = "noopener noreferrer";
+    host.appendChild(alt);
+    body.textContent = "";
+    body.appendChild(host);
+    $("survey-title").textContent = str(it.title);
+    $("survey-veil").hidden = false;
+    var mine = surveyOpen = { id: it.id, handle: null };
+    try {
+      Promise.resolve(embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url } })).then(function (h) {
+        if (surveyOpen !== mine) { try { if (h && h.remove) h.remove(); } catch (e) {} return; }
+        mine.handle = h;
+        // What the survey emits is untrusted: only an exact { answered: true } ticks the line, and only that line.
+        if (h && typeof h.onMessage === "function") h.onMessage(function (m) {
+          var d = m && typeof m === "object" && m.answered === true ? m : m && typeof m === "object" ? m.data : null;
+          if (surveyOpen === mine && d && typeof d === "object" && d.answered === true) surveyAnswered(it.id);
+        });
+      }, function () {});
+    } catch (e) {}
+    $("survey-close").focus();
+    return true;
+  }
+  function closeSurvey(quiet) {
+    var was = surveyOpen;
+    surveyOpen = null;
+    if (was && was.handle && typeof was.handle.remove === "function") { try { was.handle.remove(); } catch (e) {} }
+    $("survey-veil").hidden = true;
+    $("survey-body").textContent = "";
+    // The focus goes back to the line's button: the one drawn now, since a redraw may have replaced the one pressed
+    if (!quiet && was) {
+      var keyed = document.querySelectorAll("[data-key]"), back = null;
+      for (var i = 0; i < keyed.length; i++) if (keyed[i].getAttribute("data-key") === "survey:" + was.id) { back = keyed[i]; break; }
+      if (back) back.focus();
+    }
+  }
+  function surveyAnswered(id) {
+    var it = items.filter(function (x) { return x.id === id; })[0];
+    if (!it || it.lane === "done" || !surveyUrl(it.survey) || tickFor(it)) return;
+    ticks[id] = stepKey(it);
+    saveTicks();
+    if (gotData) render(); else refreshSendAll();
+  }
+  // ── end board survey ──
+
   // ── board tick step ──
   // A tick is for one step: the line's lane, title, step and "only you" as they were when it was ticked, kept as a short
   // hash, never the words. When the line changes, is done or is gone, its tick goes, so "Done." is never sent for a
   // step the person didn't see. A tick kept by an older page, with no step, goes too.
   function stepKey(it) {
-    var s = [it.lane, str(it.title), str(it.next), str(it.must)].join("\u0001"), h = 2166136261;
+    var s = [it.lane, str(it.title), str(it.next), str(it.must)].concat(surveyUrl(it.survey) ? [surveyUrl(it.survey)] : []).join("\u0001"), h = 2166136261;
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return it.lane + ":" + h.toString(36);
   }
@@ -501,7 +584,9 @@ summary::-webkit-details-marker { display: none; }
       sortLane(by[l.id], l.id).forEach(function (it) {
         var tick = tickFor(it), words = it.id ? str(drafts[it.id]).trim() : "";
         // A tick sends exactly "Done.", put in front of any words typed for the same line: one reply for the line.
-        if (it.id && (words || tick)) out.push({ key: it.id, title: str(it.title), raw: str(drafts[it.id]), tick: !!tick, text: tick ? (words ? "Done. " + words : "Done.") : words });
+        // A line with a survey sends the survey's own message instead: Claude then reads the survey page's answers.
+        var said = surveyUrl(it.survey) ? surveyText(it) : "Done.";
+        if (it.id && (words || tick)) out.push({ key: it.id, title: str(it.title), raw: str(drafts[it.id]), tick: !!tick, text: tick ? (words ? said + " " + words : said) : words });
       });
     });
     return out;
@@ -640,8 +725,9 @@ summary::-webkit-details-marker { display: none; }
       box.setAttribute("data-key", "tick:" + it.id);
       box.checked = sentTick || tickFor(it);
       box.disabled = sentTick;
-      box.setAttribute("aria-label", (sentTick ? "Done, sent: " : "Done: ") + str(it.title));
-      box.title = sentTick ? "Sent as done" : "Done: Send all sends it";
+      var answered = !!surveyUrl(it.survey);
+      box.setAttribute("aria-label", (answered ? (sentTick ? "Answered, sent: " : "Answered: ") : (sentTick ? "Done, sent: " : "Done: ")) + str(it.title));
+      box.title = sentTick ? (answered ? "Sent as answered" : "Sent as done") : (answered ? "Answered: Send all tells " + coordinator() : "Done: Send all sends it");
       box.addEventListener("change", function () { setTick(it, box.checked); });
       lab.appendChild(box);
       line.appendChild(lab);
@@ -662,6 +748,7 @@ summary::-webkit-details-marker { display: none; }
     tag.appendChild(draftFlag);
     if (waiting) tag.appendChild(el("span", "flag", "replied \u00B7 "));
     else if (str(it.must)) tag.appendChild(el("span", "flag", "in chat \u00B7 "));
+    if (surveyUrl(it.survey) && lane.id !== "done") tag.appendChild(el("span", "fresh", "survey \u00B7 "));
     var quiet = quietSince(it, Date.now());
     tag.appendChild(document.createTextNode(lane.id === "done" ? when(doneTime(it)) : (str(it.due).trim() ? "due " + str(it.due).trim().slice(0, 40) + (shortTeams(it) ? " \u00B7 " : "") : "") + shortTeams(it)));
     s.appendChild(tag);
@@ -685,6 +772,8 @@ summary::-webkit-details-marker { display: none; }
       m.appendChild(document.createTextNode(it.must));
       more.appendChild(m);
     }
+    var sv = surveyUrl(it.survey);
+    if (sv && lane.id !== "done") more.appendChild(surveyButton(it, sv));
     var link = safeLink(it.link);
     if (link) {
       var go = el("p", "go"), a = el("a", "", "Open " + new URL(link).host);
@@ -999,6 +1088,14 @@ summary::-webkit-details-marker { display: none; }
       if (gotData) render(); else refreshSendAll();
     });
   } catch (e) {}
+
+  $("survey-close").addEventListener("click", function () { closeSurvey(); });
+  $("survey-veil").addEventListener("click", function (ev) { if (ev.target === $("survey-veil")) closeSurvey(); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && surveyOpen) closeSurvey(); });
+  (async function () {
+    try { embedNs = (typeof claude !== "undefined" && claude.use) ? await claude.use("embed") : null; } catch (e) { embedNs = null; }
+    if (embedNs && gotData) render();
+  })();
 
   async function start() {
     try { db = (typeof claude !== "undefined" && claude.use) ? await claude.use("db") : null; } catch (e) { db = null; }

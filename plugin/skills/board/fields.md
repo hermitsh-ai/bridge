@@ -30,6 +30,7 @@ defaults.
 | `team` | Who is on it: one team, or several joined with `+` (`Design+Writing`) |
 | `next` | The next step, shown when the line is open |
 | `waitingOn` | On a `wait` line: what it is waiting on, as it reads after "Waiting on" ("the printer's quote", "Mon 5 Jan", "you, after the trip"). Shown under the title, without opening the line. Up to 80 characters |
+| `survey` | A link to an Answers Are In survey page on claude.ai (`https://claude.ai/artifact/...`), for a choice made with pictures or several questions. The line shows "Answer the survey", which opens it over the board, or in its own tab where the page can't embed. Once answered, the line's tick sends "Answers are in on the survey page for [id]." |
 | `must` | A step only you can take, somewhere the board can't reach (see below) |
 | `by` | Who asked for it |
 | `due` | When it is due, as the person would say it ("Fri 18 Dec"). Shown on the line until it is done |

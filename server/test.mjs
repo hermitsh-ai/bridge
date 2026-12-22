@@ -708,7 +708,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.1", sha256: "63fa7c6720c0d0b9d486aaf30f9ba9957d7b47e952a4f50602d35866e2ccc6f7" };
+const PLUGIN_LOCK = { version: "0.4.2", sha256: "621ef1ce88c89107be6b2deec960d512c237122bc4b1ca17d52e03872888be83" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -883,11 +883,12 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   const LANES_P = [{ id: "you" }, { id: "now" }, { id: "wait" }, { id: "next" }, { id: "auto" }, { id: "done" }];
   const strP = v => typeof v === "string" ? v : "";
   // The tick-step functions, as the page has them, over a given set of ticks and lines
-  const stepFns = (ticks, items, gotItems = true) => new Function("ticks", "items", "gotItems", "str", "saveTicks",
-    pageBetween("  // ── board tick step ──", "  // ── end board tick step ──") + "\nreturn { stepKey, tickFor, takeTicks, pruneTicks, get ticks() { return ticks; } };")(ticks, items, gotItems, strP, () => {});
-  const pendingOf = (items, drafts, ticks) => new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft", "tickFor",
+  const surveyFns = new Function(pageBetween("  function surveyUrl(", "  var embedNs;") + "\nreturn { surveyUrl, surveyText };")();
+  const stepFns = (ticks, items, gotItems = true) => new Function("ticks", "items", "gotItems", "str", "saveTicks", "surveyUrl",
+    pageBetween("  // ── board tick step ──", "  // ── end board tick step ──") + "\nreturn { stepKey, tickFor, takeTicks, pruneTicks, get ticks() { return ticks; } };")(ticks, items, gotItems, strP, () => {}, surveyFns.surveyUrl);
+  const pendingOf = (items, drafts, ticks) => new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft", "tickFor", "surveyUrl", "surveyText",
     pageBetween("  function pending() {", "  function refreshSendAll()") + "\nreturn pending();")(
-    items, drafts, ticks, LANES_P, strP, list => list, k => !!(typeof drafts[k] === "string" && drafts[k].trim()), stepFns(ticks, items).tickFor);
+    items, drafts, ticks, LANES_P, strP, list => list, k => !!(typeof drafts[k] === "string" && drafts[k].trim()), stepFns(ticks, items).tickFor, surveyFns.surveyUrl, surveyFns.surveyText);
   const items = [{ id: "a", lane: "you", title: "A" }, { id: "b", lane: "now", title: "B" }, { id: "c", lane: "next", title: "C" }, { id: "d", lane: "done", title: "D" }];
   const key = stepFns({}, items).stepKey;
   const sent = pendingOf(items, { "": "Something new", a: "  The second one ", c: "Later" }, { a: key(items[0]), b: key(items[1]), d: key({ ...items[3], lane: "now" }) });
@@ -930,7 +931,7 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   }
   // The tick: its own control beside the line, never inside its summary, with a name to say
   const rowSrc = pageBetween("  function rowNode(it, lane) {", "  // ── board one line open ──");
-  assert.ok(rowSrc.includes('box.setAttribute("aria-label", (sentTick ? "Done, sent: " : "Done: ") + str(it.title));'), "the tick's name");
+  assert.ok(rowSrc.includes('box.setAttribute("aria-label", (answered ? (sentTick ? "Answered, sent: " : "Answered: ") : (sentTick ? "Done, sent: " : "Done: ")) + str(it.title));'), "the tick's name");
   assert.ok(rowSrc.indexOf("line.appendChild(lab)") > 0 && rowSrc.indexOf("line.appendChild(lab)") < rowSrc.indexOf("line.appendChild(d)") && !/s\.appendChild\(lab\)/.test(rowSrc), "the tick sits beside the line's summary, not in it");
   assert.ok(/@media \(pointer: coarse\) \{\s*\.line \{ grid-template-columns: 2\.75rem/.test(pageSource) && pageSource.includes(".tick { height: 2.75rem; }"), "a thumb-sized tick on a touch screen");
   // A sent reply never says the person's words back
@@ -1008,6 +1009,47 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
     assert.doesNotMatch(text, /\b(don't|do\s+not|never|avoid)\s+(use|using|call|calling)\s+(your|the|any|other|a)\s[^.]{0,40}\b(tool|connector|plugin|search|feature)s?\b/i, where + " tells Claude not to use another tool");
     assert.doesNotMatch(text, /\b(disable|override|turn\s+off|switch\s+off)\s+(your|the|any|other)\s[^.]{0,40}\b(tool|connector|plugin|search|feature)s?\b/i, where + " tells Claude to switch off another tool");
   }
+}
+
+// ── a survey on a line ──
+// A line can carry a survey: a link to an Answers Are In survey page on claude.ai, and nothing else. It opens over the
+// board, or in its own tab; once answered, the line's tick sends "Answers are in on the survey page for [id]."
+{
+  const { surveyUrl, surveyText } = new Function(pageBetween("  function surveyUrl(", "  var embedNs;") + "\nreturn { surveyUrl, surveyText };")();
+  const good = "https://claude.ai/artifact/EFuX8J3jEHYvT2ypUZ9hTX";
+  assert.equal(surveyUrl(good), good);
+  for (const bad of ["javascript:alert(1)", "https://claude.ai.evil.example/artifact/abcdef", "https://claude.ai/artifact/abcdef?x=1", "https://claude.ai/artifact/abcdef#x",
+    "https://claude.ai/artifact/../logout", "http://claude.ai/artifact/abcdef", "https://claude.ai/artifact/abc", "https://user@claude.ai/artifact/abcdef", " " + good, good + "\n", 7, null, true, { toString: () => good }])
+    assert.equal(surveyUrl(bad), "", "not a survey link: " + String(bad));
+  assert.equal(surveyText({ id: "pick-cover" }), "Answers are in on the survey page for [pick-cover].");
+  // What Send all sends for a survey line: the survey's message, then any words; a line without a survey still sends Done.
+  const strP = v => typeof v === "string" ? v : "";
+  const LANES_S = [{ id: "you" }, { id: "now" }, { id: "wait" }, { id: "next" }, { id: "auto" }, { id: "done" }];
+  const fns = (ticks, items) => new Function("ticks", "items", "gotItems", "str", "saveTicks", "surveyUrl",
+    pageBetween("  // ── board tick step ──", "  // ── end board tick step ──") + "\nreturn { stepKey, tickFor };")(ticks, items, true, strP, () => {}, surveyUrl);
+  const lines = [{ id: "pick-cover", lane: "you", title: "Choose the cover photo", survey: good }, { id: "a", lane: "you", title: "A" }];
+  const k = fns({}, lines).stepKey;
+  const ticks = { "pick-cover": k(lines[0]), a: k(lines[1]) };
+  const sent = new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft", "tickFor", "surveyUrl", "surveyText",
+    pageBetween("  function pending() {", "  function refreshSendAll()") + "\nreturn pending();")(
+    lines, { "pick-cover": "The first one." }, ticks, LANES_S, strP, l => l, key => key === "pick-cover", fns(ticks, lines).tickFor, surveyUrl, surveyText);
+  assert.deepEqual(sent.map(d => d.text), ["Answers are in on the survey page for [pick-cover]. The first one.", "Done."]);
+  // A line without a survey keeps the key it had, so ticks kept before this page are kept; adding a survey changes it
+  const fnv = parts => { let h = 2166136261; const t = parts.join("\u0001"); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+  assert.equal(k(lines[1]), "you:" + fnv(["you", "A", "", ""]), "the same key as before for a line without a survey");
+  assert.notEqual(k(lines[0]), k({ ...lines[0], survey: undefined }), "a survey is part of the step");
+  // The tick of a survey line says Answered; a sent survey message shows it as sent
+  assert.ok(pageSource.includes('/^(Done\\.|Answers are in on the survey page)/.test(str(r.text))'), "a sent survey message shows the tick as sent");
+  assert.ok(pageBetween("  function rowNode(it, lane) {", "  // ── board one line open ──").includes('(answered ? (sentTick ? "Answered, sent: " : "Answered: ")'), "the survey line's tick is named Answered");
+  // The pop-up: the embed is asked for the survey link only; what it emits is untrusted, and only { answered: true } ticks
+  const open = pageBetween("  function openSurvey(", "  function closeSurvey(");
+  assert.ok(open.includes('embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url } })') && open.includes("d.answered === true"), "the survey opens as an embed of its own link");
+  assert.ok(pageBetween("  function surveyButton(", "  function openSurvey(").includes('a.target = "_blank"; a.rel = "noopener noreferrer";'), "where the page can't embed, the survey opens in its own tab");
+  // The page says it can show a survey, in its first lines, for Claude to see
+  assert.ok(pageSource.split("\n").slice(0, 12).join("\n").includes('<meta name="bridge:features" content="tick survey">'), "bridge:features in the page's first 12 lines");
+  const skillT = file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ");
+  assert.ok(skillT.includes("## A survey on a line") && skillT.includes('"Answers are in on the survey page for [id]."') && skillT.includes("it is never the yes for sending, spending, publishing, deleting or signing"), "the skill: a survey on a line");
+  assert.ok(file("../plugin/skills/board/fields.md").includes("| `survey` |"), "fields.md: survey");
 }
 
 // ── the README and docs/ ──
