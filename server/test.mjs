@@ -699,7 +699,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.0", sha256: "51d2c23e702751eec5ff652c3a0ee880af6746b881375e8a770e00cd83069e0c" };
+const PLUGIN_LOCK = { version: "0.4.0", sha256: "a24175aac9d405bbfd16dec3705777b73d3871239d234bcf6a3d804055e50384" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -835,11 +835,11 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.ok(between("  function load(board)", "  const teamsOf").includes('waitingOn: it.lane === "wait" ? one(it.waitingOn).slice(0, 80) : ""'), "the card keeps waitingOn on wait lines only");
   assert.ok(pageBetween("  function rowNode(", "  // ── board one line open ──").includes('if (lane.id === "wait" && str(it.waitingOn).trim()) s.appendChild(el("span", "on", "on " + str(it.waitingOn).trim().slice(0, 80)));'), "the page shows waitingOn on wait lines, as text");
   assert.ok(between("    const counts = ", "\n").includes('${count("wait") ? `<span>${count("wait")} waiting</span>` : ""}<span>${count("next")} queued</span>'), "the card's counts: waiting only when there is some");
-  assert.ok(pageBetween("  function renderBar(", "    // Lanes only").includes('if (r[1] === "waiting" && !r[0]) return;'), "the page's counts: waiting only when there is some");
+  assert.ok(pageBetween("  function renderBar(", "  function renderTeams(").includes('if (r[1] === "waiting" && !r[0]) return;'), "the page's counts: waiting only when there is some");
   // An older board has no waiting lines: neither the card nor the page draws an empty Waiting on lane for it
   assert.ok(/id: "wait",[^\n]*empty: "" \}/.test(between("  const LANES = [", "  ];")) && /id: "wait",[^\n]*empty: "" \}/.test(pageBetween("  var LANES = [", "  ];")), "Waiting on is not drawn empty");
   assert.ok(between("  function lane(l) {", "  // Draws the card").includes('if (!list.length && (!l.empty || (l.id !== "you" && S.mode === "inline"))) return "";'), "the card leaves out a lane with nothing to say when empty");
-  assert.ok(pageBetween("  function renderBar(", "    // Lanes only").includes('[by.wait.length, "waiting", ""],\n      [by.next.length, "queued", ""],'), "the page's counts");
+  assert.ok(pageBetween("  function renderBar(", "  function renderTeams(").includes('[by.wait.length, "waiting", ""],\n      [by.next.length, "queued", ""],'), "the page's counts");
   // A lane's section carries its id as a class: no style of the card's own may share a lane's name (the loading line was .wait)
   assert.ok(!/^\.(you|now|wait|next|auto|done)\b/m.test(cardSource), "a card style named like a lane");
   // The card draws what a line waits on under its title, as text, and only when there is something to say
@@ -864,6 +864,52 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   const waits = demo.items.filter(it => it.lane === "wait");
   assert.ok(waits.length >= 3 && waits.every(it => it.waitingOn && it.waitingOn.length <= 80), "the made-up board has waiting lines, each saying on what");
   assert.ok(waits.some(it => it.waitingOn.startsWith("you")), "one waits on the person later, to show it isn't Needs you");
+}
+
+// ── one open, the tick, and replies that don't echo ──
+// One lane and one line open at a time on the page; a tick beside each unfinished line that sends exactly "Done."; a sent
+// reply that shows it was sent, or the answer, never the person's own words.
+{
+  // What Send all sends: words, a tick ("Done."), or both as one reply, in the board's order; never a tick on a done line
+  const LANES_P = [{ id: "you" }, { id: "now" }, { id: "wait" }, { id: "next" }, { id: "auto" }, { id: "done" }];
+  const pendingOf = (items, drafts, ticks) => new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft",
+    pageBetween("  function pending() {", "  function refreshSendAll()") + "\nreturn pending();")(
+    items, drafts, ticks, LANES_P, v => typeof v === "string" ? v : "", list => list, k => !!(typeof drafts[k] === "string" && drafts[k].trim()));
+  const items = [{ id: "a", lane: "you", title: "A" }, { id: "b", lane: "now", title: "B" }, { id: "c", lane: "next", title: "C" }, { id: "d", lane: "done", title: "D" }];
+  const sent = pendingOf(items, { "": "Something new", a: "  The second one ", c: "Later" }, { a: true, b: true, d: true });
+  assert.deepEqual(sent.map(d => [d.key, d.text, d.tick]), [["", "Something new", undefined], ["a", "Done. The second one", true], ["b", "Done.", true], ["c", "Later", false]]);
+  assert.ok(sent.every(d => !d.tick || d.text === "Done." || d.text.startsWith("Done. ")), "a tick sends Done. and nothing else of its own");
+  // The tick is kept as drafts are, and swept with them
+  assert.ok(pageSource.includes('["lanes", "drafts", "ticks", "thread", "seen", "bridge-at"]'), "the sweep drops ticks too");
+  assert.ok(pageSource.includes('hot.snapshot(function () { return { drafts: drafts, ticks: Object.keys(ticks), ask: $("ask").value, open: openRows }; });'), "a new version of the page keeps ticks");
+  // The tick: its own control beside the line, never inside its summary, with a name to say
+  const rowSrc = pageBetween("  function rowNode(it, lane) {", "  // ── board one line open ──");
+  assert.ok(rowSrc.includes('box.setAttribute("aria-label", (sentTick ? "Done, sent: " : "Done: ") + str(it.title));'), "the tick's name");
+  assert.ok(rowSrc.indexOf("line.appendChild(lab)") > 0 && rowSrc.indexOf("line.appendChild(lab)") < rowSrc.indexOf("line.appendChild(d)") && !/s\.appendChild\(lab\)/.test(rowSrc), "the tick sits beside the line's summary, not in it");
+  assert.ok(/@media \(pointer: coarse\) \{\s*\.line \{ grid-template-columns: 2\.75rem/.test(pageSource) && pageSource.includes(".tick { height: 2.75rem; }"), "a thumb-sized tick on a touch screen");
+  // A sent reply never says the person's words back
+  const said = pageBetween("  function saidNode(r) {", "  // A \"Done.\" sent");
+  assert.ok(!said.includes("r.text") && said.includes('"Answer: "') && said.includes('"Sent"'), "a sent reply shows that it was sent, or the answer");
+  assert.ok(!between("  function row(l, it) {", "  function lane(l) {").includes("esc(S.told"), "the card doesn't say the person's words back either");
+  assert.ok(between("  function row(l, it) {", "  function lane(l) {").includes('<p class="told">Sent to the chat.</p>'), "the card says it was sent");
+  // One lane open: which lane opens first, and no "Open every lane"
+  const firstLane = new Function("LANES", pageBetween("  function firstLane(", "  function onlyLane(") + "\nreturn firstLane;")(LANES_P);
+  const by = { you: [{ id: "a" }], now: [{ id: "b" }], wait: [], next: [{ id: "c" }], auto: [], done: [{ id: "d" }] };
+  assert.equal(firstLane(by, { b: true }, ["next"]), "now", "the open line's lane");
+  assert.equal(firstLane(by, {}, ["wait", "next"]), "next", "else the lane open last time that has lines");
+  assert.equal(firstLane(by, {}, null), "you", "else the first lane with lines");
+  assert.equal(firstLane({ you: [], now: [], wait: [], next: [], auto: [], done: [{ id: "d" }] }, {}, null), "done");
+  assert.ok(!pageSource.includes("Open every lane") && !pageSource.includes("Fewer lanes"), "no Open every lane");
+  assert.ok(pageBetween("  function renderLanes(", "  function render()").includes("onlyLane(lane.id);"), "opening a lane closes the others");
+  // The card: one lane open in the chat, the whole board full screen
+  assert.ok(between("  const laneOpen = ", "  // ── one line open ──").includes('S.inlineLane !== undefined ? S.inlineLane === l.id'), "the card: one lane in the chat");
+  // The skill: a tick moves the line on and is never a yes; the step is what is needed, never a quote
+  const skill = file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ");
+  assert.ok(skill.includes('A tick means "I did this step", so move the line on; it is never a yes to something the line asks'), "the skill: a tick");
+  assert.ok(skill.includes("Write `next` as the step that is needed, in your own words; never as a quote of what the person said."), "the skill: no quotes");
+  // The fixed sentences stay word for word
+  assert.ok(pageSource.includes("Claude is told to ask in the chat that keeps this board before it sends, spends, publishes, deletes or signs anything."), "the page's fixed sentence");
+  assert.ok(cardSource.includes("Claude is told to ask in the chat before it sends, spends, publishes, deletes or signs anything."), "the card's fixed sentence");
 }
 
 // ── the README and docs/ ──
@@ -1038,6 +1084,9 @@ const replaced = {
   "**Working now**, **Up next**, **Runs on its own** and **Done**, one short line each, with who is on it.": "**Working now**, **Waiting on**, **Queued**, **Runs on its own** and **Done**, one short line each, with who is on it.",
   "Up next": "Queued",
   "What is queued": "What starts by itself when its turn comes",
+  // A tick beside each unfinished line is a draft too; a sent reply no longer says the person's words back
+  "Replies are drafts until you press \"Send all\".": "Replies and ticks are drafts until you press \"Send all\".",
+  "Each line keeps its last few replies: \"You, 10:42 AM: ...\" and then \"Waiting for ...\" or Claude's answer.": "Each line keeps its last few replies, without your words: \"Sent 10:42 AM. Waiting for ...\", then Claude's answer.",
 };
 const nowText = readmeUnits(everyPage.map(([, t]) => t).join("\n\n")).join("\n");
 assert.ok(keptSentences.length > 150, "the old README's sentences are listed");

@@ -1,0 +1,136 @@
+// node tools/tick-and-open.mjs: checks the board page in a real browser, at a phone's width with touch and at a
+// computer's, with the keyboard where a person would use it. It serves the page from its template with a stand-in
+// database and comments, and starts a headless Edge or Chrome (tools/headless.mjs, which stops only what it started):
+//  - one lane and one line are open at a time, and the page opens on the line that needs you first;
+//  - a tick beside an unfinished line, reached with Tab and pressed with Space, or pressed anywhere in its target, without
+//    opening the line; it counts in "Send all (n)", survives a reload, and can be unticked;
+//  - a save that fails leaves the ticks ticked and unsent; a save that works sends exactly "Done." for a ticked line, and
+//    "Done." then the words for a line with both, in one batch and one ring, and the ticks then show as sent;
+//  - a sent reply shows that it was sent, never the person's words back.
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { browser, clearEarlier, sleep } from "./headless.mjs";
+
+const ROOT = new URL("../", import.meta.url);
+const template = readFileSync(new URL("plugin/skills/board/template.html", ROOT), "utf8");
+const items = [
+  { id: "a", lane: "you", title: "Sign the lease", next: "The agent has it ready.", order: 1, team: "Home" },
+  { id: "b", lane: "you", title: "Choose the paint", next: "Two cards on the table.", order: 2, team: "Home" },
+  { id: "c", lane: "now", title: "Pack the kitchen", team: "Sam" },
+  { id: "w", lane: "wait", title: "Move the piano", waitingOn: "the movers, Monday", team: "Sam" },
+  { id: "n", lane: "next", title: "Book the van", team: "Home" },
+  { id: "d", lane: "done", title: "Find a flat", team: "Home" }
+];
+const meta = { label: "House move", coordinator: "the moving chat", storageKey: "tick-check", teams: ["Home", "Sam"] };
+const server = createServer((q, r) => {
+  if (new URL(q.url, "http://x").pathname !== "/board") { r.writeHead(404); return r.end(); }
+  const data = v => JSON.stringify(v).replace(/</g, "\\u003c");
+  const mock = `<script>window.__errors = []; addEventListener("error", function (e) { window.__errors.push(String(e.message)); });
+  window.__writes = []; window.__rang = []; window.__fail = false;
+  (function () {
+    var docs = ${data(items)}.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; });
+    var meta = ${data(meta)};
+    var db = {
+      collection: function (name) { return { onSnapshot: function (cb) { setTimeout(function () { cb({ docs: name === "items" ? docs : [] }); }, 40); } }; },
+      doc: function (path) { return {
+        onSnapshot: function (cb) { setTimeout(function () { cb({ exists: true, data: function () { return meta; } }); }, 50); },
+        set: function (v) { if (window.__fail) return Promise.reject(new Error("no")); window.__writes.push({ path: path, v: v }); return Promise.resolve(); }
+      }; }
+    };
+    var comments = { canSendToClaude: async function () { return "available"; }, anchorFor: async function () { return {}; },
+      sendToClaude: async function (m) { window.__rang.push(m.text); return { threadId: "t1" }; } };
+    window.claude = { use: async function (n) { return n === "db" ? db : n === "comments" ? comments : null; } };
+  })();</script>`;
+  r.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+  r.end(template.replace("<script>", mock + "<script>"));
+});
+await new Promise(ok => server.listen(0, "127.0.0.1", ok));
+const url = `http://127.0.0.1:${server.address().port}/board`;
+
+clearEarlier("bridge-tick-");
+const web = await browser("bridge-tick-");
+let failed = 0;
+const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) failed++; };
+try {
+  const { cdp } = web;
+  const js = async e => { const r = await cdp("Runtime.evaluate", { expression: `(async () => { ${e} })()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300)); return r.result.value; };
+  const key = async (k, code, keyCode) => { for (const type of ["keyDown", "keyUp"]) await cdp("Input.dispatchKeyEvent", { type, key: k, code, windowsVirtualKeyCode: keyCode, ...(type === "keyDown" && k === " " ? { text: " " } : {}) }); await sleep(120); };
+  const tap = async (x, y) => { for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); await sleep(200); };
+  const state = () => js(`const t = id => document.querySelector('[data-key="tick:' + id + '"]');
+    return { lanes: [...document.querySelectorAll("details.lane[open]")].map(e => e.id), rows: [...document.querySelectorAll("details.row[open] summary")].map(e => e.dataset.key),
+      send: document.getElementById("send-all").textContent, ticked: ["a", "b", "c", "w", "n"].filter(id => t(id)?.checked), sent: ["a", "b", "c"].filter(id => t(id)?.disabled),
+      status: document.getElementById("asks").textContent };`);
+  await cdp("Page.enable");
+  for (const [label, W, H, touch] of [["phone, 390 wide, touch", 390, 844, true], ["computer, 1200 wide", 1200, 800, false]]) {
+    console.log("-- " + label);
+    await cdp("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: touch });
+    await cdp("Emulation.setTouchEmulationEnabled", { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
+    await cdp("Page.navigate", { url }); await sleep(900);
+    await js(`localStorage.clear(); return 1;`);
+    await cdp("Page.navigate", { url }); await sleep(1200);
+
+    let s = await state();
+    check(s.lanes.join() === "lane-you" && s.rows.join() === "row:a", `opens on the line that needs you first, one lane and one line open (${s.lanes} / ${s.rows})`);
+    check(!(await js(`return document.body.textContent.includes("Open every lane");`)), `no "Open every lane"`);
+
+    // Opening another lane closes the one that was open
+    await js(`document.querySelector('[data-key="lane:now"]').click(); return 1;`); await sleep(300);
+    s = await state();
+    check(s.lanes.join() === "lane-now", `opening Working now closes Needs you (${s.lanes})`);
+
+    // The keyboard: Tab from the lane's heading reaches the first line's tick; Space ticks it without opening the line
+    await js(`document.querySelector('[data-key="lane:now"]').focus(); return 1;`);
+    await key("Tab", "Tab", 9);
+    const focused = await js(`const a = document.activeElement; return { key: a.dataset.key, name: a.getAttribute("aria-label"), type: a.type };`);
+    check(focused.key === "tick:c" && focused.name === "Done: Pack the kitchen" && focused.type === "checkbox", `Tab reaches the tick, named "${focused.name}"`);
+    await key(" ", "Space", 32);
+    s = await state();
+    check(s.ticked.join() === "c" && s.send === "Send all (1)" && !s.rows.includes("row:c"), `Space ticks it without opening the line: ${s.send}`);
+
+    // The target is big enough for a thumb on a touch screen; pressing its edge, away from the box, ticks too
+    await js(`document.querySelector('[data-key="lane:you"]').click(); return 1;`); await sleep(300);
+    const box = await js(`const r = document.querySelector('[data-key="tick:b"]').closest("label").getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, coarse: matchMedia("(pointer: coarse)").matches };`);
+    check(touch ? box.coarse && box.w >= 44 && box.h >= 44 : box.w >= 20 && box.h >= 24, `the tick's target is ${Math.round(box.w)} by ${Math.round(box.h)}${touch ? " on a touch screen" : ""}`);
+    await tap(box.x + 3, box.y + box.h - 3);
+    s = await state();
+    check(s.ticked.join() === "b,c" && s.lanes.join() === "lane-you" && s.rows.join() === "row:a", `pressing the target's edge ticks Choose the paint, nothing else opens: ${s.send}`);
+
+    // Words and a tick on the same line are one reply
+    await js(`const t = document.querySelector('textarea[data-draft="a"]'); t.focus(); return 1;`);
+    await cdp("Input.insertText", { text: "Signed it this morning" }); await sleep(200);
+    await js(`document.querySelector('[data-key="tick:a"]').click(); return 1;`); await sleep(200);
+    s = await state();
+    check(s.ticked.join() === "a,b,c" && s.send === "Send all (3)", `a line with words and a tick counts once: ${s.send}`);
+
+    // A reload keeps ticks and words; a tick can be undone until it is sent
+    await cdp("Page.reload", {}); await sleep(1400);
+    s = await state();
+    const kept = await js(`return document.querySelector('textarea[data-draft="a"]')?.value;`);
+    check(s.ticked.join() === "a,b,c" && kept === "Signed it this morning" && s.send === "Send all (3)", `a reload keeps the ticks and the words: ${s.send}`);
+    await js(`document.querySelector('[data-key="tick:b"]').click(); return 1;`); await sleep(200);
+    s = await state();
+    check(s.ticked.join() === "a,c" && s.send === "Send all (2)", `unticked before sending: ${s.send}`);
+    await js(`document.querySelector('[data-key="tick:b"]').click(); return 1;`); await sleep(200);
+
+    // A save that fails: nothing is sent, the ticks stay ticked
+    await js(`window.__fail = true; document.getElementById("send-all").click(); return 1;`); await sleep(800);
+    s = await state();
+    const none = await js(`return window.__writes.length + window.__rang.length;`);
+    check(none === 0 && s.ticked.join() === "a,b,c" && s.sent.length === 0 && s.send === "Send all (3)" && /didn.t save/.test(s.status), `a failed save leaves them ticked and unsent: ${s.send}`);
+
+    // A save that works: exactly "Done." for a tick, "Done." then the words for a line with both; one batch, one ring
+    await js(`window.__fail = false; document.getElementById("send-all").click(); return 1;`); await sleep(1000);
+    const out = await js(`return { writes: window.__writes.map(w => [w.v.item, w.v.text, w.v.batch]), rang: window.__rang };`);
+    const texts = Object.fromEntries(out.writes.map(([item, text]) => [item, text]));
+    check(JSON.stringify(texts) === JSON.stringify({ a: "Done. Signed it this morning", b: "Done.", c: "Done." }) && new Set(out.writes.map(w => w[2])).size === 1, "sent: " + JSON.stringify(texts));
+    const ring = out.rang[0] || "";
+    check(out.rang.length === 1 && ring.includes('- [a] "Sign the lease": Done. Signed it this morning') && ring.includes('- [b] "Choose the paint": Done.') && ring.includes('- [c] "Pack the kitchen": Done.') && ring.endsWith("Say it is saved and the board's chat will pick it up."), "one ring, a line per reply");
+    s = await state();
+    const shown = await js(`return { said: [...document.querySelectorAll("details.row[open] .said")].map(p => p.textContent), name: document.querySelector('[data-key="tick:a"]').getAttribute("aria-label") };`);
+    check(s.sent.join() === "a,b,c" && s.send === "Send all (0)" && shown.name === "Done, sent: Sign the lease", `afterwards the ticks show as sent ("${shown.name}")`);
+    check(shown.said.length > 0 && shown.said.every(t => /^Sent /.test(t) && !t.includes("Signed it this morning")), `the open line says it was sent, not your words back: "${shown.said[0]}"`);
+    check((await js("return window.__errors.length;")) === 0, "no script errors on the page");
+  }
+} finally { await web.close(); server.close(); }
+console.log(failed ? `${failed} failed` : "ok: one open at a time, and the tick sends exactly Done.");
+process.exit(failed ? 1 : 0);

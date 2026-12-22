@@ -63,7 +63,7 @@ h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-trans
 .btn { font: 500 0.625rem/1 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--bg); background: var(--ink); border: 1px solid var(--ink); border-radius: 0; padding: 0.5625rem 0.625rem; cursor: pointer; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 #send-all { white-space: nowrap; }
-.btn:focus-visible, .bar .all:focus-visible, .chip:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.btn:focus-visible, .chip:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .said { margin: 0; font-size: 0.875rem; line-height: 1.3; color: var(--soft); }
 /* Written by the page, never by Claude or a board line: beside Send all, and never part of what is sent */
 .yes-first { margin: 0.375rem 0 0; font-size: 0.8125rem; line-height: 1.35; color: var(--ink); }
@@ -74,8 +74,6 @@ h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-trans
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; padding: 0.3125rem 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ghost); font: 400 0.6875rem/1.3 var(--label); font-variant-numeric: tabular-nums; }
 .bar b { font-weight: 500; }
 .bar .is-you { color: var(--you); }
-.bar .all { margin-left: auto; background: none; border: 0; padding: 0; font: 400 0.6875rem/1.3 var(--label); color: var(--soft); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.bar .all:hover { color: var(--ink); }
 
 .teams { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .chip { font: 400 0.625rem/1 var(--label); background: transparent; border: 1px solid var(--ghost); border-radius: 999px; padding: 0.25rem 0.4375rem; display: inline-flex; align-items: center; gap: 0.3125rem; cursor: pointer; }
@@ -103,6 +101,26 @@ summary::-webkit-details-marker { display: none; }
 #lane-you > summary .n, #lane-you > summary::before { color: var(--you); }
 
 .row { border-bottom: 1px solid var(--ghost); }
+/* A line that isn't finished has a tick beside it: its own control, outside the line's summary, as wide as a thumb on a
+   touch screen. The lane's mark gives way to it. */
+.line { display: grid; grid-template-columns: 1.375rem minmax(0, 1fr); align-items: start; border-bottom: 1px solid var(--ghost); }
+.line > .row { border-bottom: 0; }
+.tick { display: flex; align-items: center; justify-content: center; height: 1.8125rem; cursor: pointer; }
+.tick input { width: 0.875rem; height: 0.875rem; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.tick input:disabled { cursor: default; opacity: 0.55; }
+.tick input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.line .row > summary { grid-template-columns: minmax(0, 1fr) auto; }
+.line .row[open] > summary { grid-template-columns: minmax(0, 1fr); }
+.line .row[open] .tag { grid-column: 1; }
+.line .mark { display: none; }
+.line .on { grid-column: 1 / -1; }
+.line .more { padding-left: 0; }
+@media (pointer: coarse) {
+  .line { grid-template-columns: 2.75rem minmax(0, 1fr); }
+  .tick { height: 2.75rem; }
+  .tick input { width: 1.125rem; height: 1.125rem; }
+  .line .row > summary { min-height: 2.75rem; align-content: center; }
+}
 .row > summary { display: grid; grid-template-columns: 0.625rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.5rem; padding: 0.25rem 0; }
 .mark { font: 400 0.625rem/1 var(--label); color: var(--soft); text-align: center; }
 .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -126,6 +144,9 @@ summary::-webkit-details-marker { display: none; }
 .meta { margin: 0; font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
 
 #lane-you .row > summary { background: var(--wash); box-shadow: inset 2px 0 0 var(--you); padding-left: 0.4375rem; }
+#lane-you .line { background: var(--wash); box-shadow: inset 2px 0 0 var(--you); }
+#lane-you .line .row > summary { background: none; box-shadow: none; padding-left: 0; padding-right: 0.5rem; }
+#lane-you .line .more { background: none; box-shadow: none; padding-left: 0; }
 #lane-you .title { font-weight: 500; }
 #lane-you .mark { color: var(--you); }
 #lane-you .more { padding: 0.125rem 0.5rem 0.5rem 1.5625rem; background: var(--wash); box-shadow: inset 2px 0 0 var(--you); }
@@ -170,12 +191,12 @@ summary::-webkit-details-marker { display: none; }
   "use strict";
 
   var LANES = [
-    { id: "you",  title: "Needs you",       label: "Your step", mark: "\u25A0", open: true,  empty: "Nothing is waiting on you." },
-    { id: "now",  title: "Working now",     label: "Next",      mark: "\u25CF", open: true,  empty: "Nobody is working on anything right now." },
-    { id: "wait", title: "Waiting on",      label: "Then",      mark: "\u2016", open: true,  empty: "" },
-    { id: "next", title: "Queued",          label: "Starts",    mark: "\u25CB", open: true,  empty: "Nothing is queued." },
-    { id: "auto", title: "Runs on its own", label: "When",      mark: "\u21BB", open: false, empty: "" },
-    { id: "done", title: "Done",            label: "",          mark: "\u2713", open: false, empty: "Nothing finished yet." }
+    { id: "you",  title: "Needs you",       label: "Your step", mark: "\u25A0", empty: "Nothing is waiting on you." },
+    { id: "now",  title: "Working now",     label: "Next",      mark: "\u25CF", empty: "Nobody is working on anything right now." },
+    { id: "wait", title: "Waiting on",      label: "Then",      mark: "\u2016", empty: "" },
+    { id: "next", title: "Queued",          label: "Starts",    mark: "\u25CB", empty: "Nothing is queued." },
+    { id: "auto", title: "Runs on its own", label: "When",      mark: "\u21BB", empty: "" },
+    { id: "done", title: "Done",            label: "",          mark: "\u2713", empty: "Nothing finished yet." }
   ];
   // What the page says when meta/board leaves a field out. Each field is optional; fields.md lists them.
   var DEFAULTS = { title: "Bridge", label: "Bridge", heading: "What's going on", coordinator: "the coordinating chat" };
@@ -195,8 +216,13 @@ summary::-webkit-details-marker { display: none; }
   var drafts = Object.create(null);
   var status = null;
   var busy = false;
+  // Which lane is open: one at a time, as with lines. Decided when the board first shows (see firstLane).
   var openLanes = {};
-  LANES.forEach(function (l) { openLanes[l.id] = l.open; });
+  LANES.forEach(function (l) { openLanes[l.id] = false; });
+  var savedLanes = null;
+  // Lines ticked done and not yet sent, by item id. A tick is a draft of its own: Send all sends "Done." for it, in
+  // front of any words typed for the same line. Kept in this browser as drafts are.
+  var ticks = Object.create(null);
   var thread = null;
 
   // This browser keeps four things per board: which lanes are open, the comment thread that rings the coordinator,
@@ -207,6 +233,7 @@ summary::-webkit-details-marker { display: none; }
   function stamp() { if (store) { try { localStorage.setItem(sk("bridge-at"), String(Date.now())); } catch (e) {} } }
   function saveLanes() { if (store) { try { localStorage.setItem(sk("lanes"), JSON.stringify(openLanes)); } catch (e) {} stamp(); } }
   function saveDrafts() { if (store) { try { localStorage.setItem(sk("drafts"), JSON.stringify(drafts)); } catch (e) {} stamp(); } }
+  function saveTicks() { if (store) { try { localStorage.setItem(sk("ticks"), JSON.stringify(Object.keys(ticks))); } catch (e) {} stamp(); } }
   function keepThread(id) { thread = id || null; if (store) { try { if (thread) localStorage.setItem(sk("thread"), thread); else localStorage.removeItem(sk("thread")); } catch (e) {} stamp(); } }
 
   // ── board sweep ──
@@ -224,7 +251,7 @@ summary::-webkit-details-marker { display: none; }
         var at = Number(localStorage.getItem(m[0]));
         if (!(at > 0 && now - at < KEEP_FOR)) stale.push(m[1]);
       }
-      stale.forEach(function (p) { ["lanes", "drafts", "thread", "seen", "bridge-at"].forEach(function (n) { localStorage.removeItem(p + "-" + n); }); });
+      stale.forEach(function (p) { ["lanes", "drafts", "ticks", "thread", "seen", "bridge-at"].forEach(function (n) { localStorage.removeItem(p + "-" + n); }); });
     } catch (e) {}
   }
   // ── end board sweep ──
@@ -237,7 +264,7 @@ summary::-webkit-details-marker { display: none; }
     readSeen();
     try {
       var saved = JSON.parse(localStorage.getItem(sk("lanes")) || "null");
-      if (saved && typeof saved === "object") LANES.forEach(function (l) { if (typeof saved[l.id] === "boolean") openLanes[l.id] = saved[l.id]; });
+      if (saved && typeof saved === "object") savedLanes = LANES.filter(function (l) { return saved[l.id] === true; }).map(function (l) { return l.id; });
     } catch (e) {}
     try { thread = localStorage.getItem(sk("thread")) || null; } catch (e) {}
     var typed = drafts;
@@ -248,6 +275,11 @@ summary::-webkit-details-marker { display: none; }
     } catch (e) {}
     Object.keys(typed).forEach(function (k) { drafts[k] = typed[k]; });
     saveDrafts();
+    try {
+      var kt = JSON.parse(localStorage.getItem(sk("ticks")) || "null");
+      if (Array.isArray(kt)) kt.forEach(function (k) { if (typeof k === "string" && k) ticks[k] = true; });
+    } catch (e) {}
+    saveTicks();
     if (!$("ask").value) $("ask").value = str(drafts[""]);
   }
 
@@ -359,13 +391,25 @@ summary::-webkit-details-marker { display: none; }
       .sort(function (a, b) { return num(a.at) - num(b.at); })
       .slice(-3);
   }
+  // A reply that was sent shows that it was sent, or the answer once there is one. It never says the person's own
+  // words back to them: they know what they said, and the line above says what is needed.
   function saidNode(r) {
     var p = el("p", "said");
-    p.appendChild(el("b", "", "You, " + when(num(r.at)) + ": "));
-    p.appendChild(document.createTextNode("\u201c" + str(r.text) + "\u201d"));
-    var tail = r.status === "done" ? (str(r.answer) || "Handled.") : "Waiting for " + coordinator() + ".";
-    p.appendChild(document.createTextNode(" \u2192 " + tail));
+    if (r.status === "done" && str(r.answer).trim()) {
+      p.appendChild(el("b", "", "Answer: "));
+      p.appendChild(document.createTextNode(str(r.answer)));
+    } else {
+      p.appendChild(el("b", "", "Sent" + (num(r.at) ? " " + when(num(r.at)) : "") + "."));
+      p.appendChild(document.createTextNode(" " + (r.status === "done" ? "Handled." : "Waiting for " + coordinator() + ".")));
+    }
     return p;
+  }
+  // A "Done." sent for a line and not yet handled: its tick shows as sent.
+  function tickSent(it) { return repliesFor(it.id).some(function (r) { return r.status !== "done" && /^Done\./.test(str(r.text)); }); }
+  function setTick(key, on) {
+    if (on) ticks[key] = true; else delete ticks[key];
+    saveTicks();
+    refreshSendAll();
   }
 
   async function ring(text, anchorEl) {
@@ -401,7 +445,9 @@ summary::-webkit-details-marker { display: none; }
     items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title).trim()) by[it.lane].push(it); });
     LANES.forEach(function (l) {
       sortLane(by[l.id], l.id).forEach(function (it) {
-        if (it.id && hasDraft(it.id)) out.push({ key: it.id, title: str(it.title), raw: drafts[it.id], text: drafts[it.id].trim() });
+        var tick = it.id && ticks[it.id] && it.lane !== "done", words = it.id ? str(drafts[it.id]).trim() : "";
+        // A tick sends exactly "Done.", put in front of any words typed for the same line: one reply for the line.
+        if (it.id && (words || tick)) out.push({ key: it.id, title: str(it.title), raw: str(drafts[it.id]), tick: !!tick, text: tick ? (words ? "Done. " + words : "Done.") : words });
       });
     });
     return out;
@@ -497,10 +543,12 @@ summary::-webkit-details-marker { display: none; }
     list.forEach(function (d, i) { (results[i] ? saved : failed).push(d); });
     // Clear what was sent, unless it was changed while sending: then the new words stay a draft.
     saved.forEach(function (d) {
-      if (drafts[d.key] === d.raw) delete drafts[d.key];
+      if (str(drafts[d.key]) === d.raw) delete drafts[d.key];
+      if (d.tick) delete ticks[d.key];
       if (d.key === "" && $("ask").value === d.raw) $("ask").value = "";
     });
     saveDrafts();
+    saveTicks();
     // Show what was saved straight away; the board's own copy replaces these when it next arrives.
     saved.forEach(function (d) { if (!replies.some(function (r) { return r.id === d.id; })) replies.push({ id: d.id, item: d.key, title: d.title, text: d.text, at: now, status: "new", batch: batch }); });
     var rang = saved.length ? await within(ring(ringText(batch, saved), $("ask-form"))) : false;
@@ -529,6 +577,21 @@ summary::-webkit-details-marker { display: none; }
 
   function rowNode(it, lane) {
     var d = el("details", "row");
+    var line = el("div", "line");
+    if (lane.id === "done") line.className = "";
+    else {
+      // The tick: pressed without typing and without opening the line. Once its "Done." is sent it shows as sent.
+      var sentTick = tickSent(it), lab = el("label", "tick"), box = el("input");
+      box.type = "checkbox";
+      box.setAttribute("data-key", "tick:" + it.id);
+      box.checked = sentTick || !!ticks[it.id];
+      box.disabled = sentTick;
+      box.setAttribute("aria-label", (sentTick ? "Done, sent: " : "Done: ") + str(it.title));
+      box.title = sentTick ? "Sent as done" : "Done: Send all sends it";
+      box.addEventListener("change", function () { setTick(it.id, box.checked); });
+      lab.appendChild(box);
+      line.appendChild(lab);
+    }
     var mine = repliesFor(it.id);
     var waiting = mine.some(function (r) { return r.status !== "done"; });
     d.open = !!openRows[it.id];
@@ -587,7 +650,8 @@ summary::-webkit-details-marker { display: none; }
     more.appendChild(el("p", "meta", bits.join(" \u00B7 ")));
     more.appendChild(replyBox(it, function (has) { draftFlag.hidden = !has; }));
     d.appendChild(more);
-    return d;
+    line.appendChild(d);
+    return line;
   }
 
   // ── board one line open ──
@@ -614,6 +678,22 @@ summary::-webkit-details-marker { display: none; }
     if (d.open) { var others = document.querySelectorAll("details.row[open]"); for (var i = 0; i < others.length; i++) if (others[i] !== d) others[i].open = false; }
   }
   // ── end board one line open ──
+
+  // ── board one lane open ──
+  // One lane is open at a time too: opening a lane closes the one that was open. When the board first shows, the lane
+  // of the line that opens is open; with no line open, the lane open here last time if it has lines; else the first
+  // lane that has any. A lane can also be closed, leaving none open.
+  function firstLane(by, open, saved) {
+    var id = Object.keys(open || {}).filter(function (k) { return open[k]; })[0];
+    var hit = id ? LANES.filter(function (l) { return (by[l.id] || []).some(function (it) { return it.id === id; }); })[0] : null;
+    if (hit) return hit.id;
+    var kept = (saved || []).filter(function (k) { return (by[k] || []).length; })[0];
+    if (kept) return kept;
+    var any = LANES.filter(function (l) { return (by[l.id] || []).length; })[0];
+    return any ? any.id : LANES[0].id;
+  }
+  function onlyLane(id) { LANES.forEach(function (l) { openLanes[l.id] = l.id === id; }); }
+  // ── end board one lane open ──
 
   function sortLane(list, id) {
     var copy = list.slice();
@@ -679,17 +759,6 @@ summary::-webkit-details-marker { display: none; }
       s.appendChild(document.createTextNode(" " + r[1]));
       bar.appendChild(s);
     });
-    // Lanes only: lines open one at a time
-    var anyClosed = LANES.some(function (l) { return !openLanes[l.id]; });
-    var all = el("button", "all", anyClosed ? "Open every lane" : "Fewer lanes");
-    all.setAttribute("data-key", "all");
-    all.type = "button";
-    all.addEventListener("click", function () {
-      LANES.forEach(function (l) { openLanes[l.id] = anyClosed ? true : l.open; });
-      saveLanes();
-      render();
-    });
-    bar.appendChild(all);
     bar.hidden = false;
   }
 
@@ -727,7 +796,16 @@ summary::-webkit-details-marker { display: none; }
       var sec = el("details", "lane");
       sec.id = "lane-" + lane.id;
       sec.open = !!openLanes[lane.id];
-      sec.addEventListener("toggle", function () { openLanes[lane.id] = sec.open; saveLanes(); });
+      sec.addEventListener("toggle", function () {
+        // Browsers report "toggle" late: a copy a redraw has since removed must not change the lanes now shown.
+        if (!sec.isConnected) return;
+        if (sec.open) {
+          onlyLane(lane.id);
+          var others = document.querySelectorAll("details.lane[open]");
+          for (var i = 0; i < others.length; i++) if (others[i] !== sec) others[i].open = false;
+        } else openLanes[lane.id] = false;
+        saveLanes();
+      });
       var s = el("summary"); s.setAttribute("data-key", "lane:" + lane.id);
       s.appendChild(el("span", "", lane.title));
       s.appendChild(el("span", "peek", list.length ? str(list[0].title) : ""));
@@ -748,7 +826,7 @@ summary::-webkit-details-marker { display: none; }
 
     var by = { you: [], now: [], wait: [], next: [], auto: [], done: [] };
     items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title).trim()) by[it.lane].push(it); });
-    if (!firstShown && items.length) { firstShown = true; openRows = firstOpen(items, openRows); }
+    if (!firstShown && items.length) { firstShown = true; openRows = firstOpen(items, openRows); onlyLane(firstLane(by, openRows, savedLanes)); saveLanes(); }
     renderTop();
     renderAsks();
     renderBar(by);
@@ -843,10 +921,12 @@ summary::-webkit-details-marker { display: none; }
   var hot = null;
   try { hot = window.claude && window.claude.hot ? window.claude.hot : null; } catch (e) { hot = null; }
   try {
-    if (hot && hot.snapshot) hot.snapshot(function () { return { drafts: drafts, ask: $("ask").value, open: openRows }; });
+    if (hot && hot.snapshot) hot.snapshot(function () { return { drafts: drafts, ticks: Object.keys(ticks), ask: $("ask").value, open: openRows }; });
     if (hot && hot.ready) hot.ready(function (d) {
       if (!d || typeof d !== "object") return;
       if (d.drafts && typeof d.drafts === "object") Object.keys(d.drafts).forEach(function (k) { if (typeof d.drafts[k] === "string" && d.drafts[k].trim()) drafts[k] = d.drafts[k]; });
+      if (Array.isArray(d.ticks)) d.ticks.forEach(function (k) { if (typeof k === "string" && k) ticks[k] = true; });
+      saveTicks();
       if (d.open && typeof d.open === "object") openRows = firstOpen(items, d.open);
       if (typeof d.ask === "string" && d.ask.trim() && !hasDraft("")) drafts[""] = d.ask;
       saveDrafts();

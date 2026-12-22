@@ -3,9 +3,9 @@
 // started):
 //  1. the four-file "Who's on what" page (Bridge's first) with a wait line in its data: it leaves the line out (why the
 //     skill checks the page before writing one);
-//  2. the new page with that board's old data and no storageKey: it draws no Waiting on lane, and this browser's drafts,
-//     open lanes and thread under "whos-on-what" are not found (what is lost without step 5.2);
-//  3. the same with storageKey "whos-on-what" merged in: the draft, open lanes and thread are all found;
+//  2. the new page with that board's old data and no storageKey: it draws no Waiting on lane, and this browser's drafts
+//     and thread under "whos-on-what" are not found (what is lost without step 5.2);
+//  3. the same with storageKey "whos-on-what" merged in: the draft and the thread are found, and one lane is open;
 //  4. the new page with a wait line: it shows the line and what it waits on, as text.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -60,17 +60,16 @@ try {
 
   // 2. the new page, the old data, no storageKey: no Waiting on lane; this browser's things not found
   await go("bare");
-  const bare = await js(`return { wait: !!document.getElementById("lane-wait"), lanes: [...document.querySelectorAll(".lane > summary > span:first-child")].map(e => e.textContent), draft: [...document.querySelectorAll("textarea")].some(t => t.value === "Ask about the big van"), doneOpen: document.getElementById("lane-done").open, bar: document.getElementById("bar").textContent };`);
+  const bare = await js(`return { wait: !!document.getElementById("lane-wait"), lanes: [...document.querySelectorAll(".lane > summary > span:first-child")].map(e => e.textContent), draft: [...document.querySelectorAll("textarea")].some(t => t.value === "Ask about the big van"), bar: document.getElementById("bar").textContent };`);
   check(!bare.wait, "the new page draws no Waiting on lane for an old board: " + bare.lanes.join(", "));
   check(bare.lanes.includes("Queued") && !bare.lanes.includes("Up next"), "its queued lane is called Queued");
   check(!/waiting/.test(bare.bar), "no waiting count when nothing waits: " + bare.bar.replace(/\s+/g, " ").trim());
-  check(!bare.draft && !bare.doneOpen, "without storageKey, the old key's draft and open lanes are not found (what step 5.2 prevents)");
+  check(!bare.draft, "without storageKey, the old key's draft is not found (what step 5.2 prevents)");
 
   // 3. with storageKey "whos-on-what" merged in: everything this browser kept is found
   await go("kept");
-  await js(`document.querySelector('details.row summary[data-key="row:c"]').click(); return 1;`); await sleep(300);
-  const kept = await js(`return { draft: [...document.querySelectorAll("textarea")].some(t => t.value === "Ask about the big van"), doneOpen: document.getElementById("lane-done").open, thread: localStorage.getItem("whos-on-what-thread") };`);
-  check(kept.draft && kept.doneOpen && kept.thread === "thread-1", "with storageKey whos-on-what, the draft, the open lanes and the thread carry over");
+  const kept = await js(`return { draft: [...document.querySelectorAll("textarea")].some(t => t.value === "Ask about the big van"), open: [...document.querySelectorAll("details.lane[open]")].map(e => e.id), thread: localStorage.getItem("whos-on-what-thread") };`);
+  check(kept.draft && kept.thread === "thread-1" && kept.open.join() === "lane-you", "with storageKey whos-on-what, the draft and the thread carry over, and one lane is open: " + kept.open);
 
   // 4. a wait line on the new page, what it waits on as text
   await go("wait");

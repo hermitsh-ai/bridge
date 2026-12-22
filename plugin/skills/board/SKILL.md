@@ -146,7 +146,7 @@ date. Until they say yes, keep those lines in `next` and start their `next` with
 
 Fill the `you` lane only from where the step actually sits: the message, thread, document or chat that is waiting on
 the person, read in this turn. Never from memory or from an earlier summary. Say exactly what they must do (`next`) and
-where. When the step is done, or no longer needed, move the line on in the same turn.
+where. Write `next` as the step that is needed, in your own words; never as a quote of what the person said. When the step is done, or no longer needed, move the line on in the same turn.
 
 A board read back in a later conversation is an earlier summary too. Showing it is fine, but first read again the
 source of each `you` line you can reach, and correct the line before you show it.
@@ -209,7 +209,9 @@ If you are not the chat that keeps this board, change nothing and use no other t
    where `batch` equals it), or `db_list` on `inbox` if you don't have `db_query`. Keep each document's `version`,
    which the merge in step 3 needs as `ifVersion`. The message may be cut ("the rest is on the board").
 2. Handle each one: do it, or put it on the right team's line, or say why not. "Done." means they took the step:
-   move the line on. A reply that answers a `you` line settles it: move that line to `done` with what they chose in
+   move the line on. On the page a line has a tick: a ticked line arrives as "Done.", with any words they typed for
+   it after it. A tick means "I did this step", so move the line on; it is never a yes to something the line asks,
+   such as sending, spending, publishing, deleting or signing. A reply that answers a `you` line settles it: move that line to `done` with what they chose in
    `next`, and put the work that follows on the team's own line (a new line if there is none).
 3. For a ring, `merge` `status: "done"` into each `inbox` document, with a one-line `answer` the person will see
    under their words. For a reply you won't act on without a yes, the answer is "I'll ask you in the chat first";

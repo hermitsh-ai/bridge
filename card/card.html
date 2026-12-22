@@ -219,7 +219,8 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   // ── state ──
   const S = {
     board: null, key: "", items: [], teams: [], problem: "",
-    open: Object.create(null),        // lanes, by id; unset means the default for the mode
+    open: Object.create(null),        // full screen: lanes, by id; unset means open, except Done
+    inlineLane: undefined,            // in the chat: the one lane open (null for none); unset means the default
     openRows: Object.create(null),
     allRows: Object.create(null),     // lanes shown in full inline
     drafts: Object.create(null),      // unsent words, by line id (NEW is the box at the bottom)
@@ -290,6 +291,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (S.filter && !teams.some(t => t.name === S.filter)) S.filter = "";
     if (!before.length) { recall(); mark(); }
     openFirst();
+    if (S.inlineLane !== undefined) { const open = S.items.find(it => S.openRows[it.id]); if (open) S.inlineLane = open.lane; }
     render();
   }
 
@@ -301,7 +303,10 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const coordinator = () => S.board?.coordinator || "Claude";
   const draftOf = id => one(S.drafts[id]);
   const draftIds = () => [...S.items.map(it => it.id), NEW].filter(id => draftOf(id));
-  const laneOpen = l => S.open[l.id] ?? (S.mode === "fullscreen" ? l.id !== "done" : l.id === "you" || (l.id === "now" && inLane("you").length === 0));
+  // In the chat one lane is open at a time, as on the board page: at first the lane that needs you, or Working now when
+  // nothing does. Full screen shows the whole board, every lane open but Done, each opened and closed on its own.
+  const laneOpen = l => S.mode === "fullscreen" ? (S.open[l.id] ?? l.id !== "done")
+    : S.inlineLane !== undefined ? S.inlineLane === l.id : l.id === (inLane("you").length ? "you" : "now");
   // ── one line open ──
   // One line is open at a time, in any lane: opening a line closes the one that was open, and pressing the open line
   // closes it. What was typed in a line stays in S.drafts when it closes: its title then says "not sent", and Send sends it.
@@ -344,7 +349,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       if (it.by || it.since) parts.push(`<p class="by label">${[it.by ? `Asked by ${esc(it.by)}` : "", it.since ? `Since ${esc(it.since)}` : ""].filter(Boolean).join(" · ")}</p>`);
       const was = S.marks?.lines[it.id];
       if (was && was !== "new") parts.push(`<p class="was">Was in ${esc(LANES.find(x => x.id === was)?.title || was)} when you last saw this board.</p>`);
-      if (S.told[it.id]) parts.push(`<p class="told">You: ${esc(S.told[it.id])} · handed to the chat</p>`);
+      if (S.told[it.id]) parts.push(`<p class="told">Sent to the chat.</p>`);
       if (l.id !== "done" || draft) parts.push(`<div class="reply"><input type="text" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="600" placeholder="Reply…" value="${esc(S.drafts[it.id] || "")}">${l.id === "you" ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${/^Done\./.test(draft)}">I've done this</button>` : ""}</div><p class="unsent" data-unsent="${esc(it.id)}" ${draft ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
       more = `<div class="more">${parts.join("")}</div>`;
     }
@@ -566,7 +571,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (!b || b.disabled) return;
     const act = b.dataset.act, id = b.dataset.id;
     if (act === "row") { openRow(id); render(); }
-    else if (act === "lane") { const l = LANES.find(x => x.id === id); if (l) { S.open[id] = !laneOpen(l); render(); } }
+    else if (act === "lane") { const l = LANES.find(x => x.id === id); if (l) { if (S.mode === "fullscreen") S.open[id] = !laneOpen(l); else S.inlineLane = laneOpen(l) ? null : id; render(); } }
     else if (act === "rows") { S.allRows[id] = true; render(); app.querySelector(`[data-act="lane"][data-id="${CSS.escape(id)}"]`)?.focus(); }
     else if (act === "team") { S.filter = S.filter === id ? "" : id; render(); }
     else if (act === "done") {

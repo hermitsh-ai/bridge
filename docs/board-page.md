@@ -37,7 +37,11 @@ Bridge's board page, from its plugin. Made-up content.
 - **Needs you**, first and in red: what is waiting on you, and exactly what to do about each.
 - **Working now**, **Waiting on**, **Queued**, **Runs on its own** and **Done**, one short line each, with who is on it.
   A line that is waiting says on what (a date, someone outside, or you later) without being opened.
-- A reply box on every line, and one at the top for anything new. Replies are drafts until you press "Send all".
+- A tick beside every line that isn't finished, to say you did it without typing or opening the line.
+- A reply box on every line, and one at the top for anything new. Replies and ticks are drafts until you press
+  "Send all".
+- One lane open at a time, and one line: opening one closes the other. The page opens on the line that needs you
+  first.
 - A chip per team to see only that team's lines.
 - Light and dark, phone and computer.
 
@@ -144,6 +148,9 @@ board page up to date". It keeps the same link, its lines and your replies, and 
 
 - **Each line's box only holds a draft.** Typing keeps it, in this browser too, so it survives closing the board. A
   red "draft" flag shows on the line.
+- **The tick** beside a line that isn't finished is a draft too: "Done." for that line. It counts in "Send all (n)",
+  survives closing the board, and can be unticked until it is sent. A line with a tick and words sends both as one
+  reply: "Done." and then the words. Once sent, the tick shows as sent; if it didn't save, it stays ticked.
 - **The box at the top** is for something new, not tied to a line. It's one more draft.
 - **"Send all (n)"** beside it sends every draft at once. Each becomes one `inbox` document, all sharing one `batch`
   id. Then the page rings Claude once, with a comment listing them:
@@ -158,4 +165,4 @@ board page up to date". It keeps the same link, its lines and your replies, and 
   `inbox`. Later rings reuse the same comment thread.
 - **One status line** under the top box says how it went: sent; saved but Claude couldn't be rung (then say "check the
   board" in its chat); or which drafts didn't save, which stay drafts to send again.
-- Each line keeps its last few replies: "You, 10:42 AM: ..." and then "Waiting for ..." or Claude's answer.
+- Each line keeps its last few replies, without your words: "Sent 10:42 AM. Waiting for ...", then Claude's answer.
