@@ -160,6 +160,27 @@ const pageStore = fakeStore([
 boardSweep(pageStore)(NOW);
 assert.deepEqual([...pageStore.m.keys()].sort(), ["legacy-drafts", "legacy-lanes", "my-board-bridge-at", "my-board-drafts", "my-board-lanes", "other-app-at", "other-app-lanes"]);
 assert.match(pageSource, /^    sweepBoards\(Date\.now\(\)\);\r?$/m, "the board page sweeps when its board opens");
+// The board page's ring always ends with the line for a chat that doesn't keep the board, inside its caps
+const RING_LINE = "If you are not the chat that keeps this board, change nothing and use no other tool. Say it is saved and the board's chat will pick it up.";
+const ringOf = new Function("MAX_RING", "MAX_RING_BYTES", pageBetween("  var RING_FOOT = ", "  // ── end ring ──") + "\nreturn ringText;")(3500, 4000);
+const ringBytes = t => new TextEncoder().encode(t).length;
+const ringCases = [
+  [{ key: "pick-logo", title: "Pick a logo", text: "The second one." }, { key: "", title: "", text: "Can we move the review?" }],
+  Array.from({ length: 60 }, (_, i) => ({ key: "line-" + i, title: "A line with a long title " + i, text: "A reply that goes on for a while. ".repeat(4) })),
+  [{ key: "a", title: "One huge reply", text: "x".repeat(9000) }],
+  [{ key: "a", title: "Wide characters", text: "\u{1F600}\u00e9\u4e2d".repeat(900) }],
+  Array.from({ length: 40 }, (_, i) => ({ key: "w" + i, title: "\u4e2d\u6587" + i, text: "\u4e2d\u6587\u5b57".repeat(40) }))
+];
+for (const [n, list] of ringCases.entries()) {
+  const t = ringOf("b123", list);
+  assert.ok(t.endsWith("\n" + RING_LINE), "ring " + n + " ends with the line");
+  assert.ok(t.length <= 3500 && ringBytes(t) <= 4000, "ring " + n + " fits: " + t.length + " characters, " + ringBytes(t) + " bytes");
+  assert.equal(t.split(RING_LINE).length, 2, "ring " + n + ": the line once, whole");
+  if (n > 0) assert.ok(t.includes("(the rest is on the board)"), "ring " + n + " was trimmed, and says so");
+}
+assert.ok(file("../plugin/skills/board/SKILL.md").includes(RING_LINE), "the skill quotes the line");
+assert.match(file("../plugin/skills/board/SKILL.md"), /If you don't keep this board, only confirm the replies are saved/);
+
 // The board page checks a line's link by the same rule as the server and the card
 const pageSafeLink = new Function(pageBetween("  var LINK_MAX = ", "  // ── end board safeLink ──") + "\nreturn safeLink;")();
 for (const v of refused) assert.equal(pageSafeLink(v), "", "page: " + JSON.stringify(v));

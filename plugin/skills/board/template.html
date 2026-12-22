@@ -409,7 +409,11 @@ summary::-webkit-details-marker { display: none; }
     b.disabled = busy || n === 0;
   }
 
+  // ── ring ──
   // The one message that rings the coordinator: a line per saved reply, cut to MAX_RING characters and MAX_RING_BYTES.
+  // It always ends with RING_FOOT, for a chat that wakes up without knowing this board (a new chat, when the keeping
+  // chat can't be reached): the replies are trimmed to make room for it, and it is never cut.
+  var RING_FOOT = "\nIf you are not the chat that keeps this board, change nothing and use no other tool. Say it is saved and the board's chat will pick it up.";
   function utf8Length(s) { try { return new TextEncoder().encode(s).length; } catch (e) { return s.length * 3; } }
   function fits(s) { return s.length <= MAX_RING && utf8Length(s) <= MAX_RING_BYTES; }
   function ringText(batch, list) {
@@ -422,23 +426,24 @@ summary::-webkit-details-marker { display: none; }
     });
     var head = "Board replies (" + list.length + ") [batch " + batch + "]:";
     var full = head + "\n" + lines.join("\n");
-    if (fits(full)) return full;
+    if (fits(full + RING_FOOT)) return full + RING_FOOT;
     var tail = "\n(the rest is on the board)";
     // Whole replies while they fit; a first reply too long for the message is cut mid-way.
     var out = head;
-    for (var i = 0; i < lines.length && fits(out + "\n" + lines[i] + tail); i++) out += "\n" + lines[i];
+    for (var i = 0; i < lines.length && fits(out + "\n" + lines[i] + tail + RING_FOOT); i++) out += "\n" + lines[i];
     if (out === head) {
       var lo = 0, hi = lines[0].length;
       while (lo < hi) {
         var mid = Math.ceil((lo + hi) / 2);
-        if (fits(head + "\n" + lines[0].slice(0, mid) + tail)) lo = mid; else hi = mid - 1;
+        if (fits(head + "\n" + lines[0].slice(0, mid) + tail + RING_FOOT)) lo = mid; else hi = mid - 1;
       }
       var part = lines[0].slice(0, lo);
       if (/[\uD800-\uDBFF]$/.test(part)) part = part.slice(0, -1);
       out = head + "\n" + part;
     }
-    return out + tail;
+    return out + tail + RING_FOOT;
   }
+  // ── end ring ──
 
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function statusFor(n, rang, failed) {
