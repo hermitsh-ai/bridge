@@ -4,15 +4,15 @@
 //
 // It serves the connector from its own process and starts a headless Edge or Chrome (tools/headless.mjs, which also
 // makes sure it stops, and touches no other process), drives them over the DevTools protocol, and writes:
-//   docs/img/hero-light.png, hero-dark.png     the top of the card, cut after the first line's step
-//   docs/img/reply-*.png                       that line with a reply typed, not sent
-//   docs/img/since-*.png                       the board shown again later, saying what moved
-//   docs/img/using-the-card-2-*.gif            a reply typed and sent, then the next showing; loops
-//   site/img/card-*.png, loop-*.gif, loop-still-*.png   the landing page's own: the card at most 1,040 wide, and the
-//                                              loop on the page's paper colour (ONLY=site)
+//   docs/img/since-2-*.png                     the board shown again later, saying what moved (ONLY=stills)
+//   docs/img/using-the-card-3-*.gif            a reply typed and sent, then the next showing; loops (ONLY=loop)
+//   site/img/loop-2-*.gif, loop-2-still-*.png  the landing page's own: that loop on the page's paper colour, and its
+//                                              first frame as a still (ONLY=site)
 //   docs/img/board-*.png, site/img/board-*.png   the main picture: the whole board in the card's full-screen view at 1280
 //                                              by 800, with what moved since it was shown earlier that day (ONLY=main)
-//   docs/img/board-page.png                    the plugin's board page
+//   docs/img/board-page-2.png                  the plugin's board page, holding the same board (ONLY=board)
+// The pictures made before these (hero-*, reply-*, since-*, using-the-card-*, using-the-card-2-*, board-page.png, and
+// the site's card-*, loop-*, loop-still-*) are no longer made: they stay as they were, for pages that cached them.
 //   site/img/og-board.png                      the 1280 x 640 card for link previews, also the GitHub social preview, made
 //                                              from tools/social.html; site/og.png is the one before it, kept as it is
 // The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
@@ -21,7 +21,7 @@
 // Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,board,loop,site,main,og picks parts (all by default):
 // the whole run takes several minutes, most of it the browser drawing at 3.43 density. With ONLY=main, three more can be
 // asked for, none of them part of this repository: ORG_OUT=<file>, the whole board for the hermitsh organisation page
-// (900 x 507); PHONE_OUT=<folder>, the board as a phone shows it, one column; LOOP_OUT=<folder>, the loop whose first frame
+// (1200 x 676); PHONE_OUT=<folder>, the board as a phone shows it, one column; LOOP_OUT=<folder>, the loop whose first frame
 // is the whole board.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -153,26 +153,13 @@ function padTo(frames, bg) {
 
 // ── the board page, from its template, with a stand-in database and a made-up board ──
 const day = 864e5, now = Date.now();
-const meta = { label: "Spring newsletter", headline: "One thing needs you.", sub: "The mailing service sign-in.", coordinator: "the planning chat", storageKey: "docs-newsletter",
-  teams: [{ name: "Planning", short: "Plan", chat: "planning" }, { name: "Design" }, { name: "Writing", short: "Write" }, { name: "Research", short: "Res" }, { name: "Mailing", short: "Mail", chat: "mailing" }] };
-const visit1 = [
-  { id: "pick-logo", lane: "you", team: "Design", title: "Pick a logo for the newsletter", next: "Three choices are in the design chat. Reply with the one you like.", by: "Planning", updated: now - 3 * day },
-  { id: "sign-in-mailer", lane: "you", team: "Mailing", title: "Sign in to the mailing service", next: "It needs your sign-in once before the first send.", must: "Open the mailing service and sign in.", updated: now - day },
-  { id: "draft-lead-story", lane: "now", team: "Writing", title: "Draft the lead story", next: "First draft by tomorrow noon.", updated: now - day },
-  { id: "check-dates", lane: "now", team: "Research", title: "Check the dates in the events list", next: "Two dates still to confirm.", updated: now - day },
-  { id: "layout", lane: "next", team: "Design", title: "Lay out the newsletter", next: "Once the lead story is in." },
-  { id: "weekly-backup", lane: "auto", team: "Planning", title: "Copy the drafts folder", next: "Every Sunday night" },
-  { id: "name", lane: "done", team: "Planning", title: "Settle the newsletter's name", doneAt: now - 4 * day }
-];
-const visit2 = [
-  { ...visit1[0], lane: "done", next: "The second one.", doneAt: now - 3600e3 },
-  { ...visit1[1], due: "Fri 14 May", link: "https://mail.example.com/sign-in", updated: now - 7200e3 },
-  { ...visit1[2], lane: "done", next: "Drafted.", doneAt: now - 5400e3 },
-  visit1[3],
-  { id: "proofread", lane: "now", team: "Writing", title: "Proofread the lead story", next: "By the end of the day.", updated: now - 3600e3 },
-  { ...visit1[4], lane: "now", next: "The lead story is in.", updated: now - 1800e3 },
-  visit1[5], visit1[6]
-];
+// The demo's own board, so the board page holds the same one: first as /preview shows it, then as "Start again" shows
+// it later, with what moved
+const [demoNow, demoLater] = (() => { const w = {}; new Function("window", readFileSync(new URL("card/preview-data.js", ROOT), "utf8"))(w); const b = w.PREVIEW.toolInput; w.PREVIEW.reset(); return [b, w.PREVIEW.toolInput]; })();
+const meta = { label: demoNow.label, headline: demoLater.headline, sub: demoLater.sub, coordinator: demoNow.coordinator, storageKey: "docs-newsletter", teams: demoNow.teams };
+const asPage = (items, moved) => items.map(it => ({ ...it, updated: now - (moved.includes(it.id) ? 3600e3 : day), ...(it.lane === "done" ? { doneAt: now - (moved.includes(it.id) ? 3600e3 : 3 * day) } : {}) }));
+const visit1 = asPage(demoNow.items, []);
+const visit2 = asPage(demoLater.items, demoLater.items.filter(it => { const was = demoNow.items.find(x => x.id === it.id); return !was || was.lane !== it.lane; }).map(it => it.id));
 const replies = [{ id: "r1", item: "pick-logo", title: "Pick a logo for the newsletter", text: "The second one.", at: now - 4000e3, status: "done", answer: "Noted: the second logo. It's on Design's line now." }];
 async function boardServer() {
   const template = readFileSync(new URL("plugin/skills/board/template.html", ROOT), "utf8");
@@ -243,15 +230,9 @@ async function main() {
       const dark = theme === "dark";
       await view(WIDTH, 1600, DENSITY);
       await fresh(dark);
-      // The hero: the top of the card, cut after the first line's step. Taken before anything is typed.
-      save(new URL(`hero-${theme}.png`, OUT), small(await piece(`const r = row("pick-logo"); return [0, between(r.querySelector(".step"), r.querySelector(".by"))];`)));
-      // A reply typed on that line, not sent: the whole line, with a little of the card above it
-      await js(`${inCard} const i = d.querySelector('[data-draft="pick-logo"]'); i.focus(); i.value = "The second one, with the darker red."; i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); return 1;`);
-      await sleep(400);
-      save(new URL(`reply-${theme}.png`, OUT), small(await piece(`const r = at(row("pick-logo")); return [r.top - 14, r.bottom];`)));
       // Shown again later: what moved since you last saw it
       await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
-      save(new URL(`since-${theme}.png`, OUT), small(await piece(`const s = row("sign-in-mailer").querySelector(".step"); return [0, between(s, s.nextElementSibling)];`)));
+      save(new URL(`since-2-${theme}.png`, OUT), small(await piece(`const s = row("sign-in-mailer").querySelector(".step"); return [0, between(s, s.nextElementSibling)];`)));
     }
 
     // The board page, on its second visit, so it shows what moved
@@ -263,7 +244,7 @@ async function main() {
     await go(`${board.origin}/board?v=2`);
     await js(`document.querySelectorAll("details.lane").forEach(l => { if (l.id !== "lane-done" && l.id !== "lane-auto") l.open = true; }); const r = document.querySelector('[data-key="row:sign-in-mailer"]'); if (r) r.parentElement.open = true; return 1;`);
     await sleep(400);
-    save(new URL("board-page.png", OUT), small(await shot(await js(`return { x: 0, y: 0, width: innerWidth, height: Math.ceil(document.querySelector(".foot").getBoundingClientRect().bottom + 16) };`))));
+    save(new URL("board-page-2.png", OUT), small(await shot(await js(`return { x: 0, y: 0, width: innerWidth, height: Math.ceil(document.querySelector(".foot").getBoundingClientRect().bottom + 16) };`))));
     }
 
     // The loop, light and dark, at the same narrow width: a reply typed and sent, then the next showing, held two seconds.
@@ -304,21 +285,15 @@ async function main() {
       writeFileSync(url, gif);
       made.push([fileURLToPath(url), gif.length, gif.readUInt16LE(6), gif.readUInt16LE(8), `${frames.length} frames, ${frames.reduce((s, f) => s + f.ms, 0) / 1000} s, loops`]);
     };
-    for (const theme of want("loop") ? ["light", "dark"] : []) await makeLoop(theme, OUT, "using-the-card-2", null);
+    for (const theme of want("loop") ? ["light", "dark"] : []) await makeLoop(theme, OUT, "using-the-card-3", null);
 
 
-    // The site's own pictures, for its landing page: the card close up at most 1,040 pixels wide (a phone's column at three
-    // times its pixels), and the loop and its still with the landing page's paper colour behind the chat, not the demo's grey
+    // The site's own pictures, for its landing page: the loop and its still with the landing page's paper colour behind the
+    // chat, not the demo's grey
     const SITE = new URL("site/img/", ROOT), PAPER = { light: "#f5f2eb", dark: "#171719" };
     for (const theme of want("site") ? ["light", "dark"] : []) {
       mkdirSync(SITE, { recursive: true });
-      await view(WIDTH, 1600, 1);
-      await fresh(theme === "dark");
-      const across = await js(`return document.querySelector(".frame").getBoundingClientRect().width;`);
-      await view(WIDTH, 1600, 1040 / across);
-      await fresh(theme === "dark");
-      save(new URL(`card-${theme}.png`, SITE), small(await piece(`const r = row("pick-logo"); return [0, between(r.querySelector(".step"), r.querySelector(".by"))];`)));
-      await makeLoop(theme, SITE, "loop", PAPER[theme]);
+      await makeLoop(theme, SITE, "loop-2", PAPER[theme]);
     }
 
     // The main picture: the whole board in the card's full-screen view, as /preview shows it, with what moved since the
@@ -342,8 +317,8 @@ async function main() {
         if (dark) { await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(400); }
         await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);   // the board now
         await js(`document.querySelector("iframe").contentDocument.querySelector('[data-act="full"]').click(); return 1;`); await sleep(1200);
-        // Both lines that need you open, so their titles are whole and their steps show
-        await js(`document.querySelector("iframe").contentDocument.querySelector('[data-act="row"][data-id="sign-in-mailer"]').click(); return 1;`); await sleep(500);
+        // As the card first shows it: the first line that needs you open, every other line closed, and Done folded (open, it
+        // would run 60 pixels past the picture's edge)
       };
       mkdirSync(new URL("site/img/", ROOT), { recursive: true });
       for (const theme of ["light", "dark"]) {
@@ -353,7 +328,11 @@ async function main() {
         // The whole board: its last line inside the picture, and nothing cut short with "…"
         const fit = await js(`const d = document.querySelector("iframe").contentDocument, app = d.getElementById("app");
           const shown = [...app.querySelectorAll("*")].filter(e => !e.children.length && e.getClientRects().length && (e.textContent.trim() || e.matches("input, textarea, button")));
-          return { tall: Math.ceil(Math.max(...shown.map(e => e.getBoundingClientRect().bottom))), cut: [...d.querySelectorAll(".title, .tag, .lane-h .peek, .stamp, .bar .label")].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) };`);
+          return { tall: Math.ceil(Math.max(...shown.map(e => e.getBoundingClientRect().bottom))), cut: [...d.querySelectorAll(".title, .tag, .lane-h .peek, .stamp, .bar .label")].filter(e => {
+            // An uncut copy, laid beside it in the same place and font: wider than the one shown means "…"
+            const c = e.cloneNode(true); c.style.cssText = "position:absolute;visibility:hidden;display:inline-block;width:auto;max-width:none;min-width:0;overflow:visible;flex:none";
+            e.parentElement.appendChild(c); const whole = c.getBoundingClientRect().width; c.remove();
+            return whole > e.getBoundingClientRect().width + 0.25; }).map(e => e.textContent) };`);
         if (fit.tall > 800 || fit.cut.length) throw new Error(`The main picture would not show the whole board: ${fit.tall} tall; cut: ${fit.cut.join(" | ")}`);
         save(new URL(`board-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: 1280, height: 800 })));
         // The site's copies: 1,040 pixels wide, and twice that for fine screens, as the page shows it at up to 1,024
@@ -361,12 +340,12 @@ async function main() {
           await wholeBoard(1280, 800, width / 1280, dark);
           save(new URL(`site/img/board-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: 1280, height: 800 })));
         }
-        // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same whole board, 811 by
-        // 507, centred in its 900 by 507 frame with clear sides, never cut
+        // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same whole board, 1056
+        // by 660, centred in its 1200 by 676 frame with a clear margin, never cut
         if (process.env.ORG_OUT && !dark) {
-          await wholeBoard(1280, 800, 811 / 1280, dark);
-          const b = await shot({ x: 0, y: 0, width: 1280, height: 800 }), out = { width: 900, height: 507, rgba: Buffer.alloc(900 * 507 * 4) };
-          for (let y = 0; y < Math.min(b.height, 507); y++) b.rgba.copy(out.rgba, (y * 900 + 44) * 4, y * b.width * 4, (y * b.width + Math.min(b.width, 811)) * 4);
+          await wholeBoard(1280, 800, 1056 / 1280, dark);
+          const b = await shot({ x: 0, y: 0, width: 1280, height: 800 }), out = { width: 1200, height: 676, rgba: Buffer.alloc(1200 * 676 * 4) };
+          for (let y = 0; y < Math.min(b.height, 660); y++) b.rgba.copy(out.rgba, ((y + 8) * 1200 + 72) * 4, y * b.width * 4, (y * b.width + Math.min(b.width, 1056)) * 4);
           save(pathToFileURL(process.env.ORG_OUT), small(out), "not in this repository");
         }
         // On a phone the card shows the same board as one column. Made at its full height only when asked, into a folder

@@ -630,10 +630,10 @@ for (const [name, text] of [...everyPage, ["docs/img/README.md", file("../docs/i
 // The short README's settled lines, word for word
 const readmeNow = file("../README.md");
 for (const line of ["**See what's waiting on you, and who's on the rest.** One board for any project, made by Claude in your chat.", "No new account. Free.",
-  "The connector keeps nothing from your board or replies. [What is kept, and what hermitsh can see](docs/what-it-keeps.md).",
+  "The connector stores nothing from your board or replies, and writes no logs of its own. Cloudflare, which runs it, logs each request for about a month: the time and the IP address, but not what it held. [What is kept, and what hermitsh can see](docs/what-it-keeps.md).",
   "A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.",
   "[MIT](LICENSE), © 2026 Woods LLC. [Terms](https://hermitsh.ai/terms). An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's."]) assert.ok(readmeNow.includes(line), "README: " + line);
-for (const old of ["No account, no sign-in", "kept by Claude, in your chat", "is never the yes for", "Claude asks for that in the chat"]) assert.ok(!readmeNow.includes(old), "README still says: " + old);
+for (const old of ["No account, no sign-in", "kept by Claude, in your chat", "is never the yes for", "Claude asks for that in the chat", "keeps nothing"]) assert.ok(!readmeNow.includes(old), "README still says: " + old);
 // The plugin's page does keep the board and the replies, in the person's own account: the board page says so before anything else
 const accountLine = "The plugin's board page keeps the board and your replies in your own claude.ai account.";
 assert.ok(boardPage.includes(accountLine) && boardPage.indexOf(accountLine) < boardPage.indexOf("## In short"), "board-page: whose account keeps the board");
@@ -652,8 +652,13 @@ for (const page of ["docs/what-it-keeps.md", "docs/board-page.md", "docs/help.md
 const RAW = "https://raw.githubusercontent.com/hermitsh-ai/bridge/main/";
 for (const m of readmeNow.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.ok(m[1].startsWith(RAW + "docs/img/"), "README: a picture address that is not a full one: " + m[1]);
 const PICTURES = {
-  "board-dark.png": "b007a2c413577b573e158f14fa34c1419afb0636c0989b7667decbb9a8798933",
-  "board-light.png": "26f9501d1e4ac85d011e975b6fff2e61edc17d3940e033b5fdb8bebc0d438f89",
+  "using-the-card-3-light.gif": "e396900c1277a6b5278372e5472f8a1d5152bb49f83b93508c7204e4f494f572",
+  "using-the-card-3-dark.gif": "86a03fda1917aa40d19a80393c45bf51a97512fda2cb7143c6f0d2174007ea2b",
+  "since-2-light.png": "08005e04ef40c561b946414d24b3c4a390a5cf1a93c9763c4013ac8fcd8c8b92",
+  "since-2-dark.png": "3d6e8a9cc16c4c2cf382be15f6fb90a131b1ead8a8a6a05b8ca5e0908773604b",
+  "board-page-2.png": "0d68e8d51536af802ead190197cb0ed038eb1f9a63191d474715e9c1c8e58ecc",
+  "board-dark.png": "0f947a41c89b5c948078db94cbf2f82fde051e2fd7e76e41f32a4c262849ced8",
+  "board-light.png": "97786485d8840c06756a7c5d951bb8d101ebfffcca1dd12a864f12813a610759",
   "board-page.png": "91ee3c5cd84071636e48dd08ef29db14364cc2e39f9ea7573e75b019d05736c7",
   "hero-dark.png": "4d74da6a65be5dac544d958d78b51fc7de5412cca18d046325b780cd0dad9d62",
   "hero-light.png": "67061831876aebc0af0e81c4a5872440ff8bdc5ed36d3897d5ec41ac7383d316",
@@ -667,11 +672,15 @@ const PICTURES = {
   "using-the-card-light.gif": "cd1335bf65e10f671c5f547467c72f20331ef3c63726108c8918cd0f3c0f1b34"
 };
 const SITE_PICTURES = {
-  "board-dark-2x.png": "8b8c4cec41f647d3ad5118b16e273c1bfdd7dad6bddc78f3c6fdb271ecfa1961",
-  "board-dark.png": "5f4338deb53ad3f507869eee3c83e712c7f4a3afd1babe03b0f48c96f1143c47",
-  "board-light-2x.png": "03f3519355f7881a0fdec64f42762e747260378401870d5e89125abdbaf3db8d",
-  "board-light.png": "5227e57553b19db8f8945d5311e3169f0443d7206da6cd1e803a1c64f78d74c2",
-  "og-board.png": "fa0632fffe35d1dd11a2de608a99b8738f1aa407c0c9d09f3abfb6e96582b452",
+  "loop-2-still-light.png": "6bee08ddf2f210fc1d4354f2fa81e3e40b1d1f7aba408a490dbf7ae737f7a1b3",
+  "loop-2-still-dark.png": "d68785a8bfbd3086e104752743744d0b08620d221b095564293d6811b825dc08",
+  "loop-2-light.gif": "3c6c89fc99e4a9be6ba07c23cafa2540862ae284e3b5cce9f8e53f4f98540b82",
+  "loop-2-dark.gif": "6e791d60b6b5e912216b6029de6d8513bd3a1c1af503e07c532c94b144ed1e78",
+  "board-dark-2x.png": "081ed803dcdbd70c5ead6224718024b0c1351806e460910366a326b785a728d8",
+  "board-dark.png": "12ed5d945d8a3098a948a34b33e069e3e2aceb1094ad5ba9d3517319824493cf",
+  "board-light-2x.png": "608dbb2224defde53e798ff944eef3ae8e0412367ca084ef4183c36a6ec43438",
+  "board-light.png": "011216ffe66d06b47c4a9d454d7abc7d732c61f2d6f19686f141a31051a2c534",
+  "og-board.png": "22abfbe024d091b191312f44791d384ca12af03e6d763fcf6579345203053d46",
   "card-dark.png": "c194da790d85af747ee61491cf388cb2501338193efba32d765aa1f6bedc96c2",
   "card-light.png": "54b937b07119432aaa3f5e0d077f5b9aab03b9ecd2af29c4816797172f9adb7d",
   "loop-dark.gif": "f2e66555e07d68ab7ad15dd671b98eff8db158ef97ac87b13549ea4d4efec17e",
@@ -908,7 +917,9 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   assert.ok(page.includes('<figcaption>Made-up content. <a href="/preview#full">Try this board here first</a>.</figcaption>'), "landing: the board's caption");
   assert.ok(file("../card/preview.html").includes('if (first && location.hash === "#full") frame.classList.add("full");'), "/preview#full opens the board full screen");
   // The loop: a still until it is on screen, the README's words for it, made-up content said beside Pause, and still for less motion or data
-  assert.ok(page.includes('data-moving="gif"') && page.includes('srcset="/img/loop-still-dark.png"><img loading="lazy" src="/img/loop-still-light.png" width="1008" height="1118"'), "landing: the loop starts as a still");
+  assert.ok(page.includes('data-moving="gif"') && page.includes('<picture hidden><source media="(prefers-color-scheme: dark)" data-srcset="/img/loop-2-still-dark.png"><img data-src="/img/loop-2-still-light.png" width="1008" height="1118"'), "landing: the loop starts as a still, not loaded yet");
+  assert.ok(page.includes('<noscript><picture><source media="(prefers-color-scheme: dark)" srcset="/img/loop-2-still-dark.png"><img loading="lazy" src="/img/loop-2-still-light.png" width="1008" height="1118"'), "landing: without scripts, the still");
+  assert.ok(page.includes('f.querySelector("picture").hidden = false;') && page.includes('rootMargin: "200px 0px"') && page.includes("const show = on => { load();"), "landing: the still loads only near the screen, and before it moves");
   assert.ok(page.includes('alt="A reply is typed on the card\'s first line and sent, it arrives in the chat as one message, and the board shown again says what moved."') && file("../README.md").includes("A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved."), "landing: the loop has the README's words");
   assert.ok(page.includes('<div class="under-loop"><span>Made-up content.</span><button type="button" hidden>Pause</button></div>'), "landing: Made-up content, beside Pause");
   assert.ok(/prefers-reduced-motion: reduce/.test(page) && /saveData/.test(page) && /IntersectionObserver/.test(page), "landing: moves only on screen, never for less motion or less data");

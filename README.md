@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-dark.png">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-light.png" alt="A whole Bridge board, full screen, for a made-up spring newsletter. Two things need you: pick a logo, due Friday 14 May, and sign in to the mailing service, which only you can do. Eight things are being worked on by Maya, Sam, Design and Planning, four are up next, two run on their own and three are done. Since you last saw it: 2 new, 2 moved." width="100%">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-light.png" alt="A whole Bridge board, full screen, for a made-up spring newsletter. Two things need you: pick a logo, due Friday 14 May, and sign in to the mail service, which only you can do. Eight things are being worked on by Maya, Sam, Design and Planning, four are up next, two run on their own and three are done. Since you last saw it: 2 new, 2 moved." width="100%">
 </picture>
 
 **[Add to Claude](https://bridge.hermitsh.ai/add)** · [Try the board first](https://bridge.hermitsh.ai/preview)
@@ -24,15 +24,15 @@ No new account. Free.
 - Reply on a line, or press "I've done this", then Send. It all goes into the chat as your own message.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-2-dark.gif">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-2-light.gif" alt="A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved." width="480">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-3-dark.gif">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-3-light.gif" alt="A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved." width="480">
 </picture>
 
 A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.
 
 ## What it keeps
 
-The connector keeps nothing from your board or replies. [What is kept, and what hermitsh can see](docs/what-it-keeps.md).
+The connector stores nothing from your board or replies, and writes no logs of its own. Cloudflare, which runs it, logs each request for about a month: the time and the IP address, but not what it held. [What is kept, and what hermitsh can see](docs/what-it-keeps.md).
 
 ## More
 

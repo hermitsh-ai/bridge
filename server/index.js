@@ -19,6 +19,10 @@ import boardDark from "../site/img/board-dark.png";
 import boardLight2x from "../site/img/board-light-2x.png";
 import boardDark2x from "../site/img/board-dark-2x.png";
 import ogBoard from "../site/img/og-board.png";
+import loop2Light from "../site/img/loop-2-light.gif";
+import loop2Dark from "../site/img/loop-2-dark.gif";
+import still2Light from "../site/img/loop-2-still-light.png";
+import still2Dark from "../site/img/loop-2-still-dark.png";
 import cardLight from "../site/img/card-light.png";
 import cardDark from "../site/img/card-dark.png";
 import loopLight from "../site/img/loop-light.gif";
@@ -37,6 +41,10 @@ const files = {
   "/img/board-light-2x.png": { body: boardLight2x, type: "image/png" },
   "/img/board-dark-2x.png": { body: boardDark2x, type: "image/png" },
   "/img/og-board.png": { body: ogBoard, type: "image/png" },
+  "/img/loop-2-light.gif": { body: loop2Light, type: "image/gif" },
+  "/img/loop-2-dark.gif": { body: loop2Dark, type: "image/gif" },
+  "/img/loop-2-still-light.png": { body: still2Light, type: "image/png" },
+  "/img/loop-2-still-dark.png": { body: still2Dark, type: "image/png" },
   "/img/card-light.png": { body: cardLight, type: "image/png" },
   "/img/card-dark.png": { body: cardDark, type: "image/png" },
   "/img/loop-light.gif": { body: loopLight, type: "image/gif" },

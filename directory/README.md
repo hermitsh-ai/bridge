@@ -151,6 +151,10 @@ Each makes a real board in any chat. The first uses what Claude can see of the p
 
 What was submitted stays above as it was sent, until the listing can be edited. Then:
 
+- **The main picture first.** The first screenshot becomes the whole board, full screen, as `docs/img/board-*.png` shows
+  it: the demo's board, shown earlier that morning first so it says what moved, with the first line that needs you open.
+  It takes the place of `3-fullscreen.png`, so the set stays at five, and gets its own paired prompt in this file. The
+  demo board is now 19 lines, so all five are retaken from it.
 - **Screenshots.** The five submitted ones show the made-up board due "Fri 19 Dec": a date now past, and a Saturday in
   2026. Retake them with `node directory/tools/shoot.mjs directory/screenshots`, which now shows "Fri 14 May" (spring
   2027), look at each, run `node directory/check.mjs`, and upload all five.
