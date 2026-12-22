@@ -28,31 +28,29 @@ The description says what the tool does and when it is called, and nothing about
 Bridge by hermitsh
 ```
 
-**One-liner** (200 at most):
+**One-liner** (200 at most), as the listing holds it since the edit of 22 December 2026:
 
 ```
-One board for any project, in your chat: what needs you first, then who is on the rest. Claude keeps it current; reply on a line and Claude acts on it.
+See what needs you, on one project board
 ```
 
-**Description** (2,000 at most). Anthropic can't edit it after submission:
+**Description** (2,000 at most), the same. Anthropic can't edit it after submission:
 
 ```
-Bridge puts the state of a project on one card in your chat. Every piece of work is one line in one of six lanes: what needs you, what is being worked on now, what is waiting on something, what is queued, what runs on its own, and what is done. What needs you comes first, with exactly what to do and where. Each line says who is on it: a person, a team, or another Claude chat.
+Bridge puts a project on one board in your chat: what needs you first, then who has everything else.
 
-Ask Claude where things stand and the board appears. Claude builds it from the work it knows about: this chat, and your email, calendar or documents if you have connected them. It never invents lines; if it knows of no work, it asks what you mean.
+Say: "Make me a board for my house move: the movers are booked for the 14th, I need to sign the new lease, Sam is packing the kitchen this week."
 
-Open a line for its next step, who asked for it, when it is due and since when it has stood. A line can carry a link to where its step sits, shown by its host. Type a reply on any line, or press "I've done this", then Send: your replies go into the chat as your own message, and Claude acts on them and shows the board again. Shown again later, the card marks what is new or has moved since you last saw it.
+• See each thing that needs you, with the step to take
+• See who is on the rest, one line each
+• Reply on a line, and it goes into the chat as your message
+• Ask again later to see what's new and what moved
 
-A reply on the card is never the go-ahead for sending, spending, publishing, deleting or signing: Claude says in the chat what will happen and waits for you to type yes.
-
-It suits work spread across several people, teams or Claude chats, where the question is always the same: what is waiting on me, and who is on the rest?
-
-No account and no sign-in. The connector stores nothing from your boards or replies and writes no logs; it holds each request only while it answers. The card keeps your unsent replies, and which lines it has shown you, in your own browser, and drops them after 30 days unused. What is kept: a count of how many times each step happens, with nothing about who; and what you choose to send through the feedback form, for up to a year. The privacy page has the details.
-
-Free. Made by hermitsh (Woods LLC). The source is open. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.
+No sign-in. The connector stores nothing from your boards; your browser keeps your replies for a while. More on the privacy page.
 ```
 
-*As sent, "writes no logs" is true of the Worker, but Cloudflare's own request log holds each request's IP address for about a month. At the next listing edit, make that clause "writes no logs of its own".*
+It names no number of lanes, so it stays true as the board changes. The fuller description, for the README and the site,
+is under "Fuller description" below.
 
 **Categories** (one to five): Productivity. The portal's list of values is not published; add a second only if the portal offers one that fits plainly, such as Project management.
 
@@ -150,9 +148,10 @@ Each makes a real board in any chat. The first uses what Claude can see of the p
 - **Anthropic's design guidelines** suggest inline cards keep to "at most 2 actions" and "4-5 data points". A board has more than that, which is the product; inline, it opens only the lane that needs you (or Working now, when nothing does) and shows eight lines a lane before "more". It matters for a Verified review, not for the automatic Community scan.
 - **A directory listing ends the Free plan problem.** Added from the directory, it doesn't use a Free plan's one custom connector, works from the phone apps, and Claude can offer it in a chat. The combined `connect.hermitsh.ai` connector then matters only to people who added it before.
 
-## At the first portal edit
+## The listing edit of 22 December 2026
 
-What was submitted stays above as it was sent, until the listing can be edited. Then:
+Sent at 19:17 UTC and in review: the four pictures below with their prompts, and the tools refreshed from the live
+server. The short one-liner and description above were in an edit sent earlier that day.
 
 - **Pictures: four, each with its prompt.** The five submitted show the made-up board due "Fri 19 Dec", a date now past,
   and the older, smaller board. The set to give now:
@@ -179,8 +178,18 @@ What was submitted stays above as it was sent, until the listing can be edited. 
   | `https://bridge.hermitsh.ai/img/directory/dark-reply.png` | `directory/live/4-dark-reply.png` |
   | `https://bridge.hermitsh.ai/img/directory/sent.png` | `directory/live/5-sent.png` |
 
-**Description at the edit**, with every change below already made (six lanes; "writes no logs of its own"; the yes
-sentence; "is told to act on them"; "is told not to invent lines"; "keeps your replies"):
+Still to give at a later edit, unless given already:
+
+- **Documentation URL.** Change it to `https://bridge.hermitsh.ai/help`. That page holds setup, troubleshooting, removal and
+  three working examples, as the Directory's policy asks; the landing page will be short.
+- **Compliance, financial transactions.** The answer makes the same promise. Replace it with: "None. It moves no money,
+  and a reply on the card isn't the go-ahead for spending; Claude is told to ask for that yes in the chat."
+
+## Fuller description
+
+Not the listing's text: the long form, for the README and the site, with every change the wording check agreed (six lanes;
+"writes no logs of its own"; "Claude is told to say in the chat what will happen and wait for you to type yes"; "is told to
+act on them"; "is told not to invent lines"; "keeps your replies"):
 
 ```
 Bridge puts the state of a project on one card in your chat. Every piece of work is one line in one of six lanes: what needs you, what is being worked on now, what is waiting on something, what is queued, what runs on its own, and what is done. What needs you comes first, with exactly what to do and where. Each line says who is on it: a person, a team, or another Claude chat.
@@ -197,11 +206,3 @@ No account and no sign-in. The connector stores nothing from your boards or repl
 
 Free. Made by hermitsh (Woods LLC). The source is open. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.
 ```
-
-- **Description, the yes sentence.** "Claude says in the chat what will happen and waits for you to type yes" promises what
-  Claude will do; the connector can only tell it to. Replace it with: "Claude is told to say in the chat what will happen
-  and wait for you to type yes."
-- **Documentation URL.** Change it to `https://bridge.hermitsh.ai/help`. That page holds setup, troubleshooting, removal and
-  three working examples, as the Directory's policy asks; the landing page will be short.
-- **Compliance, financial transactions.** The answer makes the same promise. Replace it with: "None. It moves no money,
-  and a reply on the card isn't the go-ahead for spending; Claude is told to ask for that yes in the chat."

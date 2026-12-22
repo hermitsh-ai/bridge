@@ -13,7 +13,7 @@ const block = heading => {
 let bad = 0;
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) bad++; };
 
-for (const [heading, max] of [["**Server name**", 100], ["**One-liner**", 200], ["**Description**", 2000], ["**Description at the edit**", 2000]]) {
+for (const [heading, max] of [["**Server name**", 100], ["**One-liner**", 200], ["**Description**", 2000], ["## Fuller description", 2000]]) {
   const n = block(heading).length;
   check(n <= max, `${heading.replaceAll("*", "")}: ${n} of ${max} characters`);
 }
