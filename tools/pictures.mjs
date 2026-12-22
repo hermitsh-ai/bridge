@@ -7,7 +7,7 @@
 //   docs/img/hero-light.png, hero-dark.png     the top of the card, cut after the first line's step
 //   docs/img/reply-*.png                       that line with a reply typed, not sent
 //   docs/img/since-*.png                       the board shown again later, saying what moved
-//   docs/img/using-the-card-*.gif              a reply typed and sent, then the next showing; loops
+//   docs/img/using-the-card-2-*.gif            a reply typed and sent, then the next showing; loops
 //   docs/img/board-page.png                    the plugin's board page
 //   site/og.png                                the 1280 x 640 card for link previews, also the GitHub social preview
 // The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
@@ -279,14 +279,17 @@ async function main() {
       await type("The second one"); await sleep(150); await frame(250);
       await type("The second one, with the darker red."); await sleep(150); await frame(800);
       await js(`${inCard} d.querySelector('[data-act="send"]').click(); return 1;`); await sleep(900);
-      // Down to the chat's new message, starting at the top of a lane so no line is cut at the top either
+      // The stand-in chat's own reply, in brackets, is a note for /preview's visitors, not part of the product: not in the loop
+      await js(`document.querySelectorAll(".msg.ai").forEach(m => { if (m.textContent.trim().startsWith("(")) m.remove(); }); return 1;`);
+      // Down to the chat's new message, starting just above the top of a line or lane, so no line is cut at the top either:
+      // the lowest such start from which the rest of the page still fits
       await js(`${inCard} const ir = ifr.getBoundingClientRect(), low = document.documentElement.scrollHeight - ${H};
-        const tops = [...d.querySelectorAll(".lane-h")].map(e => ir.top + scrollY + e.getBoundingClientRect().top).filter(t => t >= low + 4);
-        scrollTo(0, Math.floor((tops.length ? Math.min(...tops) : low) - 8)); return 1;`); await sleep(300); await frame(1500);
+        const starts = [...d.querySelectorAll(".row, .lane-h")].map(e => ir.top + scrollY + e.getBoundingClientRect().top - 8).filter(t => t <= low);
+        scrollTo(0, Math.floor(starts.length ? Math.max(...starts) : low)); return 1;`); await sleep(300); await frame(1500);
       await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
       await js(`scrollTo(0, 0); return 1;`); await sleep(300); await frame(2000);
       const bg = (await js(`return getComputedStyle(document.body).backgroundColor;`)).match(/\d+/g).map(Number);
-      const gif = encodeGIF(padTo(frames, bg)), url = new URL(`using-the-card-${theme}.gif`, OUT);
+      const gif = encodeGIF(padTo(frames, bg)), url = new URL(`using-the-card-2-${theme}.gif`, OUT);
       writeFileSync(url, gif);
       made.push([fileURLToPath(url), gif.length, gif.readUInt16LE(6), gif.readUInt16LE(8), `${frames.length} frames, ${frames.reduce((s, f) => s + f.ms, 0) / 1000} s, loops`]);
     }

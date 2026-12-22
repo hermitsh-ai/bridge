@@ -35,10 +35,12 @@
   let shown = 0;
   window.PREVIEW = {
     name: "Bridge",
-    before: [
-      ["me", "Where are we on the newsletter?"],
-      ["ai", "Two things are waiting on you; everything else is moving."]
-    ],
+    // What the person asked and what Claude said before the card, matching the board shown
+    get before() {
+      return shown % 2
+        ? [["me", "Where are we on the newsletter now?"], ["ai", "One thing is still waiting on you: the mailing service sign-in."]]
+        : [["me", "Where are we on the newsletter?"], ["ai", "Two things are waiting on you; everything else is moving."]];
+    },
     get toolInput() { return shown % 2 ? later : board; },
     get toolResult() { const b = shown % 2 ? later : board; return { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: b } }; },
     reset: () => { shown++; },

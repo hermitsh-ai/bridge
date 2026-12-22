@@ -445,7 +445,8 @@ for (const old of ["keeps no board.", "nothing is installed", "which works as he
 assert.ok(file("../site/llms.txt").includes("the server keeps no board"), "llms.txt");
 // A card is a snapshot, so the connector's pages say "made", never "kept" or "live"
 for (const line of ["<title>Bridge: a status board Claude makes in your chat</title>", "Claude makes it and shows it in your chat.",
-  "<meta property=\"og:title\" content=\"Bridge: who is on what, on one board from Claude\">",
+  "<meta property=\"og:title\" content=\"Bridge: see what&rsquo;s waiting on you, and who&rsquo;s on the rest\">",
+  "<meta name=\"twitter:title\" content=\"Bridge: see what&rsquo;s waiting on you, and who&rsquo;s on the rest\">",
   "<meta property=\"og:description\" content=\"One board that shows who is on what, made by Claude and shown as a card in your chat. Free. The connector stores nothing from your board.\">",
   "\"description\": \"One board that shows who is on what, made by Claude and shown as a card in your chat. Free. The connector stores nothing from your board.\"",
   "<p class=\"lead\">One board for any project, made by Claude."]) assert.ok(front.includes(line), "landing: " + line);
@@ -538,6 +539,8 @@ const PICTURES = {
   "reply-light.png": "c8ae785fa388fefc68bd9cb425db5b5ef73f8a408d6dfc80e0a284816e83f1ac",
   "since-dark.png": "ca0dbb3b8ea25e9679ebdb3d573d1773d0e080ffed04839c94afcc9a2bc505d3",
   "since-light.png": "13e65e19bcf17090737689c861695f079a1ae0261b7ab804a54e39fae1db9043",
+  "using-the-card-2-dark.gif": "33c06f79df6140e49aa6f9b544620d597221073bd5a9932ddc786cc5e92aec70",
+  "using-the-card-2-light.gif": "bf524714d22831ebc3d61ca0cc306bcdfe5b2e5cef45524a7d6b57b4f16172c5",
   "using-the-card-dark.gif": "248c9778a4089752405c4081dc74e06c158fea978755c6a27facd3ad2e2a434a",
   "using-the-card-light.gif": "cd1335bf65e10f671c5f547467c72f20331ef3c63726108c8918cd0f3c0f1b34"
 };

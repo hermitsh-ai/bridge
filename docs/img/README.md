@@ -22,7 +22,8 @@ picture script at a time, and one run of each.
 | File | Pixels | Size | Where | Alt text |
 | --- | --- | --- | --- | --- |
 | `hero-light.png`, `hero-dark.png` | 1652 x 1070 | 47, 48 KB | README | A Bridge card for a made-up spring newsletter. It says two things need you, and the first is open: pick a logo, due Friday 14 May, with the step to take. |
-| `using-the-card-light.gif`, `using-the-card-dark.gif` | 1008 x 1118 | 297, 300 KB | README, at 480 wide | A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved. |
+| `using-the-card-2-light.gif`, `using-the-card-2-dark.gif` | 1008 x 1118 | 295, 300 KB | README, at 480 wide | A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved. |
+| `using-the-card-light.gif`, `using-the-card-dark.gif` | 1008 x 1118 | 297, 300 KB | none | The loop before: its last frame's chat line still said two things were waiting. Kept for one release, for pages that cached its address. |
 | `reply-light.png`, `reply-dark.png` | 1652 x 782 | 36, 37 KB | spare | A line on the card with a reply typed in its box: the second one, with the darker red. It is marked not sent until Send is pressed. |
 | `since-light.png`, `since-dark.png` | 1652 x 1231 | 61, 62 KB | `docs/board-page.md` | The card shown again later. One thing needs you now, and since you last saw it one line is new, two moved and one is gone. |
 | `board-page.png` | 1600 x 778 | 43 KB | `docs/board-page.md` | The board page for a made-up spring newsletter: every lane at once, a chip for each team, a box to tell the planning chat something, and one new line and three moved since you last looked. |

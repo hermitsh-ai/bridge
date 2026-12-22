@@ -24,8 +24,8 @@ No new account. Free.
 - Reply on a line, or press "I've done this", then Send. It all goes into the chat as your own message.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-dark.gif">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-light.gif" alt="A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved." width="480">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-2-dark.gif">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-2-light.gif" alt="A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved." width="480">
 </picture>
 
 A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.
