@@ -48,6 +48,8 @@ If you found this plugin in Claude's plugin directory, add it from there: on the
 `/plugin` in Claude Code.
 
 From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh`.
+If you installed it before 22 December 2026, it was called `bridge`: remove that first with
+`/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`. The old name no longer exists.
 
 The plugin is the `plugin/` folder: its manifest, the skill, its own README and licence, and `.mcp.json`, which adds
 the Bridge connector so the card works in an ordinary chat.
@@ -104,10 +106,11 @@ The card shows the board as it stood when Claude showed it. The page is the live
 
 hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in Claude, open Settings, then Connectors, add a custom connector and
 paste that address. It needs no sign-in, and [https://bridge.hermitsh.ai](https://bridge.hermitsh.ai) has a preview of the card to try first.
-hermitsh, as its operator, can see in Cloudflare's dashboard for up to 31 days each request: the page, the time, the IP
-address and country, the kind of browser and device, and whether it failed; never the board in it. When Claude's own apps
-call the connector, that address is Anthropic's. hermitsh's routine reading uses counts only; an address is looked at only
-to investigate abuse.
+hermitsh, as its operator, can see in Cloudflare's dashboard for about a month the requests it gets: the address asked for,
+the time, the IP address and country, the kind of browser and device, and whether it failed; never what they held. When
+Claude's own apps call it, that IP address is Anthropic's, not yours. hermitsh, with Claude's help, reads this log for
+counts and to find out why something failed. It looks at an IP address only to deal with abuse that is happening, such as
+a flood of requests or repeated tries to break in.
 
 To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and
 add `https://<your worker's address>/mcp` to Claude as a custom connector (in Claude: Settings, then Connectors). It
@@ -176,14 +179,16 @@ a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
   every line and every reply, and anyone you let interact can send replies, which the board shows as "You" whoever
   wrote them. So titles name the work, not private matters, and a shared board is best kept to people you trust.
 - Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only, and dropped once the board has gone 30 days unused.
-- The plugin's author receives nothing from the page: no lines, no replies, no usage figures, no requests.
+- The plugin's author receives nothing from the page: no lines, no replies, no usage figures, no requests. The plugin
+  also adds the Bridge connector: when Claude shows the board as a card, its lines pass through the connector, as set out
+  under "The card in the chat".
 - The hosted connector's feedback form (`/feedback`) is the one thing that is kept: the kind, the words, an address if one is given, and the time, behind a human check. What you send is kept for up to a year, then deleted.
   Bridge has no delete of its own for this: the promise rests on the daily delete in the `answers-are-in` Worker
   (a cron at 04:23 UTC that calls `prune()` in `server/rpc.js` on the shared `hermitsh-feedback` table). If that
   Worker or its cron is ever removed, give Bridge the same cron first.
 - The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each after 30 days.
 - The hosted connector's full privacy page is at https://bridge.hermitsh.ai/privacy.
-- The card's connector is separate, and what it sees is set out under "The card in the chat". Whoever runs a connector can see its requests' addresses and browsers in its host's logs, but not what they held.
+- The card's connector is separate, and what it sees is set out under "The card in the chat". hermitsh, which runs it, keeps no logs of what a request held.
 - **Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown. Each count is the name of the step and the time. When a page is opened or a button pressed there, it also counts the full name of the site the link came from, such as news.example.com; "direct" when there was none; and "other" when it is not a public site: a file on your computer, or a name that only works inside a private network. Never the page on that site, never an address. The counts hold nothing else: no address, no browser, no text from a board; Cloudflare's own request log does hold addresses (above). Visits by crawlers and other programs that identify themselves are left out. Workers Analytics Engine keeps the counts for three months. The one connector for both tools, at connect.hermitsh.ai, counts its own two steps, pressing its add link and Claude connecting, by step name only.
 - hermitsh uses Claude, made by Anthropic, to read and answer feedback and to read the counts. Leave out anything you wouldn't want Claude to see.
 

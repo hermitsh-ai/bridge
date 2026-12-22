@@ -10,21 +10,22 @@ One status board for any project, kept by Claude. Every piece of work is one lin
 
 Claude shows the board in one of two ways:
 
-- **A card in the chat**, through the Bridge connector that comes with this plugin. It shows the board as it stands and keeps no board.
+- **A card in the chat**, through the Bridge connector that comes with this plugin. It shows the board as it stands. The connector keeps nothing.
 - **A private page on claude.ai** that lasts between chats, with a box to reply on every line. This needs the claude.ai artifacts connector and an app where Claude can write files, such as Claude Code.
 
 Where neither works, Claude writes the board in the chat as text.
 
 ## What it runs, sends and keeps
 
-- **On your computer:** no program runs and nothing is installed. For a page, Claude copies one web page into a working folder.
-- **The card:** Claude sends the board's lines to the connector at bridge.hermitsh.ai. It holds them only while it answers and stores none of them. Your replies go into the chat as your own message. hermitsh counts steps, such as a card being shown, with no board text and no address. Cloudflare, which runs the connector, keeps its own log of each request for up to 31 days, IP address included, which hermitsh can read; when Claude's own apps call it, the address is Anthropic's. Everything it counts: https://bridge.hermitsh.ai/privacy
-- **The page:** the lines and your replies are kept in a private page in your own claude.ai account until you delete it. When you send replies, the page leaves a comment on itself so that Claude sees them. hermitsh receives none of it. The page loads nothing from anywhere else. If you share the page, whoever can open it can read every line.
+- **On your computer:** the plugin adds its own files and the Bridge connector. No program runs. For a page, Claude copies one web page into a working folder.
+- **The card:** Claude sends the board's lines to the connector at bridge.hermitsh.ai. It holds them only while it answers and stores none of them. Your replies go into the chat as your own message. hermitsh counts steps, such as a card being shown, with no board text and no address. Cloudflare, which runs the connector, keeps its own log of each request for about a month, IP address included, which hermitsh can read; when Claude's own apps call it, the address is Anthropic's. Everything it counts: https://bridge.hermitsh.ai/privacy
+- **The page:** the lines and your replies are kept in a private page in your own claude.ai account until you delete it. When you send replies, the page leaves a comment on itself so that Claude sees them. hermitsh receives none of it from the page; when Claude shows the board as a card, its lines pass through the connector, as above. The page loads nothing from anywhere else. If you share the page, whoever can open it can read every line.
+- **In your browser:** the card and the page keep your unsent replies and which lines they have shown you, and drop them after 30 days unused, the next time one opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.
 
 A reply is never the yes for sending, spending, publishing or deleting. Claude asks for that in the chat.
 
 ## Who makes it
 
-Made by Woods LLC, which works as hermitsh. Free, MIT licence. Help: support@hermitsh.ai or https://github.com/hermitsh-ai/bridge/issues
+Made by Woods LLC (hermitsh). Free, MIT licence. Help: support@hermitsh.ai or https://github.com/hermitsh-ai/bridge/issues
 
 An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.

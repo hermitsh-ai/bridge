@@ -343,19 +343,34 @@ assert.ok(file("../README.md").includes("An independent app. Not made or endorse
 assert.ok(file("../README.md").includes("hermitsh uses Claude, made by Anthropic, to read and answer feedback and to read the counts."), "the README says who reads feedback");
 assert.match(file("../LICENSE"), /^Copyright \(c\) 2026 Woods LLC$/m);
 for (const [name, html] of [["landing", front], ["privacy", privacyPage], ["feedback", feedbackForm]]) assert.ok(!/official|partner|powered by|™|®/i.test(html.replace(/<[^>]+>/g, " ")), name + ": no claim of endorsement, no trademark symbol");
-// What hermitsh can see in Cloudflare's dashboard: every request's IP address, as Security found (not only stopped ones)
-assert.ok(privacyPage.includes("In Cloudflare&rsquo;s dashboard, for up to 31 days, hermitsh can see each request to this site: the page asked for, the time, the IP address and country it came from, the kind of browser and device, and whether it failed. Not what it held. When Claude&rsquo;s own apps call the connector, that IP address is Anthropic&rsquo;s, not yours."), "what hermitsh can see");
-assert.ok(privacyPage.includes("<p>hermitsh&rsquo;s routine reading of the numbers uses counts only and never looks up an address; an address is looked at only to investigate abuse.</p>"), "how it reads them");
-for (const old of ["hermitsh sees counts", "security rules stopped, it can also see", "address of a request Cloudflare"]) {
-  for (const [name, text] of [["privacy", privacyPage], ["landing", front], ["README", file("../README.md")], ["plugin README", file("../plugin/README.md")]]) assert.ok(!text.includes(old), name + " still says: " + old);
+// What hermitsh can see in Cloudflare's dashboard, in Counsel's settled wording (legal/checks.md at runbook 05858c1)
+const READS_LOG = "hermitsh, with Claude&rsquo;s help, reads this log for counts and to find out why something failed. It looks at an IP address only to deal with abuse that is happening, such as a flood of requests or repeated tries to break in.";
+assert.ok(privacyPage.includes("In Cloudflare&rsquo;s dashboard, for about a month, hermitsh can see the requests to this site: the address asked for, the time, the IP address and country each came from, the kind of browser and device, and whether it failed. Not what it held. When Claude&rsquo;s own apps call the connector, that IP address is Anthropic&rsquo;s, not yours. For up to three months it can also see totals: how many requests failed and how much computing time they used. The same goes for connect.hermitsh.ai.</p>\n<p>" + READS_LOG + "</p>"), "what hermitsh can see, and how it reads it");
+assert.ok(privacyPage.includes("There are no accounts and no cookies, and it writes no logs of its own."), "the connector's own logs");
+assert.ok(privacyPage.includes("Your message is kept without your IP address or anything about your browser. Like every request, sending it shows in Cloudflare&rsquo;s log for about a month, as described below."), "the feedback form and the log");
+assert.ok(privacyPage.includes("hermitsh receives nothing from it. The plugin also adds the Bridge connector. When Claude shows the board as a card, its lines pass through the connector, as described above."), "the plugin's connector, on the board page");
+assert.ok(file("../site/feedback.html").includes("and the time. Your IP address and browser are not kept with it."), "the feedback form's own note");
+assert.ok(front.includes("hermitsh can see each request in Cloudflare&rsquo;s dashboard for about a month, with the IP address it came from, but not what it held."), "the landing page");
+assert.ok(file("../README.md").includes("can see in Cloudflare's dashboard for about a month the requests it gets: the address asked for,"), "README");
+assert.ok(file("../README.md").includes("It looks at an IP address only to deal with abuse that is happening"), "README: how the log is read");
+// Nothing older comes back, on any page or README
+for (const old of ["hermitsh sees counts", "security rules stopped, it can also see", "address of a request Cloudflare", "31 days", "counts only", "investigate abuse", "no cookies and no logs.", "It does not store your IP address", "Nothing else.</p>"]) {
+  for (const [name, text] of [["privacy", privacyPage], ["landing", front], ["feedback", file("../site/feedback.html")], ["README", file("../README.md")], ["plugin README", file("../plugin/README.md")], ["llms.txt", file("../site/llms.txt")]]) assert.ok(!text.includes(old), name + " still says: " + old);
 }
 // "No address" and "nothing about who" are said of the counts only, next to where an address does exist
 assert.ok(privacyPage.includes("The counts hold nothing else: no address, no browser, no text from a board. Cloudflare&rsquo;s own request log, below, does hold addresses."));
 assert.ok(front.includes("The counts hold nothing about who you are; Cloudflare&rsquo;s request log, above, does."));
-assert.ok(front.includes("logs each request for up to 31 days: the page, the time, the IP address and country, the kind of browser, and whether it failed"));
 assert.ok(!/nothing about who\.<\/p>|keeps nothing\./.test(front), "the landing page says no bare 'nothing about who' or 'keeps nothing'");
-assert.ok(file("../README.md").includes("each request: the page, the time, the IP\naddress and country"), "README");
-assert.ok(file("../plugin/README.md").includes("keeps its own log of each request for up to 31 days, IP address included"), "plugin README");
+assert.ok(file("../plugin/README.md").includes("keeps its own log of each request for about a month, IP address included"), "plugin README");
+// Counsel's check of 4883fa6, Bridge only (legal/checks.md at 2ba1b6a)
+const readme = file("../README.md"), pluginReadme = file("../plugin/README.md");
+assert.ok(readme.includes("hermitsh, which runs it, keeps no logs of what a request held.") && !readme.includes("Whoever runs a connector can see"), "README: the card's connector");
+assert.ok(readme.includes("its lines pass through the connector"), "README: the card path from the page");
+assert.ok(readme.includes("`/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`"), "README: the old plugin must be reinstalled");
+for (const line of ["It shows the board as it stands. The connector keeps nothing.", "the plugin adds its own files and the Bridge connector. No program runs.",
+  "**In your browser:** the card and the page keep your unsent replies and which lines they have shown you, and drop them after 30 days unused, the next time one opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
+  "Made by Woods LLC (hermitsh).", "when Claude shows the board as a card, its lines pass through the connector"]) assert.ok(pluginReadme.includes(line), "plugin README: " + line);
+for (const old of ["keeps no board.", "nothing is installed", "which works as hermitsh"]) assert.ok(!pluginReadme.includes(old), "plugin README still says: " + old);
 assert.ok(file("../site/llms.txt").includes("the server keeps no board"), "llms.txt");
 // Counsel item 21: a deletion is asked for through the form, which hermitsh reads, not by mail only the owner reads
 assert.ok(privacyPage.includes("To have something you sent deleted sooner, send another message through <a href=\"/feedback\">the form</a>. Say roughly when you sent it and what it said."), "Counsel item 21");
