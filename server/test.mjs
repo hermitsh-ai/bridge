@@ -1009,6 +1009,35 @@ assert.equal((await handle(new Request("https://x.test/help", { method: "POST" }
   assert.deepEqual(dir.map(([p, src]) => p + " " + src), ["/img/directory/board.png docs/img/main-light.png", "/img/directory/what-moved.png directory/screenshots/2-what-moved.png", "/img/directory/dark-reply.png directory/screenshots/4-dark-reply.png", "/img/directory/sent.png directory/screenshots/5-sent.png"], "the Directory's four pictures, served");
   for (const [p, src] of dir) assert.ok(notes.includes("| `https://bridge.hermitsh.ai" + p + "` | `" + src + "`"), "directory/README.md gives " + p + " beside " + src);
 }
+// Each is a fixed file through the shared route, byte for byte from its own file: kept a day, nosniff, a closed content
+// policy, only read, never counted, and not in the sitemap. A picture never changes under its address, and the address keeps
+// answering: the hashes are what the listing was given, so a retake gets a new address and the old one stays.
+{
+  const DIRECTORY = [
+    ["/img/directory/board.png", "../docs/img/main-light.png", [2400, 1738], "19b44a3f0da0df4e2b7e4ce25456b300a3906e9c93e3a25b648f6b5c11c1c237"],
+    ["/img/directory/what-moved.png", "../directory/screenshots/2-what-moved.png", [1331, 2518], "db6d03e91e2620748c01a60fa7e410658308d24e56960ea4d69803924e3c8320"],
+    ["/img/directory/dark-reply.png", "../directory/screenshots/4-dark-reply.png", [1331, 1752], "9d7a7d0853c8d26af0ac8ad627f025f326a3f1a0604c5c82b0c455a1a764aff2"],
+    ["/img/directory/sent.png", "../directory/screenshots/5-sent.png", [1331, 1954], "96f3944994c565fdcdf0a8ee5c37ea9e69b9305619debfdc75cb11d35c0dec23"]
+  ];
+  const seenSteps = [], countEnv = { EVENTS: { writeDataPoint: p => seenSteps.push(p) } };
+  for (const [path, source, size, sum] of DIRECTORY) {
+    const r = await handle(new Request("https://x.test" + path, { headers: browser }), assets, countEnv), b = Buffer.from(await r.arrayBuffer());
+    assert.equal(r.status, 200, path + " is there");
+    assert.equal(r.headers.get("content-type"), "image/png", path + " is a PNG");
+    assert.ok(b.equals(readFileSync(new URL(source, import.meta.url))), path + " is " + source.slice(3) + ", byte for byte");
+    assert.equal(createHash("sha256").update(b).digest("hex"), sum, path + " is the picture the listing was given: a new picture gets a new address");
+    assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], size, path + " is " + size.join(" x "));
+    assert.ok(size[0] >= 1000, path + ": the Directory wants pictures at least 1,000 pixels wide");
+    assert.match(r.headers.get("cache-control") || "", /max-age=86400\b/, path + " is kept a day");
+    assert.equal(r.headers.get("content-security-policy"), "default-src 'none'", path + ": a closed content policy");
+    assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+    assert.equal((await handle(new Request("https://x.test" + path, { method: "HEAD", headers: browser }), assets, countEnv)).status, 200, path + ": HEAD");
+    for (const method of ["POST", "PUT", "DELETE"]) assert.equal((await handle(new Request("https://x.test" + path, { method }), assets, countEnv)).status, 404, path + ": only read, never " + method);
+  }
+  assert.deepEqual(seenSteps, [], "fetching the Directory's pictures is never counted");
+  for (const p of ["/img/directory/", "/img/directory/main-light.png", "/img/directory/board.png/x", "/directory/screenshots/2-what-moved.png", "/docs/img/main-light.png"]) assert.equal((await get(p)).status, 404, p + " is not served");
+  assert.ok(!(await (await get("/sitemap.xml")).text()).includes("/img/directory/"), "the sitemap lists pages, not these pictures");
+}
 // server/index.js serves the same files as server/files.mjs lists, at the same addresses
 {
   const index = file("index.js");
