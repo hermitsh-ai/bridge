@@ -179,6 +179,25 @@ What was submitted stays above as it was sent, until the listing can be edited. 
   | `https://bridge.hermitsh.ai/img/directory/dark-reply.png` | `directory/live/4-dark-reply.png` |
   | `https://bridge.hermitsh.ai/img/directory/sent.png` | `directory/live/5-sent.png` |
 
+**Description at the edit**, with every change below already made (six lanes; "writes no logs of its own"; the yes
+sentence; "is told to act on them"; "is told not to invent lines"; "keeps your replies"):
+
+```
+Bridge puts the state of a project on one card in your chat. Every piece of work is one line in one of six lanes: what needs you, what is being worked on now, what is waiting on something, what is queued, what runs on its own, and what is done. What needs you comes first, with exactly what to do and where. Each line says who is on it: a person, a team, or another Claude chat.
+
+Ask Claude where things stand and the board appears. Claude builds it from the work it knows about: this chat, and your email, calendar or documents if you have connected them. It is told not to invent lines, and to ask if it knows of no work.
+
+Open a line for its next step, who asked for it, when it is due and since when it has stood. A line can carry a link to where its step sits, shown by its host. Type a reply on any line, or press "I've done this", then Send: your replies go into the chat as your own message, and Claude is told to act on them and show the board again. Shown again later, the card marks what is new or has moved since you last saw it.
+
+A reply on the card is never the go-ahead for sending, spending, publishing, deleting or signing: Claude is told to say in the chat what will happen and wait for you to type yes.
+
+It suits work spread across several people, teams or Claude chats, where the question is always the same: what is waiting on me, and who is on the rest?
+
+No account and no sign-in. The connector stores nothing from your boards or replies and writes no logs of its own; it holds each request only while it answers. The card keeps your replies, and which lines it has shown you, in your own browser, and drops them after 30 days unused. What is kept: a count of how many times each step happens, with nothing about who; and what you choose to send through the feedback form, for up to a year. The privacy page has the details.
+
+Free. Made by hermitsh (Woods LLC). The source is open. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.
+```
+
 - **Description, the yes sentence.** "Claude says in the chat what will happen and waits for you to type yes" promises what
   Claude will do; the connector can only tell it to. Replace it with: "Claude is told to say in the chat what will happen
   and wait for you to type yes."
