@@ -9,7 +9,7 @@ from which you can see who is on what.
 
 Every piece of work is one line in one of five lanes: what needs you, what is being worked on now, what is up next,
 what runs on its own, and what is done. Claude keeps it current whenever you are working with it. Each line opens for detail and has
-a box to reply; one button sends every reply you've typed to Claude, which acts on them and updates the board.
+a box to reply; one button sends every reply you've typed to Claude, which is told to act on them and update the board.
 
 It suits work spread across several people, teams or Claude chats, where the question is always the same: what is
 waiting on me, and who is on the rest?
@@ -17,7 +17,12 @@ waiting on me, and who is on the rest?
 The board is a private claude.ai artifact. Only you can open it unless you choose to share it. The plugin also adds
 the Bridge connector, so the same board can appear as a card inside the chat.
 
-<img src="img/board-page-3.png" alt="The board page for a made-up spring newsletter: what needs you on the left, what is being worked on and what is up next on the right, a chip for each team, a box to tell the planning chat something, and one new line, two moved and one gone since you last looked." width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/board-2-dark.png">
+  <img src="img/board-2-light.png" alt="Bridge's board page for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. Seventeen things are being worked on, five are up next, six run on their own and thirty are done, across twelve teams and people. Since you last looked: 2 new, 2 moved." width="100%">
+</picture>
+
+Bridge's board page, from its plugin. Made-up content.
 
 ## In short
 

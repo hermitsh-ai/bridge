@@ -3,8 +3,8 @@
 **See what's waiting on you, and who's on the rest.** One board for any project, made by Claude in your chat.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-2-dark.png">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-2-light.png" alt="Bridge's board page for a made-up spring newsletter, in a window 1,200 wide. Four things need you, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. Seventeen things are being worked on, five are up next, six run on their own and thirty are done, across twelve teams and people. Since you last looked: 2 new, 2 moved." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/main-dark.png">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/main-light.png" alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. Seventeen things are being worked on, five are up next, six run on their own and thirty are done, across twelve teams and people. Since you last saw it: 2 new, 2 moved." width="100%">
 </picture>
 
 **[Add to Claude](https://bridge.hermitsh.ai/add)** · [Try the board first](https://bridge.hermitsh.ai/preview)
@@ -29,6 +29,17 @@ No new account. Free.
 </picture>
 
 A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.
+
+## A board that lasts between chats
+
+Want a board that lasts between chats? Bridge's plugin keeps one as a page in your own claude.ai account. [How to get it](docs/board-page.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-2-dark.png">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-2-light.png" alt="Bridge's board page for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. Seventeen things are being worked on, five are up next, six run on their own and thirty are done, across twelve teams and people. Since you last looked: 2 new, 2 moved." width="100%">
+</picture>
+
+Bridge's board page, from its plugin. Made-up content.
 
 ## What it keeps
 

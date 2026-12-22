@@ -1,11 +1,12 @@
 // Makes the directory screenshots again: serves the connector from this process and starts a headless Edge or Chrome
 // (tools/headless.mjs, which also makes sure it stops and touches no other process), then drives /preview over the
 // DevTools protocol in three states, cropped to the card, at twice the pixel density. The first picture of the listing is
-// the README's main picture, the board page (docs/img/board-2-light.png), made by tools/pictures.mjs.
+// the card full screen (docs/img/main-light.png), made by tools/pictures.mjs. The site serves all four at /img/directory/.
 //   node directory/tools/shoot.mjs directory/screenshots
 // Set BROWSER to the browser's path if Edge or Chrome is somewhere else.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { browser, clearEarlier, connector, sleep } from "../../tools/headless.mjs";
+import { decodePNG, small } from "../../tools/png.mjs";
 
 const OUT = process.argv[2];
 if (!OUT) { console.error("Say where the screenshots go: node directory/tools/shoot.mjs directory/screenshots"); process.exit(2); }
@@ -31,7 +32,7 @@ try {
     await sleep(700);
     const box = full ? { x: 0, y: 0, width: W, height: await js(`return innerHeight;`) } : await js(`${card} const r = f.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, width: r.width, height: Math.ceil(d.documentElement.scrollHeight) };`);
     const r = await cdp("Page.captureScreenshot", { format: "png", clip: { ...box, scale: 1 }, captureBeyondViewport: true });
-    writeFileSync(`${OUT}/${name}`, Buffer.from(r.data, "base64"));
+    writeFileSync(`${OUT}/${name}`, small(decodePNG(Buffer.from(r.data, "base64")))); // in 256 colours: the card is flat colour and text
     console.log(name, box);
   };
   await go(`${site.origin}/preview`);

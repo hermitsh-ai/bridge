@@ -82,7 +82,7 @@
     get before() {
       return shown % 2
         ? [["me", "Where are we on the newsletter now?"], ["ai", "Three things are still waiting on you, the mail service sign-in first."]]
-        : [["me", "Where are we on the newsletter?"], ["ai", "Four things are waiting on you; everything else is moving."]];
+        : [["me", "Where are we on the newsletter?"], ["ai", "Four things are waiting on you, and the logo is quick."]];
     },
     get toolInput() { return shown % 2 ? later : board; },
     get toolResult() { const b = shown % 2 ? later : board; return { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: b } }; },

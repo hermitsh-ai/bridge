@@ -4,102 +4,37 @@
 //
 // It serves the connector from its own process and starts a headless Edge or Chrome (tools/headless.mjs, which also
 // makes sure it stops, and touches no other process), drives them over the DevTools protocol, and writes:
-//   docs/img/board-2-*.png, site/img/board-2-*.png   the main picture: the board page with the whole board, in a window
-//                                              1,200 by 750, with what moved since that morning (ONLY=main)
+//   docs/img/main-*.png, site/img/main-*.png   the main picture: the card full screen, compact, with the whole board and
+//                                              its foot, 1,200 wide, with what moved since that morning (ONLY=main)
+//   docs/img/board-2-*.png, site/img/board-2-*.png   the board page's own picture, in a window 1,200 by 790 (ONLY=page)
 //   docs/img/since-3-*.png                     the card shown again later, saying what moved (ONLY=stills)
 //   docs/img/using-the-card-4-*.gif            a reply typed and sent, then the next showing; loops (ONLY=loop)
 //   site/img/loop-3-*.gif, loop-3-still-*.png  the landing page's own: that loop on the page's paper colour, and its
 //                                              first frame as a still (ONLY=site)
-//   docs/img/board-page-3.png                  the board page shown again later, with what moved (ONLY=board)
-//   site/img/og-board-2.png                    the 1280 x 640 card for link previews, also the GitHub social preview, made
+//   site/img/og-main.png                       the 1280 x 640 card for link previews, also the GitHub social preview, made
 //                                              from tools/social.html after the main picture (ONLY=og)
 // Pictures made before these are no longer made; the README's last set stays one release for caches, then goes.
 // The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
-// and edge drawn by the browser around the cut, and clear outside them. PNGs are cut to 256 colours and the GIF is
+// and edge drawn by the browser around the cut, and clear outside them. PNGs are cut to 256 colours (tools/png.mjs) and the GIF is
 // encoded here (both from Answers Are In's tools/pictures.mjs, with transparency added), so nothing needs installing.
-// Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,board,loop,site,main,og picks parts (all by default):
+// Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,loop,site,main,page,og picks parts (all by default):
 // the whole run takes several minutes, most of it the browser drawing at 3.43 density. With ONLY=main, ORG_OUT=<file> also
 // makes the main picture for the hermitsh organisation page (1200 x 676), outside this repository.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { deflateSync, inflateSync } from "node:zlib";
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
+import { decodePNG, encodePNG, mapTo, palette, small } from "./png.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const OUT = new URL("docs/img/", ROOT);
 const PREFIX = "bridge-pictures-"; // this script's browser profile folders, in the temp folder
-const WIDTH = 504, DENSITY = 3.43; // the card comes out 480 wide on screen, about 1,646 pixels in the picture
+const WIDTH = 504, DENSITY = 3.43;
+// The main picture's frame: 1,200 wide and as tall as the card full screen with the demo board and its foot needs. MAIN_2X is
+// the width of the site's high-density copy.
+const MAIN_H = 869, MAIN_2X = 2080; // the card comes out 480 wide on screen, about 1,646 pixels in the picture
 const only = (process.env.ONLY || "").split(",").filter(Boolean), want = part => !only.length || only.includes(part);
 
-// ── PNG in and out, and 256 colours (with how clear each is) ──
-const CRC = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
-const crc32 = buf => { let c = -1; for (const b of buf) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
-function decodePNG(buf) {
-  let at = 8, width, height, type, idat = [];
-  while (at < buf.length) {
-    const len = buf.readUInt32BE(at), kind = buf.toString("latin1", at + 4, at + 8), data = buf.subarray(at + 8, at + 8 + len);
-    if (kind === "IHDR") { width = data.readUInt32BE(0); height = data.readUInt32BE(4); type = data[9]; if (data[8] !== 8 || data[12]) throw new Error("only 8-bit, non-interlaced PNGs"); }
-    if (kind === "IDAT") idat.push(data);
-    at += 12 + len;
-  }
-  const bpp = type === 6 ? 4 : type === 2 ? 3 : 0;
-  if (!bpp) throw new Error("only RGB or RGBA PNGs");
-  const raw = inflateSync(Buffer.concat(idat)), stride = width * bpp, out = Buffer.alloc(width * height * 4);
-  let prev = Buffer.alloc(stride);
-  for (let y = 0; y < height; y++) {
-    const f = raw[y * (stride + 1)], line = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
-    for (let x = 0; x < stride; x++) {
-      const a = x >= bpp ? line[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
-      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
-      line[x] = (line[x] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]) & 255;
-    }
-    for (let x = 0; x < width; x++) { const s = x * bpp, d = (y * width + x) * 4; out[d] = line[s]; out[d + 1] = line[s + 1]; out[d + 2] = line[s + 2]; out[d + 3] = bpp === 4 ? line[s + 3] : 255; }
-    prev = line;
-  }
-  return { width, height, rgba: out };
-}
-const chunk = (kind, data) => { const head = Buffer.alloc(8); head.writeUInt32BE(data.length); head.write(kind, 4, "latin1"); const tail = Buffer.alloc(4); tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data]))); return Buffer.concat([head, data, tail]); };
-function encodePNG({ width, height }, indices, palette) {
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 3;
-  const raw = Buffer.alloc((width + 1) * height);
-  for (let y = 0; y < height; y++) { raw[y * (width + 1)] = 0; indices.copy(raw, y * (width + 1) + 1, y * width, (y + 1) * width); }
-  const plte = Buffer.alloc(palette.length * 3); palette.forEach((c, i) => { plte[i * 3] = c[0]; plte[i * 3 + 1] = c[1]; plte[i * 3 + 2] = c[2]; });
-  // How clear each colour is, up to the last that is not solid
-  let last = -1; palette.forEach((c, i) => { if (c[3] < 255) last = i; });
-  const trns = last < 0 ? [] : [chunk("tRNS", Buffer.from(palette.slice(0, last + 1).map(c => c[3])))];
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("PLTE", plte), ...trns, chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
-}
-// The most-used colours (counted in 5-bit buckets, each bucket's mean taken), and every pixel mapped to the nearest. A card
-// is flat colour and anti-aliased text, so this keeps it sharp. Clear and half-clear pixels (the corners' edge) get up to
-// 48 places of their own, so the corners stay smooth.
-const bucket = (rgba, i) => rgba[i + 3] === 0 ? -1 : ((((rgba[i] >> 3) << 10) | ((rgba[i + 1] >> 3) << 5) | (rgba[i + 2] >> 3)) << 3) | (rgba[i + 3] >> 5);
-function palette(images) {
-  const sum = new Map();
-  for (const { rgba } of images) for (let i = 0; i < rgba.length; i += 4) {
-    const k = bucket(rgba, i), s = sum.get(k);
-    if (s) { s[0] += rgba[i]; s[1] += rgba[i + 1]; s[2] += rgba[i + 2]; s[3] += rgba[i + 3]; s[4]++; } else sum.set(k, [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3], 1]);
-  }
-  const mean = ([r, g, b, a, n]) => [Math.round(r / n), Math.round(g / n), Math.round(b / n), Math.round(a / n)];
-  const all = [...sum.entries()].sort((a, b) => b[1][4] - a[1][4]);
-  const clear = all.filter(([k, s]) => k === -1 || s[3] / s[4] < 255).slice(0, 48), solid = all.filter(([k, s]) => k !== -1 && s[3] / s[4] === 255);
-  return [...clear, ...solid].slice(0, 256).map(([k, s]) => k === -1 ? [0, 0, 0, 0] : mean(s));
-}
-function mapTo(pal, { rgba }) {
-  const out = Buffer.alloc(rgba.length / 4), seen = new Map();
-  for (let i = 0, p = 0; i < rgba.length; i += 4, p++) {
-    const key = rgba[i + 3] === 0 ? -1 : rgba.readUInt32BE(i);
-    let best = seen.get(key);
-    if (best === undefined) {
-      let d = Infinity;
-      pal.forEach(([r, g, b, a], j) => { const e = key === -1 ? a * a * 4 : (r - rgba[i]) ** 2 + (g - rgba[i + 1]) ** 2 + (b - rgba[i + 2]) ** 2 + 4 * (a - rgba[i + 3]) ** 2; if (e < d) { d = e; best = j; } });
-      seen.set(key, best);
-    }
-    out[p] = best;
-  }
-  return out;
-}
-const small = img => { const pal = palette([img]); return encodePNG(img, mapTo(pal, img), pal); };
 
 // ── GIF: one shared palette, LZW, looping forever ──
 function lzw(indices) {
@@ -243,18 +178,6 @@ async function main() {
       save(new URL(`since-3-${theme}.png`, OUT), small(await piece(`const s = row("sign-in-mailer").querySelector(".step"); return [0, between(s, s.nextElementSibling)];`)));
     }
 
-    // The board page, on its second visit, so it shows what moved
-    if (want("board")) {
-    await view(1000, 900, 1.6);
-    await go(`${board.origin}/board?v=1`);
-    await js(`Object.keys(localStorage).forEach(k => localStorage.removeItem(k)); location.reload(); return 1;`).catch(() => {});
-    await sleep(1600);
-    await go(`${board.origin}/board?v=2`);
-    await js(`document.querySelectorAll("details.lane").forEach(l => { if (l.id !== "lane-done" && l.id !== "lane-auto") l.open = true; }); const r = document.querySelector('[data-key="row:sign-in-mailer"]'); if (r) r.parentElement.open = true; return 1;`);
-    await sleep(400);
-    save(new URL("board-page-3.png", OUT), small(await shot(await js(`return { x: 0, y: 0, width: innerWidth, height: Math.ceil(document.querySelector(".foot").getBoundingClientRect().bottom + 16) };`))));
-    }
-
     // The loop, light and dark, at the same narrow width: a reply typed and sent, then the next showing, held two seconds.
     // The first frame is the card complete on its own. The stand-in chat's own toolbar and notes are hidden.
     const makeLoop = async (theme, dir, name, paper) => {
@@ -304,11 +227,64 @@ async function main() {
       await makeLoop(theme, SITE, "loop-3", PAPER[theme]);
     }
 
-    // The main picture: the board page holding the demo's whole board, as a person sees it in a window 1,200 wide: three
-    // columns at the page's own type size, the first line that needs you open and every other line closed, and what moved
-    // since the page was last opened that morning. The page's clock is held at one moment, so a rerun draws the same picture.
+    // The main picture: the card itself, full screen, as the connector shows it on a screen 1,200 wide with a mouse, where
+    // it draws compact: the demo's whole board, the first line that needs you open and every other line closed, the team
+    // chips and counts, and at its foot Send with the sentence beside it. The same board was shown first as it stood that
+    // morning, served for this run only, so "Since you last saw it" is true of what the picture shows. As tall as the board
+    // and its foot need, so nothing is cut.
     if (want("main")) {
-      const W = 1200, H = 750;
+      const W = 1200, H = MAIN_H;
+      const demo = {}; new Function("window", readFileSync(new URL("card/preview-data.js", ROOT), "utf8"))(demo);
+      const today = demo.PREVIEW.toolInput, before = demo.PREVIEW.before;
+      const morning = { ...today, asOf: "8:05 AM", items: demoMorning.items };
+      const history = `(() => { const boards = ${JSON.stringify([morning, today]).replace(/</g, "\\u003c")}; let shown = 0;
+        window.PREVIEW = { name: "Bridge", before: ${JSON.stringify(before).replace(/</g, "\\u003c")},
+          get toolInput() { return boards[Math.min(shown, 1)]; }, get toolResult() { return { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: boards[Math.min(shown, 1)] } }; },
+          reset: () => { shown++; }, onMessage: () => "" }; })();`;
+      const story = await connector(ROOT, { previewData: history });
+      const card = async (dark, scale) => {
+        await view(W, H, scale);
+        await cdp("Storage.clearDataForOrigin", { origin: story.origin, storageTypes: "all" });
+        await go(`${story.origin}/preview`);                                            // that morning, seen first
+        if (dark) { await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(400); }
+        await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);   // the board now
+        await js(`document.querySelector("iframe").contentDocument.querySelector('[data-act="full"]').click(); return 1;`); await sleep(1200);
+        const m = await js(`const d = document.querySelector("iframe").contentDocument, app = d.getElementById("app");
+          const shown = [...app.querySelectorAll("*")].filter(e => !e.children.length && e.getClientRects().length && (e.textContent.trim() || e.matches("input, button")));
+          return { bottom: Math.ceil(Math.max(...shown.map(e => e.getBoundingClientRect().bottom))), open: [...d.querySelectorAll(".row.open .row-h")].map(e => e.dataset.id),
+            compact: getComputedStyle(d.querySelector(".counts")).display === "flex", foot: Math.ceil(d.querySelector(".yes-first").getBoundingClientRect().bottom) };`);
+        if (m.bottom > H || m.foot > H || !m.compact || m.open.join() !== "pick-logo") throw new Error(`The main picture would not show the card as it should: ends at ${m.bottom} of ${H}, sentence at ${m.foot}, compact ${m.compact}, open ${m.open}`);
+      };
+      mkdirSync(new URL("site/img/", ROOT), { recursive: true });
+      for (const theme of ["light", "dark"]) {
+        const dark = theme === "dark";
+        // For the README: twice the pixels
+        await card(dark, 2);
+        save(new URL(`main-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+        // The site's copies: 1,040 pixels wide, and the high-density one
+        for (const [name, width] of [["", 1040], ["-2x", MAIN_2X]]) {
+          await card(dark, width / W);
+          save(new URL(`site/img/main-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+        }
+        // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same picture, fitted with a
+        // clear margin into its 1200 by 676 frame, centred
+        if (process.env.ORG_OUT && !dark) {
+          const h = 660, w = Math.round(W * h / H);
+          await card(dark, w / W);
+          const b = await shot({ x: 0, y: 0, width: W, height: H }), out = { width: 1200, height: 676, rgba: Buffer.alloc(1200 * 676 * 4) }, left = Math.floor((1200 - b.width) / 2);
+          for (let y = 0; y < Math.min(b.height, 660); y++) b.rgba.copy(out.rgba, ((y + 8) * 1200 + left) * 4, y * b.width * 4, (y + 1) * b.width * 4);
+          save(pathToFileURL(process.env.ORG_OUT), small(out), "not in this repository");
+        }
+      }
+      story.server.close();
+    }
+
+    // The board page's own picture, lower on the landing page and in the README beside the way to get it: the page holding
+    // the demo's whole board, as a person sees it in a window 1,200 wide, three columns at the page's own type size, the
+    // first line that needs you open and every other line closed, and what moved since it was last opened that morning.
+    // The page's clock is held at one moment, so a rerun draws the same picture.
+    if (want("page")) {
+      const W = 1200, H = 790;                // as tall as the page with the sentence beside Send all
       const fit = async () => {
         const m = await js(`const f = document.querySelector(".foot").getBoundingClientRect();
           return { bottom: Math.ceil(f.bottom), open: document.querySelectorAll("details.row[open]").length, first: document.querySelector("details.row[open] summary")?.dataset.key || "" };`);
@@ -323,25 +299,10 @@ async function main() {
         await go(`${board.origin}/board?v=1`); await sleep(400);                 // the board now
         await fit();
       };
-      mkdirSync(new URL("site/img/", ROOT), { recursive: true });
+      // For the README and docs only, at twice the pixels: the landing page links to the plugin's instructions instead
       for (const theme of ["light", "dark"]) {
-        const dark = theme === "dark";
-        // For the README: twice the pixels
-        await page(dark, 2);
+        await page(theme === "dark", 2);
         save(new URL(`board-2-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
-        // The site's copies: 1,040 pixels wide, and twice that for fine screens
-        for (const [name, width] of [["", 1040], ["-2x", 2080]]) {
-          await page(dark, width / W);
-          save(new URL(`site/img/board-2-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: W, height: H })));
-        }
-        // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same picture, 1056 by 660,
-        // centred in its 1200 by 676 frame with a clear margin
-        if (process.env.ORG_OUT && !dark) {
-          await page(dark, 1056 / W);
-          const b = await shot({ x: 0, y: 0, width: W, height: H }), out = { width: 1200, height: 676, rgba: Buffer.alloc(1200 * 676 * 4) };
-          for (let y = 0; y < Math.min(b.height, 660); y++) b.rgba.copy(out.rgba, ((y + 8) * 1200 + 72) * 4, y * b.width * 4, (y * b.width + Math.min(b.width, 1056)) * 4);
-          save(pathToFileURL(process.env.ORG_OUT), small(out), "not in this repository");
-        }
       }
       await cdp("Emulation.setEmulatedMedia", { features: [] });
     }
@@ -351,7 +312,7 @@ async function main() {
     await view(1280, 640, 1);
     await go(pathToFileURL(fileURLToPath(new URL("tools/social.html", ROOT))).href);
     await sleep(600);
-    save(new URL("site/img/og-board-2.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
+    save(new URL("site/img/og-main.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
     }
 
   } finally {

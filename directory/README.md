@@ -152,18 +152,19 @@ Each makes a real board in any chat. The first uses what Claude can see of the p
 What was submitted stays above as it was sent, until the listing can be edited. Then:
 
 - **Pictures: four, each with its prompt.** The five submitted show the made-up board due "Fri 19 Dec", a date now past,
-  and the older, smaller board. The set to upload now:
+  and the older, smaller board. The set to give now:
 
-  | # | File | Prompt |
-  | --- | --- | --- |
-  | 1 | `docs/img/board-2-light.png`: the board page with the whole made-up newsletter, one line open | Show me the board for the spring newsletter. |
-  | 2 | `directory/screenshots/2-what-moved.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
-  | 3 | `directory/screenshots/4-dark-reply.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
-  | 4 | `directory/screenshots/5-sent.png`: two replies handed to the chat | Where are we on the spring newsletter? |
+  | # | Address | File | Prompt |
+  | --- | --- | --- | --- |
+  | 1 | `https://bridge.hermitsh.ai/img/directory/board.png` | `docs/img/main-light.png`: the card full screen with the whole made-up newsletter, one line open | Show me the board for the spring newsletter. |
+  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved.png` | `directory/screenshots/2-what-moved.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
+  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply.png` | `directory/screenshots/4-dark-reply.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
+  | 4 | `https://bridge.hermitsh.ai/img/directory/sent.png` | `directory/screenshots/5-sent.png`: two replies handed to the chat | Where are we on the spring newsletter? |
 
-  The first is made by `tools/pictures.mjs` (`ONLY=main`); the other three by `node directory/tools/shoot.mjs
+  All four are the connector's own card. The first is made by `tools/pictures.mjs` (`ONLY=main`); the other three by `node directory/tools/shoot.mjs
   directory/screenshots`, from the same board. Its dates are weekdays ("due Friday"), so none goes out of date. Look at
-  each, run `node directory/check.mjs`, and upload the four. `1-needs-you.png` and `3-fullscreen.png` are no longer made.
+  each and run `node directory/check.mjs`. The carousel takes addresses, not uploads: the Worker serves each file at the
+  address beside it, so give those once this is deployed. `1-needs-you.png` and `3-fullscreen.png` are no longer made.
 - **Description, the yes sentence.** "Claude says in the chat what will happen and waits for you to type yes" promises what
   Claude will do; the connector can only tell it to. Replace it with: "Claude is told to say in the chat what will happen
   and wait for you to type yes."

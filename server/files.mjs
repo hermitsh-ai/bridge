@@ -10,15 +10,20 @@ export const FILES = [
   ["/favicon.ico", "site/favicon.ico", "image/x-icon"],
   ["/favicon-32.png", "site/favicon-32.png", "image/png"],
   ["/apple-touch-icon.png", "site/apple-touch-icon.png", "image/png"],
-  ["/img/board-2-light.png", "site/img/board-2-light.png", "image/png"],
-  ["/img/board-2-dark.png", "site/img/board-2-dark.png", "image/png"],
-  ["/img/board-2-light-2x.png", "site/img/board-2-light-2x.png", "image/png"],
-  ["/img/board-2-dark-2x.png", "site/img/board-2-dark-2x.png", "image/png"],
-  ["/img/og-board-2.png", "site/img/og-board-2.png", "image/png"],
+  ["/img/main-light.png", "site/img/main-light.png", "image/png"],
+  ["/img/main-dark.png", "site/img/main-dark.png", "image/png"],
+  ["/img/main-light-2x.png", "site/img/main-light-2x.png", "image/png"],
+  ["/img/main-dark-2x.png", "site/img/main-dark-2x.png", "image/png"],
+  ["/img/og-main.png", "site/img/og-main.png", "image/png"],
   ["/img/loop-3-light.gif", "site/img/loop-3-light.gif", "image/gif"],
   ["/img/loop-3-dark.gif", "site/img/loop-3-dark.gif", "image/gif"],
   ["/img/loop-3-still-light.png", "site/img/loop-3-still-light.png", "image/png"],
-  ["/img/loop-3-still-dark.png", "site/img/loop-3-still-dark.png", "image/png"]
+  ["/img/loop-3-still-dark.png", "site/img/loop-3-still-dark.png", "image/png"],
+  // The Directory listing's pictures: its carousel takes addresses, so they are served from here
+  ["/img/directory/board.png", "docs/img/main-light.png", "image/png"],
+  ["/img/directory/what-moved.png", "directory/screenshots/2-what-moved.png", "image/png"],
+  ["/img/directory/dark-reply.png", "directory/screenshots/4-dark-reply.png", "image/png"],
+  ["/img/directory/sent.png", "directory/screenshots/5-sent.png", "image/png"]
 ];
 
 // Read from disk, for server/local.mjs, the tests and the picture scripts. `root` is the repository's top, as a URL.

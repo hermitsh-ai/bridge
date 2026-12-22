@@ -345,19 +345,19 @@ assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", 
 const home = await (await get("/")).text();
 assert.ok(!home.includes("{{"), "the landing page is filled in");
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
-// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-board-2.png
+// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main.png
 for (const p of ["/og.png", "/img/og-board.png"]) assert.equal((await get(p)).status, 404, p + " is no longer served");
 // The picture link previews show now: the whole board, 1280 by 640, under 1 MB, one of the site's own pictures
 {
-  const now = await get("/img/og-board-2.png"), bytes = Buffer.from(await now.arrayBuffer());
+  const now = await get("/img/og-main.png"), bytes = Buffer.from(await now.arrayBuffer());
   assert.equal(now.status, 200);
   assert.equal(now.headers.get("content-type"), "image/png");
   assert.equal(now.headers.get("content-security-policy"), "default-src 'none'");
-  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-board-2.png", import.meta.url))), "it is site/img/og-board-2.png");
+  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main.png", import.meta.url))), "it is site/img/og-main.png");
   assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1280, 640]);
   assert.ok(bytes.length < 1024 * 1024, "under 1 MB");
 }
-for (const tag of ['<meta property="og:image" content="https://x.test/img/og-board-2.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
+for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
 // Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
 // pixels, each a PNG inside), /favicon-32.png and /apple-touch-icon.png (180). Each is a fixed file kept a day, not for good,
@@ -820,31 +820,32 @@ for (const page of ["docs/what-it-keeps.md", "docs/board-page.md", "docs/help.md
 const RAW = "https://raw.githubusercontent.com/hermitsh-ai/bridge/main/";
 for (const m of readmeNow.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.ok(m[1].startsWith(RAW + "docs/img/"), "README: a picture address that is not a full one: " + m[1]);
 const PICTURES = {
-  "board-2-dark.png": "cf4a3842698ce52e38e9843c7bfb9238344c0db19f756c69a016b030ff495ce5",
-  "board-2-light.png": "614448a3638ea1fbcaed49de23705678af1f8bcbebfac9ba38c4f537aa0f955f",
+  "board-2-dark.png": "eccb1a1000b1b0f8b1eee7178b540989b2570711fa5256d936e1d4bad38c5fdc",
+  "board-2-light.png": "8faf99a84affe5aa501c1048df1280d412ee2d27e713ff005a0631736e21e9bc",
   "board-dark.png": "0f947a41c89b5c948078db94cbf2f82fde051e2fd7e76e41f32a4c262849ced8",
   "board-light.png": "97786485d8840c06756a7c5d951bb8d101ebfffcca1dd12a864f12813a610759",
   "board-page-2.png": "0d68e8d51536af802ead190197cb0ed038eb1f9a63191d474715e9c1c8e58ecc",
-  "board-page-3.png": "3956e9f699a3324fd315f715118a02d26dfa841bd5f46487ca18fe80433dce67",
+  "main-dark.png": "8af58acd8070f0aa8faf9d0f93d3b7bb0a26bd2b1b5b7189797b4850736216ef",
+  "main-light.png": "19b44a3f0da0df4e2b7e4ce25456b300a3906e9c93e3a25b648f6b5c11c1c237",
   "since-2-dark.png": "3d6e8a9cc16c4c2cf382be15f6fb90a131b1ead8a8a6a05b8ca5e0908773604b",
   "since-2-light.png": "08005e04ef40c561b946414d24b3c4a390a5cf1a93c9763c4013ac8fcd8c8b92",
   "since-3-dark.png": "142f0f14d2a9eb76cf8b4183d5e94e949d3c8f8e15f7044d64b96843e6788539",
   "since-3-light.png": "bd51871083558b08beb6257fabfa48f6d56ff2d08c611cbab4c73c1a493b7e25",
   "using-the-card-3-dark.gif": "86a03fda1917aa40d19a80393c45bf51a97512fda2cb7143c6f0d2174007ea2b",
   "using-the-card-3-light.gif": "e396900c1277a6b5278372e5472f8a1d5152bb49f83b93508c7204e4f494f572",
-  "using-the-card-4-dark.gif": "620d480ee6dd0c01ffc29e118d4b0392f31b86dc58d498af84cd3fbd3d2b93ce",
-  "using-the-card-4-light.gif": "c36292ef4e3e4af1b1365f6c1b75b25f70cf34663ef5cdc9f391b40ba1a3e4de"
+  "using-the-card-4-dark.gif": "2c818b2c97b7af53557693751abdcecc5484c576cf270c60ee253d8ee0f5fb80",
+  "using-the-card-4-light.gif": "be8cd54983b43c7b46b6d4ca6cd7f2946123632d6d71cb7da87019daf48ea0a1"
 };
 const SITE_PICTURES = {
-  "board-2-dark-2x.png": "4c67db4e1799099946350621ef3628dad5b1918d958f11d164b4309350b34ac8",
-  "board-2-dark.png": "3a0a081237b0a005f051219c5bb6b3d0230ff42a8496c3502bdcf0d95fc99718",
-  "board-2-light-2x.png": "a5cff922d377348ede15f4c85e4f7b6efd0838aca4e511bd55da87e801c868dd",
-  "board-2-light.png": "a4a9af829a1b46b69d21fb9456f5b58749a9f5211525050cdb01a0f1f308f14b",
-  "loop-3-dark.gif": "008fde2e97f9600b5b04b580a9599e06777282a7ade1dc7434691be56ccd08b5",
-  "loop-3-light.gif": "49f171d5cece7ac0e38c7b9b5155ab22d633248d18bb3c4eb4f3c4462970685d",
-  "loop-3-still-dark.png": "0646fb0abe15d5155f07f7d4ba5f7b8b0885762923c72b2c81f752e50aabd657",
-  "loop-3-still-light.png": "e3441b88bbc7ff5a36dd259c5ba208bc7b508e2ba19608df60961f339abb6393",
-  "og-board-2.png": "9d0e9ae4babe9676210817c0f5f92c7899121619b4c62cf4af7bdc3bb7022216"
+  "loop-3-dark.gif": "6dab81e38034ce7a1add74aa4a958fad617ceb4111c8beedeae56031e2b52401",
+  "loop-3-light.gif": "c1e96756c09271e8fcc4ffa095fbd93a74fbf4400ce6b7dd18d701bcb7ed717c",
+  "loop-3-still-dark.png": "b089a59d811326e1fb12c75e21fbb0e38af1bcef69ffea0922ff0458222a276f",
+  "loop-3-still-light.png": "eff77824162ca7fc1b895442262054c4b55a0ba093104e663427795dd12bc61e",
+  "main-dark-2x.png": "9ddf0fd6b05bde68f2a102e6cf383373b8c84735cbbd8340be6f44b4ad87bcfa",
+  "main-dark.png": "05161f12c368c7bf2787efc5f2d0cf0944bcc10f76ab92cffbc1ec835e67f304",
+  "main-light-2x.png": "3eea01b829dfa85a1f772dc76ac067258b0164a24d91b717aea63c650b75952f",
+  "main-light.png": "f111a68b12fd2eb32082f8bb7faaa35f34ca50102b5ad1fc5eee49b802f50157",
+  "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {
   const sum = createHash("sha256").update(readFileSync(new URL(dir + f, import.meta.url))).digest("hex");
@@ -888,6 +889,8 @@ const readmeSentences = md => readmeUnits(md).flatMap(u => u.split(/(?<=[.?!])\s
 const keptSentences = JSON.parse(file("old-readme-sentences.json")).sentences;
 // Replaced on purpose, each with what took its place, so every change can be read here
 const replaced = {
+  // The wording check: Claude is told to act on replies; nothing makes it
+  "Each line opens for detail and has a box to reply; one button sends every reply you've typed to Claude, which acts on them and updates the board.": "Each line opens for detail and has a box to reply; one button sends every reply you've typed to Claude, which is told to act on them and update the board.",
   // The plugin adds the connector, so it is no longer optional
   "With the optional connector, the same board also appears as a card inside the chat.": "The plugin also adds the Bridge connector, so the same board can appear as a card inside the chat.",
   // The counted steps name the button as the new page does
@@ -997,6 +1000,13 @@ for (const [path, source, type] of FILES.filter(([p]) => p.startsWith("/img/")))
 }
 for (const p of ["/img/__proto__", "/img/constructor", "/img/nothing.png", "/img/", "/help/", "/img/hero-light.png/x"]) assert.equal((await get(p)).status, 404, p);
 assert.equal((await handle(new Request("https://x.test/help", { method: "POST" }), assets)).status, 404, "/help is only read");
+// The Directory listing's carousel takes addresses: the four pictures are served under /img/directory/, and
+// directory/README.md gives each address beside its file
+{
+  const dir = FILES.filter(([p]) => p.startsWith("/img/directory/")), notes = file("../directory/README.md");
+  assert.deepEqual(dir.map(([p, src]) => p + " " + src), ["/img/directory/board.png docs/img/main-light.png", "/img/directory/what-moved.png directory/screenshots/2-what-moved.png", "/img/directory/dark-reply.png directory/screenshots/4-dark-reply.png", "/img/directory/sent.png directory/screenshots/5-sent.png"], "the Directory's four pictures, served");
+  for (const [p, src] of dir) assert.ok(notes.includes("| `https://bridge.hermitsh.ai" + p + "` | `" + src + "`"), "directory/README.md gives " + p + " beside " + src);
+}
 // server/index.js serves the same files as server/files.mjs lists, at the same addresses
 {
   const index = file("index.js");
@@ -1067,16 +1077,19 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   const words = text.split(" ").filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   assert.ok(words <= 200, "the landing page has " + words + " words; the standard allows 200");
   // Under the button, the three sentences, exactly
-  assert.ok(page.includes('<a class="btn primary" href="/add" target="_blank" rel="noopener">Add to Claude</a>\n<p class="under">Free, and you need a Claude account. A free Claude plan has room for one connector you add yourself. New and in beta.</p>'), "landing: the button and the three sentences under it");
-  // The whole board, first: the board page, the site's own picture, its size set, said to be the board page and made up,
-  // and a tap opens the same board in the demo, full screen
-  assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/board-2-dark.png 1040w, /img/board-2-dark-2x.png 2080w"') && page.includes('<img src="/img/board-2-light.png" srcset="/img/board-2-light.png 1040w, /img/board-2-light-2x.png 2080w"') && page.includes('width="1040" height="650" alt="Bridge&#39;s board page'.replace("&#39;", "'")), "landing: the whole board page");
+  assert.ok(page.includes('<a class="btn primary" href="/add" target="_blank" rel="noopener">Add to Claude</a>\n<p class="under">Free, and you need a Claude account. New and in beta.</p>'), "landing: the button and the two sentences under it");
+  // The whole board, first: the card full screen, the site's own picture, its size set, said to be made up, and a tap opens
+  // the same board in the demo, full screen
+  assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/main-dark.png 1040w, /img/main-dark-2x.png 2080w"') && page.includes('<img src="/img/main-light.png" srcset="/img/main-light.png 1040w, /img/main-light-2x.png 2080w"') && page.includes('width="1040" height="753" alt="A Bridge card, full screen,'), "landing: the whole board, on the card");
   assert.ok(page.indexOf('class="board edge"') < page.indexOf("<ol>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="board edge"'), "landing: the board comes after the button and before the steps");
-  assert.ok(page.includes('<figcaption>Bridge&rsquo;s board page, from its plugin, with made-up content. <a href="/preview#full">Try this board here first</a>.</figcaption>'), "landing: the board's caption says what it is");
+  assert.ok(page.includes('<figcaption>Made-up content. <a href="/preview#full">Try this board here first</a>.</figcaption>'), "landing: the board's caption");
+  // Lower, a line that says where a board that lasts between chats comes from, and links to it
+  assert.ok(page.indexOf('<p class="page-pic">') > page.indexOf("</ol>") && page.includes('<p class="page-pic">Want a board that lasts between chats? Bridge&rsquo;s plugin keeps one as a page in your own claude.ai account. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">How to get it</a></p>'), "landing: the way to the board page, lower");
+  assert.ok(!page.includes("/img/board-2-"), "landing: the board page's picture is in the README and docs, not here");
   assert.ok(file("../card/preview.html").includes('if (first && location.hash === "#full") frame.classList.add("full");'), "/preview#full opens the board full screen");
   // The loop: a still until it is on screen, the README's words for it, made-up content said beside Pause, and still for less motion or data
-  assert.ok(page.includes('data-moving="gif"') && page.includes('<picture hidden><source media="(prefers-color-scheme: dark)" data-srcset="/img/loop-3-still-dark.png"><img data-src="/img/loop-3-still-light.png" width="1008" height="1072"'), "landing: the loop starts as a still, not loaded yet");
-  assert.ok(page.includes('<noscript><picture><source media="(prefers-color-scheme: dark)" srcset="/img/loop-3-still-dark.png"><img loading="lazy" src="/img/loop-3-still-light.png" width="1008" height="1072"'), "landing: without scripts, the still");
+  assert.ok(page.includes('data-moving="gif"') && page.includes('<picture hidden><source media="(prefers-color-scheme: dark)" data-srcset="/img/loop-3-still-dark.png"><img data-src="/img/loop-3-still-light.png" width="1008" height="1080"'), "landing: the loop starts as a still, not loaded yet");
+  assert.ok(page.includes('<noscript><picture><source media="(prefers-color-scheme: dark)" srcset="/img/loop-3-still-dark.png"><img loading="lazy" src="/img/loop-3-still-light.png" width="1008" height="1080"'), "landing: without scripts, the still");
   assert.ok(page.includes('f.querySelector("picture").hidden = false;') && page.includes('rootMargin: "200px 0px"') && page.includes("const show = on => { load();"), "landing: the still loads only near the screen, and before it moves");
   assert.ok(page.includes('alt="A reply is typed on the card\'s first line and sent, it arrives in the chat as one message, and the board shown again says what moved."') && file("../README.md").includes("A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved."), "landing: the loop has the README's words");
   assert.ok(page.includes('<div class="under-loop"><span>Made-up content.</span><button type="button" hidden>Pause</button></div>'), "landing: Made-up content, beside Pause");

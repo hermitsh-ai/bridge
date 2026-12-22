@@ -12,15 +12,19 @@ import help from "../site/help.html";
 import favicon from "../site/favicon.ico";
 import favicon32 from "../site/favicon-32.png";
 import touchIcon from "../site/apple-touch-icon.png";
-import board2Light from "../site/img/board-2-light.png";
-import board2Dark from "../site/img/board-2-dark.png";
-import board2Light2x from "../site/img/board-2-light-2x.png";
-import board2Dark2x from "../site/img/board-2-dark-2x.png";
-import ogBoard2 from "../site/img/og-board-2.png";
+import mainLight from "../site/img/main-light.png";
+import mainDark from "../site/img/main-dark.png";
+import mainLight2x from "../site/img/main-light-2x.png";
+import mainDark2x from "../site/img/main-dark-2x.png";
+import ogMain from "../site/img/og-main.png";
 import loop3Light from "../site/img/loop-3-light.gif";
 import loop3Dark from "../site/img/loop-3-dark.gif";
 import still3Light from "../site/img/loop-3-still-light.png";
 import still3Dark from "../site/img/loop-3-still-dark.png";
+import dirBoard from "../docs/img/main-light.png";
+import dirWhatMoved from "../directory/screenshots/2-what-moved.png";
+import dirDarkReply from "../directory/screenshots/4-dark-reply.png";
+import dirSent from "../directory/screenshots/5-sent.png";
 import { handle } from "./mcp.js";
 
 const files = {
@@ -28,15 +32,19 @@ const files = {
   "/favicon.ico": { body: favicon, type: "image/x-icon" },
   "/favicon-32.png": { body: favicon32, type: "image/png" },
   "/apple-touch-icon.png": { body: touchIcon, type: "image/png" },
-  "/img/board-2-light.png": { body: board2Light, type: "image/png" },
-  "/img/board-2-dark.png": { body: board2Dark, type: "image/png" },
-  "/img/board-2-light-2x.png": { body: board2Light2x, type: "image/png" },
-  "/img/board-2-dark-2x.png": { body: board2Dark2x, type: "image/png" },
-  "/img/og-board-2.png": { body: ogBoard2, type: "image/png" },
+  "/img/main-light.png": { body: mainLight, type: "image/png" },
+  "/img/main-dark.png": { body: mainDark, type: "image/png" },
+  "/img/main-light-2x.png": { body: mainLight2x, type: "image/png" },
+  "/img/main-dark-2x.png": { body: mainDark2x, type: "image/png" },
+  "/img/og-main.png": { body: ogMain, type: "image/png" },
   "/img/loop-3-light.gif": { body: loop3Light, type: "image/gif" },
   "/img/loop-3-dark.gif": { body: loop3Dark, type: "image/gif" },
   "/img/loop-3-still-light.png": { body: still3Light, type: "image/png" },
-  "/img/loop-3-still-dark.png": { body: still3Dark, type: "image/png" }
+  "/img/loop-3-still-dark.png": { body: still3Dark, type: "image/png" },
+  "/img/directory/board.png": { body: dirBoard, type: "image/png" },
+  "/img/directory/what-moved.png": { body: dirWhatMoved, type: "image/png" },
+  "/img/directory/dark-reply.png": { body: dirDarkReply, type: "image/png" },
+  "/img/directory/sent.png": { body: dirSent, type: "image/png" }
 };
 
 export default { fetch: (request, env) => handle(request, { card, preview, previewData, landing, logo, llms, feedback, privacy, files }, env) };
