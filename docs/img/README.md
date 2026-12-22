@@ -38,7 +38,7 @@ a loop whose first frame is the whole board.
 | `reply-light.png`, `reply-dark.png` | 1652 x 782 | 36, 37 KB | none, no longer made | A line on the card with a reply typed in its box: the second one, with the darker red. It is marked not sent until Send is pressed. |
 | `since-2-light.png`, `since-2-dark.png` | 1652 x 1231 | 60, 60 KB | `docs/board-page.md` | The card shown again later. One thing needs you now, and since you last saw it one line is new, two moved and one is gone. |
 | `since-light.png`, `since-dark.png` | 1652 x 1231 | 61, 62 KB | none, from the 10-line board | The card shown again later. One thing needs you now, and since you last saw it one line is new, two moved and one is gone. |
-| `board-page-2.png` | 1600 x 1138 | 59 KB | `docs/board-page.md` | The board page for a made-up spring newsletter: every lane at once, a chip for each team, a box to tell the planning chat something, and one new line, two moved and one gone since you last looked. |
+| `board-page-2.png` | 1600 x 1138 | 59 KB | `docs/board-page.md` | The board page for a made-up spring newsletter: what needs you on the left, what is being worked on and what is up next on the right, a chip for each team, a box to tell the planning chat something, and one new line, two moved and one gone since you last looked. |
 | `board-page.png` | 1600 x 778 | 43 KB | none, from the 10-line board | The board page before. |
 
 The landing page has its own pictures in `site/img/`, served at `/img/`: the whole board, 1,040 pixels wide and twice

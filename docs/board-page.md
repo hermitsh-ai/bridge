@@ -17,7 +17,7 @@ waiting on me, and who is on the rest?
 The board is a private claude.ai artifact. Only you can open it unless you choose to share it. The plugin also adds
 the Bridge connector, so the same board can appear as a card inside the chat.
 
-<img src="img/board-page-2.png" alt="The board page for a made-up spring newsletter: every lane at once, a chip for each team, a box to tell the planning chat something, and one new line, two moved and one gone since you last looked." width="100%">
+<img src="img/board-page-2.png" alt="The board page for a made-up spring newsletter: what needs you on the left, what is being worked on and what is up next on the right, a chip for each team, a box to tell the planning chat something, and one new line, two moved and one gone since you last looked." width="100%">
 
 ## In short
 

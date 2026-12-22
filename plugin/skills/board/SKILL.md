@@ -26,7 +26,7 @@ There are two ways to show a board, and they work together:
   own database. It is live and it lasts: the person can open it any time, and you change it by writing data, never by
   editing the page. This is where the board is kept.
 - **The card**: the Bridge connector's `show_board` tool puts the board in the chat as a card, leading with
-  what needs the person. It shows what you send it and keeps nothing.
+  what needs the person. It shows what you send it and stores nothing.
 
 ## 0. Check what can run here
 

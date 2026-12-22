@@ -20,7 +20,7 @@ Never show an empty or invented board. If you don't know of any work to put on i
 
 ## How to call it
 
-Call `show_board` with the whole board as it stands now. The server keeps nothing between calls, so send every line each time, and keep each line's `id` the same from one showing to the next.
+Call `show_board` with the whole board as it stands now. The server keeps no board between calls, so send every line each time, and keep each line's `id` the same from one showing to the next.
 
 ```json
 {

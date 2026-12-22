@@ -10,7 +10,7 @@ One status board for any project, kept by Claude. Every piece of work is one lin
 
 Claude shows the board in one of two ways:
 
-- **A card in the chat**, through the Bridge connector that comes with this plugin. It shows the board as it stands. The connector keeps nothing.
+- **A card in the chat**, through the Bridge connector that comes with this plugin. It shows the board as it stands. The connector stores nothing from your board.
 - **A private page on claude.ai** that lasts between chats, with a box to reply on every line. This needs the claude.ai artifacts connector and an app where Claude can write files, such as Claude Code.
 
 Where neither works, Claude writes the board in the chat as text.

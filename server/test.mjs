@@ -528,7 +528,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.3.3", sha256: "0e05375e59fdfafd39d42118b5d4f9c52b6a67ba31a81769e166fd8004a55aa8" };
+const PLUGIN_LOCK = { version: "0.3.3", sha256: "71b6372231a40af8fc93bbd5e5af001777be646985b0adb4856cd8426f8c92b8" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -558,7 +558,7 @@ assert.ok(keeps.includes("its lines pass through the connector"), "what-it-keeps
 // "as set out under" and "(above)" point at the section on the card, so it comes first on that page
 assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out under") && keeps.indexOf("## The card in the chat") < keeps.indexOf("does hold addresses (above)"), "what-it-keeps: the card section first");
 assert.ok(boardPage.includes("`/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`"), "board-page: the old plugin must be reinstalled");
-for (const line of ["It shows the board as it stands. The connector keeps nothing.", "the plugin adds its own files and the Bridge connector. No program runs.",
+for (const line of ["It shows the board as it stands. The connector stores nothing from your board.", "the plugin adds its own files and the Bridge connector. No program runs.",
   "**In your browser:** the card and the page keep your unsent replies and which lines they have shown you. The card drops each once it is 30 days old, the next time a card opens; the page drops them once its board has gone 30 days unused, the next time it opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
   "Made by Woods LLC (hermitsh).", "when Claude shows the board as a card, its lines pass through the connector"]) assert.ok(pluginReadme.includes(line), "plugin README: " + line);
 for (const old of ["keeps no board.", "nothing is installed", "which works as hermitsh"]) assert.ok(!pluginReadme.includes(old), "plugin README still says: " + old);
@@ -633,6 +633,11 @@ for (const line of ["**See what's waiting on you, and who's on the rest.** One b
   "The connector stores nothing from your board or replies, and writes no logs of its own. Cloudflare, which runs it, logs each request for about a month: the time and the IP address, but not what it held. [What is kept, and what hermitsh can see](docs/what-it-keeps.md).",
   "A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.",
   "[MIT](LICENSE), © 2026 Woods LLC. [Terms](https://hermitsh.ai/terms). An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's."]) assert.ok(readmeNow.includes(line), "README: " + line);
+// "Keeps nothing" is said nowhere a person or Claude reads it: the READMEs, the board skill, the server's instructions and
+// llms.txt say what is stored, and that the server keeps no board between calls
+for (const f of ["../README.md", "../plugin/README.md", "../plugin/skills/board/SKILL.md", "../server/mcp.js", "../site/llms.txt"]) assert.ok(!file(f).includes("keeps nothing"), f + " says \"keeps nothing\"");
+assert.ok(file("../plugin/skills/board/SKILL.md").includes("It shows what you send it and stores nothing."), "the board skill: stores nothing");
+assert.ok(file("../server/mcp.js").includes("Send the whole board each time, as it stands now: the server keeps no board between calls.") && file("../site/llms.txt").includes("The server keeps no board between calls, so send every line each time"), "the instructions and llms.txt: no board kept between calls");
 for (const old of ["No account, no sign-in", "kept by Claude, in your chat", "is never the yes for", "Claude asks for that in the chat", "keeps nothing"]) assert.ok(!readmeNow.includes(old), "README still says: " + old);
 // The plugin's page does keep the board and the replies, in the person's own account: the board page says so before anything else
 const accountLine = "The plugin's board page keeps the board and your replies in your own claude.ai account.";
