@@ -59,9 +59,10 @@ The skill runs no program and installs nothing: it is instructions for Claude an
 If you found this plugin in Claude's plugin directory, add it from there: on the plugins page in claude.ai, or with
 `/plugin` in Claude Code.
 
-From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh`.
-If you installed it before 22 December 2026, it was called `bridge`: remove that first with
-`/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`. The old name no longer exists.
+From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh-bridge`.
+Its marketplace used to be called `hermitsh`. If you added it under that name, remove it first with
+`/plugin marketplace remove hermitsh`, which also removes the plugin installed from it, then add it again as above.
+The old names no longer exist.
 
 The plugin is the `plugin/` folder: its manifest, the skill, its own README and licence, and `.mcp.json`, which adds
 the Bridge connector so the card works in an ordinary chat.

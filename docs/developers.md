@@ -56,7 +56,7 @@ Worker or its cron is ever removed, give Bridge the same cron first.
 
 ## For maintainers: check that the plugin installs
 
-As of 22 December 2026, hermitsh hasn't yet tested installing `hermitsh-bridge@hermitsh` from GitHub. Whoever first has the `claude`
+As of 22 December 2026, hermitsh hasn't yet tested installing `hermitsh-bridge@hermitsh-bridge` from GitHub. Whoever first has the `claude`
 command should run this once, and again after any push that changes `plugin/` or `.claude-plugin/`. It takes about
 two minutes. The commands are from Claude Code's plugin docs (code.claude.com/docs/en/plugins/cli-reference.md); the
 exact wording of the output may differ between versions.
@@ -74,18 +74,18 @@ exact wording of the output may differ between versions.
 2. **Install from GitHub**, in a terminal:
 
    ```
+   claude plugin marketplace remove hermitsh
    claude plugin marketplace add hermitsh-ai/bridge
-   claude plugin uninstall bridge@hermitsh
-   claude plugin install hermitsh-bridge@hermitsh
+   claude plugin install hermitsh-bridge@hermitsh-bridge
    claude plugin list
    claude plugin details hermitsh-bridge
    ```
 
-   Success: "Successfully added marketplace: hermitsh"; the uninstall of the old name either works or says it isn't
-   installed; the install exits 0; the list shows `hermitsh-bridge`, the version in
+   Success: removing the marketplace's old name, `hermitsh`, either works or says it isn't there; "Successfully added
+   marketplace: hermitsh-bridge"; the install exits 0; the list shows `hermitsh-bridge`, the version in
    `plugin/.claude-plugin/plugin.json`, enabled; the details show one
-   skill, `board`. If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh`
-   first.
+   skill, `board`. If the marketplace was added on this computer before, run `claude plugin marketplace update
+   hermitsh-bridge` first.
 
 3. **Use it**, in a Claude Code session (run `/reload-plugins`, or start a new session):
    - Type `/`: `/hermitsh-bridge:board` is in the list.
@@ -94,8 +94,8 @@ exact wording of the output may differ between versions.
      name is `mcp__plugin_hermitsh-bridge_bridge__show_board`) and the call succeeds. Claude Code shows the result as
      text, not as a card.
 
-4. **Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh`, then
-   `claude plugin marketplace remove hermitsh`.
+4. **Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh-bridge`, then
+   `claude plugin marketplace remove hermitsh-bridge`.
 
 What a failure means:
 

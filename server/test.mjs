@@ -720,7 +720,24 @@ for (const [name, text] of everyPage) assert.ok(!text.includes("Whoever runs a c
 assert.ok(keeps.includes("its lines pass through the connector"), "what-it-keeps: the card path from the page");
 // "as set out under" and "(above)" point at the section on the card, so it comes first on that page
 assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out under") && keeps.indexOf("## The card in the chat") < keeps.indexOf("does hold addresses (above)"), "what-it-keeps: the card section first");
-assert.ok(boardPage.includes("`/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`"), "board-page: the old plugin must be reinstalled");
+// The plugin's marketplace has Bridge's own name: Claude Code holds one marketplace per name, and Answers Are In's is
+// hermitsh-answers. Every install line names the plugin and the marketplace as their files do; the old shared name
+// "hermitsh" is only ever named to remove it.
+{
+  const market = JSON.parse(file("../.claude-plugin/marketplace.json")), plugin = JSON.parse(file("../plugin/.claude-plugin/plugin.json"));
+  assert.equal(market.name, "hermitsh-bridge", "the marketplace is hermitsh-bridge");
+  assert.deepEqual(market.plugins.map(p => p.name), [plugin.name], "it holds the plugin under its own name");
+  const want = plugin.name + "@" + market.name;
+  const places = [["README.md", file("../README.md")], ["docs/board-page.md", boardPage], ["docs/developers.md", file("../docs/developers.md")], ["site/help.html", file("../site/help.html")], ["site/landing.html", file("../site/landing.html")], ["site/llms.txt", file("../site/llms.txt")], ["plugin/README.md", pluginReadme]];
+  let lines = 0;
+  for (const [name, text] of places) {
+    for (const m of text.matchAll(/install `?([\w-]+@[\w-]+)/g)) { lines++; assert.equal(m[1], want, name + ": " + m[0]); }
+    assert.doesNotMatch(text, /@hermitsh(?![\w.-])/, name + " names nothing in the old marketplace");
+  }
+  assert.ok(lines >= 4, "the install lines were found (" + lines + ")");
+  for (const [name, text] of [["docs/board-page.md", boardPage], ["site/help.html", file("../site/help.html")]]) assert.ok(text.includes("marketplace add hermitsh-ai/bridge") && text.includes("install hermitsh-bridge@hermitsh-bridge"), name + ": the install line");
+  assert.ok(boardPage.includes("`/plugin marketplace remove hermitsh`"), "board-page: the old marketplace must be removed first");
+}
 for (const line of ["It shows the board as it stands. The connector stores nothing from your board.", "the plugin adds its own files and the Bridge connector. No program runs.",
   "**In your browser:** the card and the page keep your unsent replies and which lines they have shown you. The card drops each once it is 30 days old, the next time a card opens; the page drops them once its board has gone 30 days unused, the next time it opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
   "Made by Woods LLC (hermitsh).", "when Claude shows the board as a card, its lines pass through the connector"]) assert.ok(pluginReadme.includes(line), "plugin README: " + line);
@@ -918,9 +935,16 @@ const replaced = {
     "The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each once it is 30 days old, the next time a card opens in that browser.",
   // Nobody can know who has installed it, and a version number there goes out of date
   "As of 22 December 2026, nobody has installed `hermitsh-bridge@hermitsh` from GitHub.":
-    "As of 22 December 2026, hermitsh hasn't yet tested installing `hermitsh-bridge@hermitsh` from GitHub.",
+    "As of 22 December 2026, hermitsh hasn't yet tested installing `hermitsh-bridge@hermitsh-bridge` from GitHub.",
   "Success: \"Successfully added marketplace: hermitsh\"; the uninstall of the old name either works or says it isn't installed; the install exits 0; the list shows `hermitsh-bridge`, the version in `plugin/.claude-plugin/plugin.json` (0.3.1 on 22 December 2026), enabled; the details show one skill, `board`.":
-    "Success: \"Successfully added marketplace: hermitsh\"; the uninstall of the old name either works or says it isn't installed; the install exits 0; the list shows `hermitsh-bridge`, the version in `plugin/.claude-plugin/plugin.json`, enabled; the details show one skill, `board`."
+    "Success: removing the marketplace's old name, `hermitsh`, either works or says it isn't there; \"Successfully added marketplace: hermitsh-bridge\"; the install exits 0; the list shows `hermitsh-bridge`, the version in `plugin/.claude-plugin/plugin.json`, enabled; the details show one skill, `board`.",
+  // The marketplace is hermitsh-bridge: Claude Code holds one marketplace per name, and Answers Are In's was also hermitsh
+  "From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh`.": "From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh-bridge`.",
+  "If you installed it before 22 December 2026, it was called `bridge`: remove that first with `/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`.": "If you added it under that name, remove it first with `/plugin marketplace remove hermitsh`, which also removes the plugin installed from it, then add it again as above.",
+  "claude plugin uninstall bridge@hermitsh": "claude plugin marketplace remove hermitsh",
+  "If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh` first.": "If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh-bridge` first.",
+  "**Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh`, then `claude plugin marketplace remove hermitsh`.": "**Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh-bridge`, then `claude plugin marketplace remove hermitsh-bridge`.",
+  "The old name no longer exists.": "The old names no longer exist.",
 };
 const nowText = readmeUnits(everyPage.map(([, t]) => t).join("\n\n")).join("\n");
 assert.ok(keptSentences.length > 150, "the old README's sentences are listed");
@@ -1092,7 +1116,9 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "The counts hold nothing about who you are; Cloudflare's request log, above, does.": "The counts hold nothing else: no address, no browser, no text from a board.",
     "All of it, in detail: privacy.": "The connector stores nothing from your board.",
     "Source and full instructions · Send feedback · Privacy · Terms · MIT licence": "Help · Privacy · Terms · Feedback · Source · More from hermitsh",
-    "More from hermitsh: Answers Are In · SHrimp · Quest · Mese · hermitsh.ai": "Help · Privacy · Terms · Feedback · Source · More from hermitsh"
+    "More from hermitsh: Answers Are In · SHrimp · Quest · Mese · hermitsh.ai": "Help · Privacy · Terms · Feedback · Source · More from hermitsh",
+    // The marketplace is hermitsh-bridge
+    "In Claude Code, run /plugin marketplace add hermitsh-ai/bridge, then /plugin install hermitsh-bridge@hermitsh, and say \"set up a Bridge board for this project\".": "In Claude Code, run /plugin marketplace add hermitsh-ai/bridge, then /plugin install hermitsh-bridge@hermitsh-bridge, and say \"set up a Bridge board for this project\".",
   };
   // Dropped because it was untrue: browser copies go once they are 30 days old, as /privacy says, not after 30 days unused
   const untrueOnLanding = ["They stay on your device, and are dropped the next time a card opens after 30 days unused."];
