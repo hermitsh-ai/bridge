@@ -720,6 +720,15 @@ for (const [name, text] of everyPage) assert.ok(!text.includes("Whoever runs a c
 assert.ok(keeps.includes("its lines pass through the connector"), "what-it-keeps: the card path from the page");
 // "as set out under" and "(above)" point at the section on the card, so it comes first on that page
 assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out under") && keeps.indexOf("## The card in the chat") < keeps.indexOf("does hold addresses (above)"), "what-it-keeps: the card section first");
+// /help says how to use Bridge in Claude Code, with the command the Directory listing gives, so the listing can link here.
+// The connector tells Claude to put the board in the chat where no card shows (server/mcp.js), which is what it says.
+{
+  const help = await (await get("/help")).text(), CMD = "claude mcp add --transport http --scope user bridge https://x.test/mcp";
+  assert.ok(help.includes('<p class="label" id="claude-code">Claude Code</p>\n<p>In Claude Code, run this in a terminal. Where no card shows, Claude is told to put the same thing in the chat.</p>\n<p class="addr"><code>claude mcp add <span class="nw">--transport http</span> <span class="nw">--scope user</span> bridge https://x.test/mcp</code><button type="button" data-copy="' + CMD + '">Copy</button></p>'), "/help: Claude Code, with the command to copy");
+  assert.equal(help.match(/id="claude-code"[\s\S]*?<code>([\s\S]*?)<\/code>/)[1].replace(/<[^>]+>/g, ""), CMD, "what it shows is what it copies");
+  assert.ok(help.indexOf('id="claude-code"') > help.indexOf('id="by-hand"') && help.indexOf('id="claude-code"') < help.indexOf('id="plans"'), "/help: after adding it by hand");
+  assert.ok(file("mcp.js").includes("If your client shows no card, give the board as short lists in chat"), "the connector does tell Claude that");
+}
 // The plugin's marketplace has Bridge's own name: Claude Code holds one marketplace per name, and Answers Are In's is
 // hermitsh-answers. Every install line names the plugin and the marketplace as their files do; the old shared name
 // "hermitsh" is only ever named to remove it.
