@@ -235,8 +235,38 @@ assert.match(file("../plugin/skills/board/SKILL.md"), /If you don't keep this bo
   assert.deepEqual(keys(page.firstOpen([{ id: "c", lane: "now", title: "C", order: 1 }], {})), [], "board page: nothing needs you, no line open");
   assert.deepEqual(keys(page.firstOpen(items, { c: true, a: true })), ["c"], "board page: after a reload, one line open at most");
   assert.deepEqual(keys(page.firstOpen([], { c: true })), ["c"], "board page: before the board arrives, the line open before the reload is kept");
-  assert.match(pageSource, /d\.addEventListener\("toggle", function \(\) \{\s*openRows = openOnly\(openRows, it\.id, d\.open\);\s*if \(d\.open\) \{ var others = document\.querySelectorAll\("details\.row\[open\]"\); for \(var i = 0; i < others\.length; i\+\+\) if \(others\[i\] !== d\) others\[i\]\.open = false; \}/, "board page: opening a line closes the others on the page");
-  assert.ok(!/items\.forEach\(function \(it\) \{ openRows\[it\.id\] = true; \}\)/.test(pageSource), "board page: no button opens every line at once");
+  assert.match(pageSource, /d\.addEventListener\("toggle", function \(\) \{ rowToggled\(d, it\.id\); \}\);/, "board page: each line's toggle goes through rowToggled");
+  // Browsers deliver "toggle" late. When two updates redraw the page together, the copy of a line the first redraw
+  // made, now removed, still reports its toggle: it must not touch the line now shown. A stand-in page plays that order.
+  const stage = () => {
+    const shown = [], doc = { querySelectorAll: sel => sel === "details.row[open]" ? shown.filter(d => d.isConnected && d.open) : [] };
+    const page2 = new Function("document", "sortLane", "str", "var openRows = Object.create(null);\n" + pageBetween("  // ── board one line open ──", "  // ── end board one line open ──") + "\nreturn { openOnly, firstOpen, rowToggled, open: () => Object.keys(openRows).sort(), set: o => { openRows = o; } };")
+      (doc, (list, id) => list.slice().sort((a, b) => a.order - b.order), v => typeof v === "string" ? v : "");
+    const late = [];
+    // A redraw: every line made again, the open one as the page says; the old copies leave the page, and each newly
+    // opened copy's toggle is queued, as the browser queues it
+    const redraw = ids => { for (const d of shown.splice(0)) d.isConnected = false; for (const id of ids) { const d = { id, isConnected: true, open: page2.open().includes(id) }; shown.push(d); if (d.open) late.push(d); } };
+    return { page2, shown, late, redraw };
+  };
+  {
+    // (a) A line open and being typed in; two updates land together and the page is drawn twice before the browser reports
+    const { page2, shown, redraw, late } = stage();
+    page2.set(page2.openOnly(null, "a", true));
+    redraw(["a", "b"]); redraw(["a", "b"]);
+    // the browser now reports both late toggles; closing a line it is told to close queues that line's toggle in turn
+    while (late.length) { const d = late.shift(); const before = shown.map(x => x.open); page2.rowToggled(d, d.id); shown.forEach((x, i) => { if (before[i] && !x.open) late.push(x); }); }
+    assert.deepEqual(page2.open(), ["a"], "board page: two updates together leave the open line open");
+    assert.ok(shown.find(x => x.id === "a").open, "board page: the line shown stays open, so its box stays under the hand");
+  }
+  {
+    // (b) First load: items, replies and the board's details arrive together, so the first line is drawn open three times
+    const { page2, shown, redraw, late } = stage();
+    const its = [{ id: "a", lane: "you", title: "A", order: 1 }, { id: "c", lane: "now", title: "C", order: 1 }];
+    page2.set(page2.firstOpen(its, {}));
+    redraw(["a", "c"]); redraw(["a", "c"]); redraw(["a", "c"]);
+    while (late.length) { const d = late.shift(); const before = shown.map(x => x.open); page2.rowToggled(d, d.id); shown.forEach((x, i) => { if (before[i] && !x.open) late.push(x); }); }
+    assert.deepEqual(page2.open(), ["a"], "board page, first load with everything at once: the first line that needs you is open");
+  }  assert.ok(!/items\.forEach\(function \(it\) \{ openRows\[it\.id\] = true; \}\)/.test(pageSource), "board page: no button opens every line at once");
 }
 const pageSafeLink = new Function(pageBetween("  var LINK_MAX = ", "  // ── end board safeLink ──") + "\nreturn safeLink;")();
 for (const v of refused) assert.equal(pageSafeLink(v), "", "page: " + JSON.stringify(v));
@@ -528,7 +558,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.3.3", sha256: "71b6372231a40af8fc93bbd5e5af001777be646985b0adb4856cd8426f8c92b8" };
+const PLUGIN_LOCK = { version: "0.3.3", sha256: "f0106059e51c796ffd87d96900c9eba662198beea6e3fe5315f15102e7a3c442" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
