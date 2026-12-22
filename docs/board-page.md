@@ -17,7 +17,7 @@ waiting on me, and who is on the rest?
 The board is a private claude.ai artifact. Only you can open it unless you choose to share it. The plugin also adds
 the Bridge connector, so the same board can appear as a card inside the chat.
 
-<img src="img/board-page-2.png" alt="The board page for a made-up spring newsletter: what needs you on the left, what is being worked on and what is up next on the right, a chip for each team, a box to tell the planning chat something, and one new line, two moved and one gone since you last looked." width="100%">
+<img src="img/board-page-3.png" alt="The board page for a made-up spring newsletter: what needs you on the left, what is being worked on and what is up next on the right, a chip for each team, a box to tell the planning chat something, and one new line, two moved and one gone since you last looked." width="100%">
 
 ## In short
 
@@ -101,8 +101,8 @@ lane in your browser to do that. What you send from the card goes into the chat 
 The card shows the board as it stood when Claude showed it. The page is the live one.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/since-2-dark.png">
-  <img src="img/since-2-light.png" alt="The card shown again later. One thing needs you now, and since you last saw it one line is new, two moved and one is gone." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="img/since-3-dark.png">
+  <img src="img/since-3-light.png" alt="The card shown again later. Three things need you now, the mail service sign-in first, and since you last saw it one line is new, two moved and one is gone." width="100%">
 </picture>
 
 What passes through the connector, and what hermitsh can see: [What it keeps](what-it-keeps.md).

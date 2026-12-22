@@ -151,13 +151,19 @@ Each makes a real board in any chat. The first uses what Claude can see of the p
 
 What was submitted stays above as it was sent, until the listing can be edited. Then:
 
-- **The main picture first.** The first screenshot becomes the whole board, full screen, as `docs/img/board-*.png` shows
-  it: the demo's board, shown earlier that morning first so it says what moved, with the first line that needs you open.
-  It takes the place of `3-fullscreen.png`, so the set stays at five, and gets its own paired prompt in this file. The
-  demo board is now 19 lines, so all five are retaken from it.
-- **Screenshots.** The five submitted ones show the made-up board due "Fri 19 Dec": a date now past, and a Saturday in
-  2026. Retake them with `node directory/tools/shoot.mjs directory/screenshots`, which now shows "Fri 14 May" (spring
-  2027), look at each, run `node directory/check.mjs`, and upload all five.
+- **Pictures: four, each with its prompt.** The five submitted show the made-up board due "Fri 19 Dec", a date now past,
+  and the older, smaller board. The set to upload now:
+
+  | # | File | Prompt |
+  | --- | --- | --- |
+  | 1 | `docs/img/board-2-light.png`: the board page with the whole made-up newsletter, one line open | Show me the board for the spring newsletter. |
+  | 2 | `directory/screenshots/2-what-moved.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
+  | 3 | `directory/screenshots/4-dark-reply.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
+  | 4 | `directory/screenshots/5-sent.png`: two replies handed to the chat | Where are we on the spring newsletter? |
+
+  The first is made by `tools/pictures.mjs` (`ONLY=main`); the other three by `node directory/tools/shoot.mjs
+  directory/screenshots`, from the same board. Its dates are weekdays ("due Friday"), so none goes out of date. Look at
+  each, run `node directory/check.mjs`, and upload the four. `1-needs-you.png` and `3-fullscreen.png` are no longer made.
 - **Description, the yes sentence.** "Claude says in the chat what will happen and waits for you to type yes" promises what
   Claude will do; the connector can only tell it to. Replace it with: "Claude is told to say in the chat what will happen
   and wait for you to type yes."

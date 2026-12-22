@@ -7,7 +7,7 @@ import { handle } from "./mcp.js";
 import { readFiles } from "./files.mjs";
 
 const file = p => readFileSync(new URL(p, import.meta.url), "utf8");
-const assets = () => ({ card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg"), llms: file("../site/llms.txt"), feedback: file("../site/feedback.html"), privacy: file("../site/privacy.html"), og: readFileSync(new URL("../site/og.png", import.meta.url)), files: readFiles(new URL("../", import.meta.url)) });
+const assets = () => ({ card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg"), llms: file("../site/llms.txt"), feedback: file("../site/feedback.html"), privacy: file("../site/privacy.html"), files: readFiles(new URL("../", import.meta.url)) });
 const port = Number(process.argv[2]) || 8787;
 
 createServer(async (req, res) => {

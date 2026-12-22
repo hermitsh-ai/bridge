@@ -1,6 +1,7 @@
 // Makes the directory screenshots again: serves the connector from this process and starts a headless Edge or Chrome
 // (tools/headless.mjs, which also makes sure it stops and touches no other process), then drives /preview over the
-// DevTools protocol in five states, cropped to the card, at twice the pixel density.
+// DevTools protocol in three states, cropped to the card, at twice the pixel density. The first picture of the listing is
+// the README's main picture, the board page (docs/img/board-2-light.png), made by tools/pictures.mjs.
 //   node directory/tools/shoot.mjs directory/screenshots
 // Set BROWSER to the browser's path if Edge or Chrome is somewhere else.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -36,29 +37,22 @@ try {
   await go(`${site.origin}/preview`);
   await js(`Object.keys(localStorage).filter(k => k.startsWith("bridge")).forEach(k => localStorage.removeItem(k)); location.reload(); return 1;`).catch(() => {});
   await sleep(2000);
-  // 1. The first showing: what needs you, the first line open with its step, the due date and a reply box
-  await js(`${card} return d.querySelectorAll(".row").length;`);
-  await shot("1-needs-you.png");
   // 2. Shown again later: what moved since you last saw it
   await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
   await js(`${card} d.querySelector('[data-act="row"][data-id="pick-logo"]') || true; const now = d.querySelector('[data-act="lane"][data-id="now"]'); if (now && now.getAttribute("aria-expanded") !== "true") now.click(); return 1;`); await sleep(400);
   await shot("2-what-moved.png");
-  // 3. Full screen: the whole board, with the team chips
-  await cdp("Emulation.setDeviceMetricsOverride", { width: 1100, height: 1000, deviceScaleFactor: 2, mobile: false }); await sleep(400);
-  await js(`${card} d.querySelector('[data-act="full"]').click(); return 1;`); await sleep(1200);
-  { await sleep(500); const h = await js(`${card} return Math.min(innerHeight, Math.ceil(d.querySelector(".hint").getBoundingClientRect().bottom) + 28);`); const r = await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1100, height: h, scale: 1 } }); writeFileSync(`${OUT}/3-fullscreen.png`, Buffer.from(r.data, "base64")); console.log("3-fullscreen.png", h); }
-  await cdp("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 2, mobile: false });
-  await js(`${card} d.querySelector('[data-act="inline"]')?.click(); return 1;`); await sleep(800);
-  // 4. Dark: a reply typed on the line that needs you, with "I've done this"
+  // 4. Dark: a reply typed on the line that needs you, open as the card first shows it
   await js(`Object.keys(localStorage).filter(k => k.startsWith("bridge-seen")).forEach(k => localStorage.removeItem(k)); return 1;`);
   await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
   await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(600);
-  await js(`${card} const row = d.querySelector('[data-act="row"][data-id="sign-in-mailer"]'); if (row.getAttribute("aria-expanded") !== "true") row.click(); return 1;`); await sleep(300);
   await js(`${card} const i = d.querySelector('[data-draft="pick-logo"]'); i.focus(); i.value = "The second one, with the darker red."; i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); return 1;`);
   await shot("4-dark-reply.png");
-  // 5. After Send: the replies handed to the chat
+  // 5. After Send: two replies handed to the chat, the logo's typed and the sign-in marked done. One line opens at a time,
+  // so the sign-in line is opened after the logo's reply is typed; the reply stays
   await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(600);
-  await js(`${card} const i = d.querySelector('[data-draft="pick-logo"]'); if (!i.value) { i.value = "The second one."; i.dispatchEvent(new Event("input", { bubbles: true })); } d.querySelector('[data-act="done"][data-id="sign-in-mailer"]')?.click(); return 1;`); await sleep(300);
+  await js(`${card} const i = d.querySelector('[data-draft="pick-logo"]'); if (!i.value) { i.value = "The second one."; i.dispatchEvent(new Event("input", { bubbles: true })); } return 1;`); await sleep(200);
+  await js(`${card} d.querySelector('[data-act="row"][data-id="sign-in-mailer"]').click(); return 1;`); await sleep(300);
+  await js(`${card} d.querySelector('[data-act="done"][data-id="sign-in-mailer"]').click(); return 1;`); await sleep(300);
   await js(`${card} d.querySelector('[data-act="send"]').click(); return 1;`); await sleep(1500);
   await shot("5-sent.png");
 } finally {

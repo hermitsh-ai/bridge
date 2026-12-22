@@ -27,7 +27,7 @@ export async function connector(root, swap = {}) {
       const chunks = []; for await (const c of req) chunks.push(c);
       const body = req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks);
       // Read on every request, as server/local.mjs does, so the pages are the ones on disk
-      const assets = { card: text("card/card.html"), preview: text("card/preview.html"), previewData: text("card/preview-data.js"), landing: text("site/landing.html"), logo: text("site/logo.svg"), og: read("site/og.png"), files: readFiles(root), llms: text("site/llms.txt"), feedback: text("site/feedback.html"), privacy: text("site/privacy.html"), ...swap };
+      const assets = { card: text("card/card.html"), preview: text("card/preview.html"), previewData: text("card/preview-data.js"), landing: text("site/landing.html"), logo: text("site/logo.svg"), files: readFiles(root), llms: text("site/llms.txt"), feedback: text("site/feedback.html"), privacy: text("site/privacy.html"), ...swap };
       const out = await handle(new Request(origin + req.url, { method: req.method, headers: req.headers, body }), assets, {});
       res.writeHead(out.status, Object.fromEntries(out.headers)); res.end(Buffer.from(await out.arrayBuffer()));
     } catch (e) { res.writeHead(500); res.end(String(e)); }

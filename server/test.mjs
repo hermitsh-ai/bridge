@@ -6,7 +6,7 @@ import { handle, boardUrl, safeLink, CARD_URI, FIRST_PROMPT } from "./mcp.js";
 import { FILES, readFiles } from "./files.mjs";
 
 const file = p => readFileSync(new URL(p, import.meta.url), "utf8");
-const assets = { feedback: file("../site/feedback.html"), llms: file("../site/llms.txt"), card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg"), privacy: file("../site/privacy.html"), og: readFileSync(new URL("../site/og.png", import.meta.url)), files: readFiles(new URL("../", import.meta.url)) };
+const assets = { feedback: file("../site/feedback.html"), llms: file("../site/llms.txt"), card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg"), privacy: file("../site/privacy.html"), files: readFiles(new URL("../", import.meta.url)) };
 const post = body => handle(new Request("https://x.test/mcp", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), assets);
 let id = 0;
 const rpc = async (method, params) => (await post({ jsonrpc: "2.0", id: ++id, method, params })).json();
@@ -311,30 +311,19 @@ assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", 
 const home = await (await get("/")).text();
 assert.ok(!home.includes("{{"), "the landing page is filled in");
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
-// The first picture for link previews: site/og.png, 1280 by 640, under GitHub's 1 MB for a social preview, sent as a
-// plain image through the shared page(). It is still served, as it was; the landing page now names /img/og-board.png
-const og = await get("/og.png"), ogBytes = Buffer.from(await og.arrayBuffer());
-assert.equal(og.status, 200);
-assert.equal(og.headers.get("content-type"), "image/png");
-assert.equal(og.headers.get("x-content-type-options"), "nosniff");
-assert.equal(og.headers.get("content-security-policy"), "default-src 'none'");
-assert.equal(og.headers.get("cache-control"), "public, max-age=86400");
-assert.ok(ogBytes.equals(readFileSync(new URL("../site/og.png", import.meta.url))), "it is site/og.png");
-assert.ok(ogBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), "a PNG");
-assert.deepEqual([ogBytes.readUInt32BE(16), ogBytes.readUInt32BE(20)], [1280, 640]);
-assert.ok(ogBytes.length < 1024 * 1024, "under 1 MB");
-assert.equal((await handle(new Request("https://x.test/og.png", { method: "POST" }), assets)).status, 404, "only read, never posted to");
+// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-board-2.png
+for (const p of ["/og.png", "/img/og-board.png"]) assert.equal((await get(p)).status, 404, p + " is no longer served");
 // The picture link previews show now: the whole board, 1280 by 640, under 1 MB, one of the site's own pictures
 {
-  const now = await get("/img/og-board.png"), bytes = Buffer.from(await now.arrayBuffer());
+  const now = await get("/img/og-board-2.png"), bytes = Buffer.from(await now.arrayBuffer());
   assert.equal(now.status, 200);
   assert.equal(now.headers.get("content-type"), "image/png");
   assert.equal(now.headers.get("content-security-policy"), "default-src 'none'");
-  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-board.png", import.meta.url))), "it is site/img/og-board.png");
+  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-board-2.png", import.meta.url))), "it is site/img/og-board-2.png");
   assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1280, 640]);
   assert.ok(bytes.length < 1024 * 1024, "under 1 MB");
 }
-for (const tag of ['<meta property="og:image" content="https://x.test/img/og-board.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
+for (const tag of ['<meta property="og:image" content="https://x.test/img/og-board-2.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
 // Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
 // pixels, each a PNG inside), /favicon-32.png and /apple-touch-icon.png (180). Each is a fixed file kept a day, not for good,
@@ -797,41 +786,31 @@ for (const page of ["docs/what-it-keeps.md", "docs/board-page.md", "docs/help.md
 const RAW = "https://raw.githubusercontent.com/hermitsh-ai/bridge/main/";
 for (const m of readmeNow.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.ok(m[1].startsWith(RAW + "docs/img/"), "README: a picture address that is not a full one: " + m[1]);
 const PICTURES = {
-  "using-the-card-3-light.gif": "e396900c1277a6b5278372e5472f8a1d5152bb49f83b93508c7204e4f494f572",
-  "using-the-card-3-dark.gif": "86a03fda1917aa40d19a80393c45bf51a97512fda2cb7143c6f0d2174007ea2b",
-  "since-2-light.png": "08005e04ef40c561b946414d24b3c4a390a5cf1a93c9763c4013ac8fcd8c8b92",
-  "since-2-dark.png": "3d6e8a9cc16c4c2cf382be15f6fb90a131b1ead8a8a6a05b8ca5e0908773604b",
-  "board-page-2.png": "0d68e8d51536af802ead190197cb0ed038eb1f9a63191d474715e9c1c8e58ecc",
+  "board-2-dark.png": "cf4a3842698ce52e38e9843c7bfb9238344c0db19f756c69a016b030ff495ce5",
+  "board-2-light.png": "614448a3638ea1fbcaed49de23705678af1f8bcbebfac9ba38c4f537aa0f955f",
   "board-dark.png": "0f947a41c89b5c948078db94cbf2f82fde051e2fd7e76e41f32a4c262849ced8",
   "board-light.png": "97786485d8840c06756a7c5d951bb8d101ebfffcca1dd12a864f12813a610759",
-  "board-page.png": "91ee3c5cd84071636e48dd08ef29db14364cc2e39f9ea7573e75b019d05736c7",
-  "hero-dark.png": "4d74da6a65be5dac544d958d78b51fc7de5412cca18d046325b780cd0dad9d62",
-  "hero-light.png": "67061831876aebc0af0e81c4a5872440ff8bdc5ed36d3897d5ec41ac7383d316",
-  "reply-dark.png": "22f4fe0b1e089338b53d77f24887e7297aae94c0d14af78f18507711f379e2ba",
-  "reply-light.png": "c8ae785fa388fefc68bd9cb425db5b5ef73f8a408d6dfc80e0a284816e83f1ac",
-  "since-dark.png": "ca0dbb3b8ea25e9679ebdb3d573d1773d0e080ffed04839c94afcc9a2bc505d3",
-  "since-light.png": "13e65e19bcf17090737689c861695f079a1ae0261b7ab804a54e39fae1db9043",
-  "using-the-card-2-dark.gif": "33c06f79df6140e49aa6f9b544620d597221073bd5a9932ddc786cc5e92aec70",
-  "using-the-card-2-light.gif": "bf524714d22831ebc3d61ca0cc306bcdfe5b2e5cef45524a7d6b57b4f16172c5",
-  "using-the-card-dark.gif": "248c9778a4089752405c4081dc74e06c158fea978755c6a27facd3ad2e2a434a",
-  "using-the-card-light.gif": "cd1335bf65e10f671c5f547467c72f20331ef3c63726108c8918cd0f3c0f1b34"
+  "board-page-2.png": "0d68e8d51536af802ead190197cb0ed038eb1f9a63191d474715e9c1c8e58ecc",
+  "board-page-3.png": "3956e9f699a3324fd315f715118a02d26dfa841bd5f46487ca18fe80433dce67",
+  "since-2-dark.png": "3d6e8a9cc16c4c2cf382be15f6fb90a131b1ead8a8a6a05b8ca5e0908773604b",
+  "since-2-light.png": "08005e04ef40c561b946414d24b3c4a390a5cf1a93c9763c4013ac8fcd8c8b92",
+  "since-3-dark.png": "142f0f14d2a9eb76cf8b4183d5e94e949d3c8f8e15f7044d64b96843e6788539",
+  "since-3-light.png": "bd51871083558b08beb6257fabfa48f6d56ff2d08c611cbab4c73c1a493b7e25",
+  "using-the-card-3-dark.gif": "86a03fda1917aa40d19a80393c45bf51a97512fda2cb7143c6f0d2174007ea2b",
+  "using-the-card-3-light.gif": "e396900c1277a6b5278372e5472f8a1d5152bb49f83b93508c7204e4f494f572",
+  "using-the-card-4-dark.gif": "620d480ee6dd0c01ffc29e118d4b0392f31b86dc58d498af84cd3fbd3d2b93ce",
+  "using-the-card-4-light.gif": "c36292ef4e3e4af1b1365f6c1b75b25f70cf34663ef5cdc9f391b40ba1a3e4de"
 };
 const SITE_PICTURES = {
-  "loop-2-still-light.png": "6bee08ddf2f210fc1d4354f2fa81e3e40b1d1f7aba408a490dbf7ae737f7a1b3",
-  "loop-2-still-dark.png": "d68785a8bfbd3086e104752743744d0b08620d221b095564293d6811b825dc08",
-  "loop-2-light.gif": "3c6c89fc99e4a9be6ba07c23cafa2540862ae284e3b5cce9f8e53f4f98540b82",
-  "loop-2-dark.gif": "6e791d60b6b5e912216b6029de6d8513bd3a1c1af503e07c532c94b144ed1e78",
-  "board-dark-2x.png": "081ed803dcdbd70c5ead6224718024b0c1351806e460910366a326b785a728d8",
-  "board-dark.png": "12ed5d945d8a3098a948a34b33e069e3e2aceb1094ad5ba9d3517319824493cf",
-  "board-light-2x.png": "608dbb2224defde53e798ff944eef3ae8e0412367ca084ef4183c36a6ec43438",
-  "board-light.png": "011216ffe66d06b47c4a9d454d7abc7d732c61f2d6f19686f141a31051a2c534",
-  "og-board.png": "22abfbe024d091b191312f44791d384ca12af03e6d763fcf6579345203053d46",
-  "card-dark.png": "c194da790d85af747ee61491cf388cb2501338193efba32d765aa1f6bedc96c2",
-  "card-light.png": "54b937b07119432aaa3f5e0d077f5b9aab03b9ecd2af29c4816797172f9adb7d",
-  "loop-dark.gif": "f2e66555e07d68ab7ad15dd671b98eff8db158ef97ac87b13549ea4d4efec17e",
-  "loop-light.gif": "e8f9a1ae6eae1976a489421452c9b7de34c0caca16a08ce9e725b8b5b2a92b6d",
-  "loop-still-dark.png": "602b84127c9c093bfd87e543c22e15042386eadee54dcda3d6f21b1a1d33d038",
-  "loop-still-light.png": "f6dec6b17da161bda6a689e794f5732c8c20ec82f8cab0fb39b6598e8134ce2b"
+  "board-2-dark-2x.png": "4c67db4e1799099946350621ef3628dad5b1918d958f11d164b4309350b34ac8",
+  "board-2-dark.png": "3a0a081237b0a005f051219c5bb6b3d0230ff42a8496c3502bdcf0d95fc99718",
+  "board-2-light-2x.png": "a5cff922d377348ede15f4c85e4f7b6efd0838aca4e511bd55da87e801c868dd",
+  "board-2-light.png": "a4a9af829a1b46b69d21fb9456f5b58749a9f5211525050cdb01a0f1f308f14b",
+  "loop-3-dark.gif": "008fde2e97f9600b5b04b580a9599e06777282a7ade1dc7434691be56ccd08b5",
+  "loop-3-light.gif": "49f171d5cece7ac0e38c7b9b5155ab22d633248d18bb3c4eb4f3c4462970685d",
+  "loop-3-still-dark.png": "0646fb0abe15d5155f07f7d4ba5f7b8b0885762923c72b2c81f752e50aabd657",
+  "loop-3-still-light.png": "e3441b88bbc7ff5a36dd259c5ba208bc7b508e2ba19608df60961f339abb6393",
+  "og-board-2.png": "9d0e9ae4babe9676210817c0f5f92c7899121619b4c62cf4af7bdc3bb7022216"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {
   const sum = createHash("sha256").update(readFileSync(new URL(dir + f, import.meta.url))).digest("hex");
@@ -1055,15 +1034,15 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   assert.ok(words <= 200, "the landing page has " + words + " words; the standard allows 200");
   // Under the button, the three sentences, exactly
   assert.ok(page.includes('<a class="btn primary" href="/add" target="_blank" rel="noopener">Add to Claude</a>\n<p class="under">Free, and you need a Claude account. A free Claude plan has room for one connector you add yourself. New and in beta.</p>'), "landing: the button and the three sentences under it");
-  // The whole board, first: the site's own picture, its size set, said to be made up, and a tap opens the same board in
-  // the demo, full screen
-  assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/board-dark.png 1040w, /img/board-dark-2x.png 2080w"') && page.includes('<img src="/img/board-light.png" srcset="/img/board-light.png 1040w, /img/board-light-2x.png 2080w"') && page.includes('width="1040" height="650" alt="A whole Bridge board'), "landing: the whole board");
+  // The whole board, first: the board page, the site's own picture, its size set, said to be the board page and made up,
+  // and a tap opens the same board in the demo, full screen
+  assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/board-2-dark.png 1040w, /img/board-2-dark-2x.png 2080w"') && page.includes('<img src="/img/board-2-light.png" srcset="/img/board-2-light.png 1040w, /img/board-2-light-2x.png 2080w"') && page.includes('width="1040" height="650" alt="Bridge&#39;s board page'.replace("&#39;", "'")), "landing: the whole board page");
   assert.ok(page.indexOf('class="board edge"') < page.indexOf("<ol>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="board edge"'), "landing: the board comes after the button and before the steps");
-  assert.ok(page.includes('<figcaption>Made-up content. <a href="/preview#full">Try this board here first</a>.</figcaption>'), "landing: the board's caption");
+  assert.ok(page.includes('<figcaption>Bridge&rsquo;s board page, from its plugin, with made-up content. <a href="/preview#full">Try this board here first</a>.</figcaption>'), "landing: the board's caption says what it is");
   assert.ok(file("../card/preview.html").includes('if (first && location.hash === "#full") frame.classList.add("full");'), "/preview#full opens the board full screen");
   // The loop: a still until it is on screen, the README's words for it, made-up content said beside Pause, and still for less motion or data
-  assert.ok(page.includes('data-moving="gif"') && page.includes('<picture hidden><source media="(prefers-color-scheme: dark)" data-srcset="/img/loop-2-still-dark.png"><img data-src="/img/loop-2-still-light.png" width="1008" height="1118"'), "landing: the loop starts as a still, not loaded yet");
-  assert.ok(page.includes('<noscript><picture><source media="(prefers-color-scheme: dark)" srcset="/img/loop-2-still-dark.png"><img loading="lazy" src="/img/loop-2-still-light.png" width="1008" height="1118"'), "landing: without scripts, the still");
+  assert.ok(page.includes('data-moving="gif"') && page.includes('<picture hidden><source media="(prefers-color-scheme: dark)" data-srcset="/img/loop-3-still-dark.png"><img data-src="/img/loop-3-still-light.png" width="1008" height="1072"'), "landing: the loop starts as a still, not loaded yet");
+  assert.ok(page.includes('<noscript><picture><source media="(prefers-color-scheme: dark)" srcset="/img/loop-3-still-dark.png"><img loading="lazy" src="/img/loop-3-still-light.png" width="1008" height="1072"'), "landing: without scripts, the still");
   assert.ok(page.includes('f.querySelector("picture").hidden = false;') && page.includes('rootMargin: "200px 0px"') && page.includes("const show = on => { load();"), "landing: the still loads only near the screen, and before it moves");
   assert.ok(page.includes('alt="A reply is typed on the card\'s first line and sent, it arrives in the chat as one message, and the board shown again says what moved."') && file("../README.md").includes("A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved."), "landing: the loop has the README's words");
   assert.ok(page.includes('<div class="under-loop"><span>Made-up content.</span><button type="button" hidden>Pause</button></div>'), "landing: Made-up content, beside Pause");

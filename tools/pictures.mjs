@@ -4,28 +4,24 @@
 //
 // It serves the connector from its own process and starts a headless Edge or Chrome (tools/headless.mjs, which also
 // makes sure it stops, and touches no other process), drives them over the DevTools protocol, and writes:
-//   docs/img/since-2-*.png                     the board shown again later, saying what moved (ONLY=stills)
-//   docs/img/using-the-card-3-*.gif            a reply typed and sent, then the next showing; loops (ONLY=loop)
-//   site/img/loop-2-*.gif, loop-2-still-*.png  the landing page's own: that loop on the page's paper colour, and its
+//   docs/img/board-2-*.png, site/img/board-2-*.png   the main picture: the board page with the whole board, in a window
+//                                              1,200 by 750, with what moved since that morning (ONLY=main)
+//   docs/img/since-3-*.png                     the card shown again later, saying what moved (ONLY=stills)
+//   docs/img/using-the-card-4-*.gif            a reply typed and sent, then the next showing; loops (ONLY=loop)
+//   site/img/loop-3-*.gif, loop-3-still-*.png  the landing page's own: that loop on the page's paper colour, and its
 //                                              first frame as a still (ONLY=site)
-//   docs/img/board-*.png, site/img/board-*.png   the main picture: the whole board in the card's full-screen view at 1280
-//                                              by 800, with what moved since it was shown earlier that day (ONLY=main)
-//   docs/img/board-page-2.png                  the plugin's board page, holding the same board (ONLY=board)
-// The pictures made before these (hero-*, reply-*, since-*, using-the-card-*, using-the-card-2-*, board-page.png, and
-// the site's card-*, loop-*, loop-still-*) are no longer made: they stay as they were, for pages that cached them.
-//   site/img/og-board.png                      the 1280 x 640 card for link previews, also the GitHub social preview, made
-//                                              from tools/social.html; site/og.png is the one before it, kept as it is
+//   docs/img/board-page-3.png                  the board page shown again later, with what moved (ONLY=board)
+//   site/img/og-board-2.png                    the 1280 x 640 card for link previews, also the GitHub social preview, made
+//                                              from tools/social.html after the main picture (ONLY=og)
+// Pictures made before these are no longer made; the README's last set stays one release for caches, then goes.
 // The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
 // and edge drawn by the browser around the cut, and clear outside them. PNGs are cut to 256 colours and the GIF is
 // encoded here (both from Answers Are In's tools/pictures.mjs, with transparency added), so nothing needs installing.
 // Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,board,loop,site,main,og picks parts (all by default):
-// the whole run takes several minutes, most of it the browser drawing at 3.43 density. With ONLY=main, three more can be
-// asked for, none of them part of this repository: ORG_OUT=<file>, the whole board for the hermitsh organisation page
-// (1200 x 676); PHONE_OUT=<folder>, the board as a phone shows it, one column; LOOP_OUT=<folder>, the loop whose first frame
-// is the whole board.
+// the whole run takes several minutes, most of it the browser drawing at 3.43 density. With ONLY=main, ORG_OUT=<file> also
+// makes the main picture for the hermitsh organisation page (1200 x 676), outside this repository.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync, inflateSync } from "node:zlib";
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
@@ -152,21 +148,33 @@ function padTo(frames, bg) {
 }
 
 // ── the board page, from its template, with a stand-in database and a made-up board ──
-const day = 864e5, now = Date.now();
-// The demo's own board, so the board page holds the same one: first as /preview shows it, then as "Start again" shows
-// it later, with what moved
+// The page's clock is held at one moment (a Tuesday in May, 10:42 in the morning), so a rerun draws the same picture and
+// the page's own words for time ("yesterday", "done today") are the same each time.
+const day = 864e5, now = new Date(2027, 4, 11, 10, 42).getTime(), hour = 3600e3;
+// The demo's own board, so the board page holds the same one: that morning, as /preview shows it, and as "Start again"
+// shows it later, each with what moved since the one before
 const [demoNow, demoLater] = (() => { const w = {}; new Function("window", readFileSync(new URL("card/preview-data.js", ROOT), "utf8"))(w); const b = w.PREVIEW.toolInput; w.PREVIEW.reset(); return [b, w.PREVIEW.toolInput]; })();
-const meta = { label: demoNow.label, headline: demoLater.headline, sub: demoLater.sub, coordinator: demoNow.coordinator, storageKey: "docs-newsletter", teams: demoNow.teams };
-const asPage = (items, moved) => items.map(it => ({ ...it, updated: now - (moved.includes(it.id) ? 3600e3 : day), ...(it.lane === "done" ? { doneAt: now - (moved.includes(it.id) ? 3600e3 : 3 * day) } : {}) }));
-const visit1 = asPage(demoNow.items, []);
-const visit2 = asPage(demoLater.items, demoLater.items.filter(it => { const was = demoNow.items.find(x => x.id === it.id); return !was || was.lane !== it.lane; }).map(it => it.id));
-const replies = [{ id: "r1", item: "pick-logo", title: "Pick a logo for the newsletter", text: "The second one.", at: now - 4000e3, status: "done", answer: "Noted: the second logo. It's on Design's line now." }];
+const demoMorning = { ...demoNow, items: demoNow.items.filter(it => it.id !== "garden-map" && it.id !== "deliver").map(it => it.id === "interview" || it.id === "reader-photos" ? { ...it, lane: "next" } : it) };
+const metaOf = b => ({ label: b.label, headline: b.headline, sub: b.sub, coordinator: b.coordinator, storageKey: "docs-newsletter", teams: b.teams });
+// Lines that moved since the last visit were touched within the hour; the rest a day ago. Done lines were finished over the
+// last week, some of them today.
+const asPage = (items, moved) => items.map((it, i) => ({ ...it, updated: now - (moved.includes(it.id) ? 0.4 * hour : 26 * hour), ...(it.lane === "done" ? { doneAt: now - (moved.includes(it.id) ? hour : i % 4 === 0 ? 3 * hour : (2 + i % 5) * day) } : {}) }));
+const changed = (from, to) => to.items.filter(it => { const was = from.items.find(x => x.id === it.id); return !was || was.lane !== it.lane; }).map(it => it.id);
+const visits = {
+  e: { items: asPage(demoMorning.items, []), meta: metaOf(demoNow), replies: [] },
+  1: { items: asPage(demoNow.items, changed(demoMorning, demoNow)), meta: metaOf(demoNow), replies: [] },
+  2: { items: asPage(demoLater.items, changed(demoNow, demoLater)), meta: metaOf(demoLater),
+    replies: [{ id: "r1", item: "pick-logo", title: "Pick a logo for the newsletter", text: "The second one.", at: now - 1.1 * hour, status: "done", answer: "Noted: the second logo. It's on Design's line now." }] }
+};
 async function boardServer() {
   const template = readFileSync(new URL("plugin/skills/board/template.html", ROOT), "utf8");
   const server = createServer((q, r) => {
-    const items = new URL(q.url, "http://x").searchParams.get("v") === "2" ? visit2 : visit1;
+    const { items, meta, replies } = visits[new URL(q.url, "http://x").searchParams.get("v")] || visits[1];
     const data = v => JSON.stringify(v).replace(/</g, "\\u003c");
     const mock = `<script>(function () {
+      var T = ${now}, D = Date;
+      function F() { return arguments.length ? new (Function.prototype.bind.apply(D, [null].concat([].slice.call(arguments)))) : new D(T); }
+      F.now = function () { return T; }; F.UTC = D.UTC; F.parse = D.parse; F.prototype = D.prototype; window.Date = F;
       var docs = ${data(items)}.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; });
       var replies = ${data(replies)}.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; });
       var meta = ${data(meta)};
@@ -232,7 +240,7 @@ async function main() {
       await fresh(dark);
       // Shown again later: what moved since you last saw it
       await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
-      save(new URL(`since-2-${theme}.png`, OUT), small(await piece(`const s = row("sign-in-mailer").querySelector(".step"); return [0, between(s, s.nextElementSibling)];`)));
+      save(new URL(`since-3-${theme}.png`, OUT), small(await piece(`const s = row("sign-in-mailer").querySelector(".step"); return [0, between(s, s.nextElementSibling)];`)));
     }
 
     // The board page, on its second visit, so it shows what moved
@@ -244,7 +252,7 @@ async function main() {
     await go(`${board.origin}/board?v=2`);
     await js(`document.querySelectorAll("details.lane").forEach(l => { if (l.id !== "lane-done" && l.id !== "lane-auto") l.open = true; }); const r = document.querySelector('[data-key="row:sign-in-mailer"]'); if (r) r.parentElement.open = true; return 1;`);
     await sleep(400);
-    save(new URL("board-page-2.png", OUT), small(await shot(await js(`return { x: 0, y: 0, width: innerWidth, height: Math.ceil(document.querySelector(".foot").getBoundingClientRect().bottom + 16) };`))));
+    save(new URL("board-page-3.png", OUT), small(await shot(await js(`return { x: 0, y: 0, width: innerWidth, height: Math.ceil(document.querySelector(".foot").getBoundingClientRect().bottom + 16) };`))));
     }
 
     // The loop, light and dark, at the same narrow width: a reply typed and sent, then the next showing, held two seconds.
@@ -285,7 +293,7 @@ async function main() {
       writeFileSync(url, gif);
       made.push([fileURLToPath(url), gif.length, gif.readUInt16LE(6), gif.readUInt16LE(8), `${frames.length} frames, ${frames.reduce((s, f) => s + f.ms, 0) / 1000} s, loops`]);
     };
-    for (const theme of want("loop") ? ["light", "dark"] : []) await makeLoop(theme, OUT, "using-the-card-3", null);
+    for (const theme of want("loop") ? ["light", "dark"] : []) await makeLoop(theme, OUT, "using-the-card-4", null);
 
 
     // The site's own pictures, for its landing page: the loop and its still with the landing page's paper colour behind the
@@ -293,96 +301,49 @@ async function main() {
     const SITE = new URL("site/img/", ROOT), PAPER = { light: "#f5f2eb", dark: "#171719" };
     for (const theme of want("site") ? ["light", "dark"] : []) {
       mkdirSync(SITE, { recursive: true });
-      await makeLoop(theme, SITE, "loop-2", PAPER[theme]);
+      await makeLoop(theme, SITE, "loop-3", PAPER[theme]);
     }
 
-    // The main picture: the whole board in the card's full-screen view, as /preview shows it, with what moved since the
-    // same board was shown earlier that day. The earlier board is the demo's, a few hours before: two lines not there yet,
-    // two a lane further back. It is served for this run only, so the marks are true of what the picture shows.
+    // The main picture: the board page holding the demo's whole board, as a person sees it in a window 1,200 wide: three
+    // columns at the page's own type size, the first line that needs you open and every other line closed, and what moved
+    // since the page was last opened that morning. The page's clock is held at one moment, so a rerun draws the same picture.
     if (want("main")) {
-      const demo = {}; new Function("window", readFileSync(new URL("card/preview-data.js", ROOT), "utf8"))(demo);
-      const board = demo.PREVIEW.toolInput; demo.PREVIEW.reset(); const later = demo.PREVIEW.toolInput;
-      const earlier = { ...board, asOf: "8:05 AM", items: board.items.filter(it => it.id !== "garden-map" && it.id !== "print-run")
-        .map(it => it.id === "interview" || it.id === "reader-photos" ? { ...it, lane: "next" } : it) };
-      const history = `(() => { const boards = ${JSON.stringify([earlier, board, later]).replace(/</g, "\\u003c")}; let shown = 0;
-        window.PREVIEW = { name: "Bridge", before: [["me", "Where are we on the newsletter?"], ["ai", "Two things are waiting on you; everything else is moving."]],
-          get toolInput() { return boards[Math.min(shown, 2)]; }, get toolResult() { return { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: boards[Math.min(shown, 2)] } }; },
-          reset: () => { shown++; }, onMessage: () => "(Claude would answer here.)" }; })();`;
-      const story = await connector(ROOT, { previewData: history });
-      const wholeBoard = async (w, h, scale, dark) => {
-        await view(w, h, scale);
-        await go(`${story.origin}/preview`);
-        await js(`Object.keys(localStorage).filter(k => k.startsWith("bridge")).forEach(k => localStorage.removeItem(k)); return 1;`);
-        await go(`${story.origin}/preview`);                                   // the earlier board, seen first
-        if (dark) { await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(400); }
-        await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);   // the board now
-        await js(`document.querySelector("iframe").contentDocument.querySelector('[data-act="full"]').click(); return 1;`); await sleep(1200);
-        // As the card first shows it: the first line that needs you open, every other line closed, and Done folded (open, it
-        // would run 60 pixels past the picture's edge)
+      const W = 1200, H = 750;
+      const fit = async () => {
+        const m = await js(`const f = document.querySelector(".foot").getBoundingClientRect();
+          return { bottom: Math.ceil(f.bottom), open: document.querySelectorAll("details.row[open]").length, first: document.querySelector("details.row[open] summary")?.dataset.key || "" };`);
+        if (m.bottom > H || m.open !== 1 || m.first !== "row:pick-logo") throw new Error(`The main picture would not show the board as the page first shows it: ends at ${m.bottom}, ${m.open} lines open (${m.first})`);
+      };
+      const page = async (dark, scale) => {
+        await view(W, H, scale);
+        await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
+        await go(`${board.origin}/board?v=e`);
+        await js(`Object.keys(localStorage).forEach(k => localStorage.removeItem(k)); return 1;`);
+        await go(`${board.origin}/board?v=e`);                                   // that morning, seen first
+        await go(`${board.origin}/board?v=1`); await sleep(400);                 // the board now
+        await fit();
       };
       mkdirSync(new URL("site/img/", ROOT), { recursive: true });
       for (const theme of ["light", "dark"]) {
         const dark = theme === "dark";
-        // At 1280 by 800 the whole board is on one screen, in three columns: for the README, twice the pixels
-        await wholeBoard(1280, 800, 2, dark);
-        // The whole board: its last line inside the picture, and nothing cut short with "…"
-        const fit = await js(`const d = document.querySelector("iframe").contentDocument, app = d.getElementById("app");
-          const shown = [...app.querySelectorAll("*")].filter(e => !e.children.length && e.getClientRects().length && (e.textContent.trim() || e.matches("input, textarea, button")));
-          return { tall: Math.ceil(Math.max(...shown.map(e => e.getBoundingClientRect().bottom))), cut: [...d.querySelectorAll(".title, .tag, .lane-h .peek, .stamp, .bar .label")].filter(e => {
-            // An uncut copy, laid beside it in the same place and font: wider than the one shown means "…"
-            const c = e.cloneNode(true); c.style.cssText = "position:absolute;visibility:hidden;display:inline-block;width:auto;max-width:none;min-width:0;overflow:visible;flex:none";
-            e.parentElement.appendChild(c); const whole = c.getBoundingClientRect().width; c.remove();
-            return whole > e.getBoundingClientRect().width + 0.25; }).map(e => e.textContent) };`);
-        if (fit.tall > 800 || fit.cut.length) throw new Error(`The main picture would not show the whole board: ${fit.tall} tall; cut: ${fit.cut.join(" | ")}`);
-        save(new URL(`board-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: 1280, height: 800 })));
-        // The site's copies: 1,040 pixels wide, and twice that for fine screens, as the page shows it at up to 1,024
+        // For the README: twice the pixels
+        await page(dark, 2);
+        save(new URL(`board-2-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+        // The site's copies: 1,040 pixels wide, and twice that for fine screens
         for (const [name, width] of [["", 1040], ["-2x", 2080]]) {
-          await wholeBoard(1280, 800, width / 1280, dark);
-          save(new URL(`site/img/board-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: 1280, height: 800 })));
+          await page(dark, width / W);
+          save(new URL(`site/img/board-2-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: W, height: H })));
         }
-        // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same whole board, 1056
-        // by 660, centred in its 1200 by 676 frame with a clear margin, never cut
+        // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same picture, 1056 by 660,
+        // centred in its 1200 by 676 frame with a clear margin
         if (process.env.ORG_OUT && !dark) {
-          await wholeBoard(1280, 800, 1056 / 1280, dark);
-          const b = await shot({ x: 0, y: 0, width: 1280, height: 800 }), out = { width: 1200, height: 676, rgba: Buffer.alloc(1200 * 676 * 4) };
+          await page(dark, 1056 / W);
+          const b = await shot({ x: 0, y: 0, width: W, height: H }), out = { width: 1200, height: 676, rgba: Buffer.alloc(1200 * 676 * 4) };
           for (let y = 0; y < Math.min(b.height, 660); y++) b.rgba.copy(out.rgba, ((y + 8) * 1200 + 72) * 4, y * b.width * 4, (y * b.width + Math.min(b.width, 1056)) * 4);
           save(pathToFileURL(process.env.ORG_OUT), small(out), "not in this repository");
         }
-        // On a phone the card shows the same board as one column. Made at its full height only when asked, into a folder
-        // outside this repository: PHONE_OUT=<folder>
-        if (process.env.PHONE_OUT) {
-          await wholeBoard(390, 844, 2, dark);
-          const tall = await js(`return document.querySelector("iframe").contentDocument.getElementById("app").scrollHeight;`);
-          await wholeBoard(390, tall, 2, dark);
-          save(pathToFileURL(join(process.env.PHONE_OUT, `board-phone-${theme}.png`)), small(await shot({ x: 0, y: 0, width: 390, height: tall })), "not in this repository");
-        }
       }
-      // The loop whose first frame is the whole board, at 1280 by 800 and density 1: the board held; a reply typed on its
-      // first line; Send, after which the chat app leaves full screen, so the reply is seen arriving in the chat under the
-      // card's status line; then the board shown again later, full screen, saying what moved. Made only when asked, into
-      // a folder outside this repository until it has a place: LOOP_OUT=<folder>
-      for (const theme of process.env.LOOP_OUT ? ["light", "dark"] : []) {
-        const frames = [], frame = async ms => frames.push({ ...await shot({ x: 0, y: await js("return scrollY;"), width: 1280, height: 800 }), ms });
-        await wholeBoard(1280, 800, 1, theme === "dark");
-        await js(`const st = document.createElement("style"); st.textContent = ".tools, .demo, .log { display: none !important; }"; document.head.appendChild(st); return 1;`);
-        await frame(2500);
-        const type = text => js(`${inCard} const i = d.querySelector('[data-draft="pick-logo"]'); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event("input", { bubbles: true })); return 1;`);
-        await type("The second one"); await sleep(150); await frame(250);
-        await type("The second one, with the darker red."); await sleep(150); await frame(1200);
-        await js(`${inCard} d.querySelector('[data-act="send"]').click(); return 1;`); await sleep(1200);
-        await js(`document.querySelectorAll(".msg.ai").forEach(m => { if (m.textContent.trim().startsWith("(")) m.remove(); }); return 1;`);
-        // From just above the line that still needs you, so no line is cut, down past the reply in the chat
-        await js(`${inCard} const r = d.querySelector('[data-act="row"][data-id="sign-in-mailer"]').getBoundingClientRect(); scrollTo(0, Math.floor(ifr.getBoundingClientRect().top + scrollY + r.top - 10)); return 1;`); await sleep(400);
-        await frame(2000);
-        await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
-        await js(`document.querySelector("iframe").contentDocument.querySelector('[data-act="full"]').click(); return 1;`); await sleep(1200);
-        await frame(3000);
-        const gif = encodeGIF(frames), url = pathToFileURL(join(process.env.LOOP_OUT, `board-loop-${theme}.gif`));
-        writeFileSync(url, gif);
-        made.push([fileURLToPath(url), gif.length, 1280, 800, `${frames.length} frames, ${frames.reduce((a, f) => a + f.ms, 0) / 1000} s, loops, not in this repository`]);
-        frames.forEach((f, i) => writeFileSync(pathToFileURL(join(process.env.LOOP_OUT, `board-loop-${theme}-${i + 1}.png`)), small(f)));
-      }
-      story.server.close();
+      await cdp("Emulation.setEmulatedMedia", { features: [] });
     }
 
     // The link-preview card, 1280 x 640, in full colour: its soft shadow bands at 256 colours
@@ -390,7 +351,7 @@ async function main() {
     await view(1280, 640, 1);
     await go(pathToFileURL(fileURLToPath(new URL("tools/social.html", ROOT))).href);
     await sleep(600);
-    save(new URL("site/img/og-board.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
+    save(new URL("site/img/og-board-2.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
     }
 
   } finally {

@@ -10,21 +10,15 @@ export const FILES = [
   ["/favicon.ico", "site/favicon.ico", "image/x-icon"],
   ["/favicon-32.png", "site/favicon-32.png", "image/png"],
   ["/apple-touch-icon.png", "site/apple-touch-icon.png", "image/png"],
-  ["/img/board-light.png", "site/img/board-light.png", "image/png"],
-  ["/img/board-dark.png", "site/img/board-dark.png", "image/png"],
-  ["/img/board-light-2x.png", "site/img/board-light-2x.png", "image/png"],
-  ["/img/board-dark-2x.png", "site/img/board-dark-2x.png", "image/png"],
-  ["/img/og-board.png", "site/img/og-board.png", "image/png"],
-  ["/img/loop-2-light.gif", "site/img/loop-2-light.gif", "image/gif"],
-  ["/img/loop-2-dark.gif", "site/img/loop-2-dark.gif", "image/gif"],
-  ["/img/loop-2-still-light.png", "site/img/loop-2-still-light.png", "image/png"],
-  ["/img/loop-2-still-dark.png", "site/img/loop-2-still-dark.png", "image/png"],
-  ["/img/card-light.png", "site/img/card-light.png", "image/png"],
-  ["/img/card-dark.png", "site/img/card-dark.png", "image/png"],
-  ["/img/loop-light.gif", "site/img/loop-light.gif", "image/gif"],
-  ["/img/loop-dark.gif", "site/img/loop-dark.gif", "image/gif"],
-  ["/img/loop-still-light.png", "site/img/loop-still-light.png", "image/png"],
-  ["/img/loop-still-dark.png", "site/img/loop-still-dark.png", "image/png"]
+  ["/img/board-2-light.png", "site/img/board-2-light.png", "image/png"],
+  ["/img/board-2-dark.png", "site/img/board-2-dark.png", "image/png"],
+  ["/img/board-2-light-2x.png", "site/img/board-2-light-2x.png", "image/png"],
+  ["/img/board-2-dark-2x.png", "site/img/board-2-dark-2x.png", "image/png"],
+  ["/img/og-board-2.png", "site/img/og-board-2.png", "image/png"],
+  ["/img/loop-3-light.gif", "site/img/loop-3-light.gif", "image/gif"],
+  ["/img/loop-3-dark.gif", "site/img/loop-3-dark.gif", "image/gif"],
+  ["/img/loop-3-still-light.png", "site/img/loop-3-still-light.png", "image/png"],
+  ["/img/loop-3-still-dark.png", "site/img/loop-3-still-dark.png", "image/png"]
 ];
 
 // Read from disk, for server/local.mjs, the tests and the picture scripts. `root` is the repository's top, as a URL.
