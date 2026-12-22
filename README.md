@@ -9,7 +9,7 @@
 
 **[Add to Claude](https://bridge.hermitsh.ai/add)** · [Try the board first](https://bridge.hermitsh.ai/preview)
 
-No new account. Free.
+In Claude's connectors directory. No new account. Free.
 
 ## Say one of these
 

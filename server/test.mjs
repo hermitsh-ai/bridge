@@ -443,7 +443,7 @@ const browser = { accept: "text/html,application/xhtml+xml,*/*;q=0.8", "user-age
 const go = (p, init = {}) => handle(new Request("https://x.test" + p, { ...init, headers: { ...browser, ...(init.headers || {}) } }), assets, countEnv);
 const added = await go("/add");
 assert.equal(added.status, 302);
-assert.equal(added.headers.get("location"), "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bridge&connectorUrl=https%3A%2F%2Fx.test%2Fmcp");
+assert.equal(added.headers.get("location"), "https://claude.ai/directory/bridge-hermitsh", "Add to Claude opens Bridge in Claude's connectors directory");
 const started = await go("/start");
 assert.equal(started.status, 302);
 assert.equal(started.headers.get("location"), "https://claude.ai/new?q=" + encodeURIComponent(FIRST_PROMPT));
@@ -616,11 +616,14 @@ assert.ok(!/example|made-up|sample/i.test(FIRST_PROMPT));
 const front = await (await go("/")).text();
 // The landing page keeps every way to save a tap: the add link, the first message ready to send, and Copy
 for (const bit of ["href=\"/add\"", "href=\"/start\"", `<p class="msg" id="msg">${FIRST_PROMPT.replaceAll("'", "&#39;")}</p>`, 'data-copy="msg"', "class=\"only-phone note\"",
-  "Use your phone&rsquo;s browser for this step, not the Claude app.", "If Claude asks to use it, tap Allow once, or Always allow to stop it asking."]) assert.ok(front.includes(bit), "landing: " + bit);
+  "Use your phone&rsquo;s browser for this step, not the Claude app."]) assert.ok(front.includes(bit), "landing: " + bit);
+// The line about Allow moved to /help, so the landing page stays within 200 words with the listing
+assert.ok(!front.includes("tap Allow once") && file("../site/help.html").includes("If Claude asks to use it, tap Allow once, or Always allow to stop it asking."), "the Allow line is on /help, not the landing page");
 // What moved to /help is there, filled in: the address to add by hand, the add link in the walk-through, both tools as one
 const helpPage = await (await go("/help")).text();
 for (const bit of ["https://x.test/mcp", "https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Bridge&amp;connectorUrl=https%3A%2F%2Fx.test%2Fmcp",
-  "signed in to the Claude account you want", "an owner adds it for the organization", "wait for me to say", "https://connect.hermitsh.ai/add"]) assert.ok(helpPage.includes(bit), "/help: " + bit);
+  "signed in to the Claude account you want", "an owner adds it for the organization", "wait for me to say", 'href="/add/custom"']) assert.ok(helpPage.includes(bit), "/help: " + bit);
+assert.ok(!helpPage.includes("connect.hermitsh.ai"), "/help: with a listing, both tools as one connector adds nothing, so it is not offered");
 assert.ok(!front.includes("{{"), "every placeholder is filled");
 assert.ok(!front.includes("choose Always allow"), "the permission prompt is offered as a choice");
 assert.equal((front.match(/class="btn primary"/g) || []).length, 1, "one main button");
@@ -751,7 +754,7 @@ assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out u
   // The wording check's note: removing the old name takes every plugin installed from it, Answers Are In's too, which is
   // added again from its page; someone with only Answers Are In there leaves it
   assert.ok(flat(boardPage).includes("Its marketplace used to be called `hermitsh`. If you added Bridge under that name, remove it first with `/plugin marketplace remove hermitsh`, then add it again as above. That removes every plugin installed from `hermitsh`. If Answers Are In's was one of them, add it again from [its page](https://github.com/hermitsh-ai/answers-are-in/blob/main/docs/survey-page.md). Your board stays in your claude.ai account. If you have only Answers Are In under that name, leave it: the two no longer clash."), "board-page: the note on the old name, word for word");
-  assert.ok(flat(file("../docs/developers.md")).includes("On 22 December 2026, hermitsh tried installing `hermitsh-bridge@hermitsh-bridge` from a local folder, and it worked; it hasn't yet been tried from GitHub."), "developers: tried from a local folder, not yet from GitHub");
+  assert.ok(flat(file("../docs/developers.md")).includes("On 22 December 2026, hermitsh installed `hermitsh-bridge@hermitsh-bridge` from GitHub, beside Answers Are In's plugin, and both worked."), "developers: installed from GitHub, beside Answers Are In's plugin");
 }
 for (const line of ["It shows the board as it stands. The connector stores nothing from your board.", "the plugin adds its own files and the Bridge connector. No program runs.",
   "**In your browser:** the card and the page keep your unsent replies and which lines they have shown you. The card drops each once it is 30 days old, the next time a card opens; the page drops them once its board has gone 30 days unused, the next time it opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
@@ -929,7 +932,7 @@ const replaced = {
   "With the optional connector, the same board also appears as a card inside the chat.": "The plugin also adds the Bridge connector, so the same board can appear as a card inside the chat.",
   // The counted steps name the button as the new page does
   "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown.":
-    "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; opening Claude with the first message; Claude connecting; and a board being shown.",
+    "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude, or the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.",
   // Claude's connectors page, where Anthropic's help now sends people, in place of "Settings, then Connectors"
   "It needs the claude.ai artifacts connector, which is the connector that lets Claude make and keep pages on claude.ai; connect it in Claude under Settings, then Connectors.":
     "Connect it in Claude: in a browser, open https://claude.ai/customize/connectors; in the desktop app, choose Customize, then Connectors.",
@@ -950,7 +953,7 @@ const replaced = {
     "The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each once it is 30 days old, the next time a card opens in that browser.",
   // Nobody can know who has installed it, and a version number there goes out of date
   "As of 22 December 2026, nobody has installed `hermitsh-bridge@hermitsh` from GitHub.":
-    "On 22 December 2026, hermitsh tried installing `hermitsh-bridge@hermitsh-bridge` from a local folder, and it worked; it hasn't yet been tried from GitHub.",
+    "On 22 December 2026, hermitsh installed `hermitsh-bridge@hermitsh-bridge` from GitHub, beside Answers Are In's plugin, and both worked.",
   "Success: \"Successfully added marketplace: hermitsh\"; the uninstall of the old name either works or says it isn't installed; the install exits 0; the list shows `hermitsh-bridge`, the version in `plugin/.claude-plugin/plugin.json` (0.3.1 on 22 December 2026), enabled; the details show one skill, `board`.":
     "Success: removing the marketplace's old name, `hermitsh`, either works or says it isn't there; \"Successfully added marketplace: hermitsh-bridge\"; the install exits 0; the list shows `hermitsh-bridge`, the version in `plugin/.claude-plugin/plugin.json`, enabled; the details show one skill, `board`.",
   // The marketplace is hermitsh-bridge: Claude Code holds one marketplace per name, and Answers Are In's was also hermitsh
@@ -977,7 +980,7 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
   assert.equal(r.status, 200);
   assert.match(r.headers.get("content-type"), /^text\/html/);
   assert.equal(r.headers.get("content-security-policy"), (await get("/privacy")).headers.get("content-security-policy"), "/help: the pages' own policy");
-  for (const id of ["add", "phone", "account", "walk-through", "by-hand", "plans", "one-connector", "using", "examples", "no-board", "remove", "plugin", "questions"]) assert.ok(help.includes(` id="${id}"`), "/help#" + id);
+  for (const id of ["add", "phone", "account", "walk-through", "by-hand", "claude-code", "plans", "using", "examples", "no-board", "remove", "plugin", "questions"]) assert.ok(help.includes(` id="${id}"`), "/help#" + id);
   assert.ok(!help.includes("{{") && help.includes("https://x.test/mcp") && help.includes("https://claude.ai/customize/connectors"), "/help: filled in");
   assert.ok(help.includes('<a class="btn primary" href="/add" target="_blank" rel="noopener">Add to Claude</a>'), "/help: the add button, so the account note has its button");
   // The Directory asks the documentation for how it works, troubleshooting, removal and at least three working examples
@@ -985,9 +988,9 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
   // What the Directory's documentation and the landing page standard need there before the landing page is cut: adding it by
   // button and by hand, which browser and account, the plans, using it, no board, removing it, support, privacy, the plugin
   const helpText = flat(help.replace(/<[^>]+>/g, " ").replaceAll("&rsquo;", "'").replaceAll("&ldquo;", '"').replaceAll("&rdquo;", '"')).replace(/ ([.,;:!?])/g, "$1");
-  for (const line of ["Free, and you need a Claude account. A free Claude plan has room for one connector you add yourself. New and in beta.",
+  for (const line of ["Free, and you need a Claude account. In Claude's connectors directory. New and in beta.",
     "Use your phone's browser for this step, not the Claude app.", "check it is signed in to the Claude account you want",
-    "On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it. An owner also removes it.", "Add both as one connector",
+    "On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it. An owner also removes it.", "Add it as a custom connector: this opens Claude's add dialog with it filled in. Or step by step:",
     "If Claude asks to use it, tap Allow once, or Always allow to stop it asking.", "In that chat, open + then Connectors, and check Bridge is on.",
     "Add it in Claude. In a browser, open Claude's connectors page. In the Claude desktop app, choose Customize, then Connectors. Choose Add, then Add custom connector. Paste the address, give it any name, and confirm.",
     "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it. Open its three-dot menu, choose Remove, and confirm.",
@@ -1025,7 +1028,7 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
   // The landing page links it in plain view, just under the button
   // The landing page links it where people get stuck, after the permission line, and first in the footer
   const home = file("../site/landing.html");
-  assert.ok(home.includes('Always allow to stop it asking. No board? <a href="/help{{VIA}}#no-board">Help</a></p>'), "landing: No board? Help, straight to that part of /help");
+  assert.ok(home.includes('<p class="note">No board? <a href="/help{{VIA}}#no-board">Help</a></p>'), "landing: No board? Help, straight to that part of /help");
   assert.ok(/<footer>\s*<p><a href="\/help\{\{VIA\}\}">Help<\/a> · <a href="\/privacy">Privacy<\/a> · <a href="https:\/\/hermitsh\.ai\/terms">Terms<\/a>/.test(home), "landing: Help, Privacy, Terms first in the footer");
   assert.ok((await (await get("/sitemap.xml")).text()).includes("<loc>https://x.test/help</loc>"), "the sitemap lists /help");
 }
@@ -1134,15 +1137,24 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "More from hermitsh: Answers Are In · SHrimp · Quest · Mese · hermitsh.ai": "Help · Privacy · Terms · Feedback · Source · More from hermitsh",
     // The marketplace is hermitsh-bridge
     "In Claude Code, run /plugin marketplace add hermitsh-ai/bridge, then /plugin install hermitsh-bridge@hermitsh, and say \"set up a Bridge board for this project\".": "In Claude Code, run /plugin marketplace add hermitsh-ai/bridge, then /plugin install hermitsh-bridge@hermitsh-bridge, and say \"set up a Bridge board for this project\".",
+    // Add to Claude opens Bridge in Claude's connectors directory
+    "In Claude, tap Add, then Connect if it is shown.": "On Bridge's page there, sign in if it asks, press the button at the top to add it, then Connect if it is shown.",
+    "The button opens Claude in this browser: check it is signed in to the Claude account you want.": "The button opens Bridge in Claude's connectors directory, in this browser: check it is signed in to the Claude account you want.",
+    // The free-plan sentence moved next to the steps by hand, where it applies
+    "On a free Claude plan you can add one custom connector.": "A free Claude plan has room for one connector you add yourself."
   };
+  // Dropped because the listing makes it add nothing: with Bridge in Claude's connectors directory, adding both tools as one
+  // connector saves no one a custom connector
+  const goneWithListing = ["Using Answers Are In too, or on the free plan?", "Add both as one connector instead of this one: it carries Bridge and Answers Are In together."];
   // Dropped because it was untrue: browser copies go once they are 30 days old, as /privacy says, not after 30 days unused
   const untrueOnLanding = ["They stay on your device, and are dropped the next time a card opens after 30 days unused."];
   const now = ["../site/landing.html", "../site/help.html", "../site/privacy.html"].map(p => pageSentences(file(p)).join("\n")).join("\n");
   assert.ok(landingWas.length > 50, "the landing page's sentences are listed");
   for (const [old, n] of Object.entries(replacedOnLanding)) assert.ok(landingWas.includes(old) && !now.includes(old) && now.includes(n), "replaced: " + old);
   for (const t of untrueOnLanding) assert.ok(landingWas.includes(t) && !now.includes(t), "dropped as untrue: " + t);
+  for (const t of goneWithListing) assert.ok(landingWas.includes(t) && !now.includes(t), "dropped with the listing: " + t);
   assert.ok(now.includes("Each is dropped once it is 30 days old, the next time a Bridge card opens in that browser."), "/privacy says when browser copies go");
-  assert.deepEqual(landingWas.filter(t => !(t in replacedOnLanding) && !untrueOnLanding.includes(t) && !now.includes(t)), [], "sentences of the landing page on none of the landing page, /help or /privacy");
+  assert.deepEqual(landingWas.filter(t => !(t in replacedOnLanding) && !untrueOnLanding.includes(t) && !goneWithListing.includes(t) && !now.includes(t)), [], "sentences of the landing page on none of the landing page, /help or /privacy");
 }
 
 // ── the landing page, to the standard ──
@@ -1151,7 +1163,11 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   const words = text.split(" ").filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   assert.ok(words <= 200, "the landing page has " + words + " words; the standard allows 200");
   // Under the button, the three sentences, exactly
-  assert.ok(page.includes('<a class="btn primary" href="/add" target="_blank" rel="noopener">Add to Claude</a>\n<p class="under">Free, and you need a Claude account. New and in beta.</p>'), "landing: the button and the two sentences under it");
+  assert.ok(page.includes('<a class="btn primary" href="/add" target="_blank" rel="noopener">Add to Claude</a>\n<p class="under">Free, and you need a Claude account. In Claude&rsquo;s connectors directory. New and in beta.</p>'), "landing: the button and the three sentences under it");
+  // Step 1 says what a person signed out meets, without naming the listing's button; the custom route is on /help, beside
+  // the free-plan sentence, so the landing page links there rather than straight to /add/custom
+  assert.ok(page.includes('Add to Claude</a>. In Claude&rsquo;s connectors directory, sign in if it asks, add it, then Connect if shown.</p><p class="note">No luck? <a href="/help#by-hand">Add it by hand</a>.</p>'), "landing: step 1, and the way by hand");
+  assert.ok(!page.includes("/add/custom") && !page.includes('<svg class="draw"'), "landing: no straight link to the custom route, and no drawing of the add dialog's buttons");
   // The whole board, first: the card full screen, the site's own picture, its size set, said to be made up, and a tap opens
   // the same board in the demo, full screen
   assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/main-dark.png 1040w, /img/main-dark-2x.png 2080w"') && page.includes('<img src="/img/main-light.png" srcset="/img/main-light.png 1040w, /img/main-light-2x.png 2080w"') && page.includes('width="1040" height="753" alt="A Bridge card, full screen,'), "landing: the whole board, on the card");
@@ -1168,11 +1184,11 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   assert.ok(page.includes('alt="A reply is typed on the card\'s first line and sent, it arrives in the chat as one message, and the board shown again says what moved."') && file("../README.md").includes("A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved."), "landing: the loop has the README's words");
   assert.ok(page.includes('<div class="under-loop"><span>Made-up content.</span><button type="button" hidden>Pause</button></div>'), "landing: Made-up content, beside Pause");
   assert.ok(/prefers-reduced-motion: reduce/.test(page) && /saveData/.test(page) && /IntersectionObserver/.test(page), "landing: moves only on screen, never for less motion or less data");
-  // No picture but the site's own, and the drawing says only Add and Connect
+  // No picture but the site's own
   assert.deepEqual([...page.matchAll(/(?:src|srcset)="([^"]+)"/g)].map(m => m[1]).filter(u => !u.startsWith("/img/")), [], "landing: only the site's own pictures");
   for (const m of page.matchAll(/(?:src|srcset|href)="(\/img\/[^"]+)"/g)) for (const u of m[1].split(",").map(c => c.trim().split(" ")[0])) assert.equal((await get(u)).status, 200, u);
-  assert.deepEqual([...page.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]), ["Add", "Connect"], "landing: the drawing says only Add and Connect");
-  assert.ok(!/<svg class="draw"[\s\S]*?(<image|<use|href=)[\s\S]*?<\/svg>/.test(page), "landing: the drawing is drawn, not copied");
+  // The drawing of the add dialog's Add and Connect buttons went with the listing: the listing's own button is not named
+  assert.ok(![...page.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].length, "landing: no drawn button labels");
   // The last lines
   assert.ok(page.includes('<p><a href="/help">Help</a> · <a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a> · <a href="/feedback">Feedback</a> · <a href="https://github.com/hermitsh-ai/bridge">Source</a> · <a href="https://hermitsh.ai/">More from hermitsh</a></p>\n<p>© 2026 Woods LLC. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>'), "landing: the last lines");
   for (const bad of ["keeps nothing", "no logs", "no tracking"]) assert.ok(!text.includes(bad), "landing never says: " + bad);
@@ -1182,11 +1198,11 @@ for (const [name, text] of [...everyPage, ["landing", front], ["/help", file("..
 // Every link to add it, to start a chat with it, or to Claude opens in a new tab, so the page is there to come back to. noopener
 // only: noreferrer would drop where the press came from, and the step would count as direct.
 for (const [name, page] of [["landing", front], ["/help", await (await go("/help")).text()]]) {
-  for (const m of page.matchAll(/<a\b[^>]*href="(\/add|\/start|https:\/\/claude\.ai\/[^"]*|https:\/\/connect\.hermitsh\.ai\/add)"[^>]*>/g)) assert.ok(/ target="_blank" rel="noopener"/.test(m[0]), name + ": a new tab for " + m[1]);
+  for (const m of page.matchAll(/<a\b[^>]*href="(\/add(?:\/custom)?|\/start|https:\/\/claude\.ai\/[^"]*|https:\/\/connect\.hermitsh\.ai\/add)"[^>]*>/g)) assert.ok(/ target="_blank" rel="noopener"/.test(m[0]), name + ": a new tab for " + m[1]);
   assert.ok(!/noreferrer/.test(page), name + ": noreferrer would lose where a press came from");
 }
 // The privacy page names the counted steps as the pages name them, and says who feedback goes to
-assert.ok(privacyPage.includes("pressing Add to Claude; opening Claude with the first message; Claude connecting; and a board being shown.") && keeps.includes("pressing Add to Claude; opening Claude with the first message; Claude connecting; and a board being shown."), "the counted steps, by the pages' names");
+assert.ok(privacyPage.includes("pressing Add to Claude, or the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.") && keeps.includes("pressing Add to Claude, or the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown."), "the counted steps, by the pages' names");
 assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doesn&rsquo;t name."), "privacy: the feedback is given to no one it doesn't name");
 // ── try-it page ──
 // /preview, where every post links, shows the card and nothing else: no stand-in chat, no tools, nothing for developers.
@@ -1324,4 +1340,39 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   } finally { globalThis.fetch = realFetch; }
   assert.ok(file("../site/feedback.html").includes("said.textContent = out.error"), "Bridge's form shows what the server says");
 }
+// ── the listing ──
+// Bridge is in Claude's connectors directory, where adding it is one press, signed in or out. Add to Claude goes there;
+// /add/custom keeps Claude's add dialog, for anyone the listing fails for. Both count the press with its label, and go to
+// the same place with or without one. server/rpc.js and server/tags.json are Answers Are In's, byte for byte.
+{
+  const LISTING = "https://claude.ai/directory/bridge-hermitsh", DIALOG = "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bridge&connectorUrl=https%3A%2F%2Fx.test%2Fmcp";
+  assert.ok(file("mcp.js").includes(`listing: "${LISTING}",`), "the listing's address is pinned");
+  const counted = [], env = { EVENTS: { writeDataPoint: p => counted.push(p.blobs) } };
+  for (const [p, to, step, label] of [["/add", LISTING, "add", "none"], ["/add?via=itch", LISTING, "add", "itch"], ["/add/custom", DIALOG, "custom", "none"], ["/add/custom?via=itch", DIALOG, "custom", "itch"]]) {
+    const r = await handle(new Request("https://x.test" + p, { headers: browser }), assets, env);
+    assert.equal(r.status, 302, p);
+    assert.equal(r.headers.get("location"), to, p + " goes to " + to);
+    assert.deepEqual(counted.at(-1), [step, "direct", label], p + " is counted as " + step + ", with its label");
+  }
+  // The pages say Bridge is in the directory, how to add it there, and the custom connector second; none claims more than
+  // being in the directory, and none says how many connectors a free plan allows from it
+  const pages = [["landing", file("../site/landing.html")], ["help", file("../site/help.html")], ["README", file("../README.md")], ["llms.txt", file("../site/llms.txt")], ["docs/help.md", file("../docs/help.md")], ["privacy", file("../site/privacy.html")], ["what-it-keeps", file("../docs/what-it-keeps.md")]];
+  for (const [name, text] of pages) {
+    assert.doesNotMatch(text, /(approved|verified|official|endorsed|featured|reviewed)[^.]{0,60}directory|directory[^.]{0,60}(approved|verified|official|endorsed|featured|reviewed)/i, name + " claims nothing beyond being in the directory");
+    if (name !== "help") assert.ok(!text.includes("room for one connector"), name + " says nothing about how many connectors a free plan allows");
+  }
+  const helpFile = file("../site/help.html");
+  // The free-plan sentence sits only beside the steps by hand, where it applies: one custom connector
+  const byHand = helpFile.slice(helpFile.indexOf('id="by-hand"'), helpFile.indexOf('id="claude-code"'));
+  assert.ok(helpFile.split("room for one connector").length === 2 && byHand.includes('<p class="small">A free Claude plan has room for one connector you add yourself.</p>'), "/help: the free-plan sentence, beside the steps by hand only");
+  assert.ok(helpFile.includes('<p class="small">Free, and you need a Claude account. In Claude&rsquo;s connectors directory. New and in beta.</p>'), "/help: under the button");
+  assert.ok(helpFile.includes('<p>On Bridge&rsquo;s page there, sign in if it asks, press the button at the top to add it, then Connect if it is shown.</p>'), "/help: the step there");
+  assert.ok(helpFile.includes('<p>The button opens Bridge in Claude&rsquo;s connectors directory, in this browser: check it is signed in to the Claude account you want.'), "/help: which account");
+  assert.ok(helpFile.includes('<p><a href="/add/custom{{VIA}}" target="_blank" rel="noopener">Add it as a custom connector</a>: this opens Claude&rsquo;s add dialog with it filled in. Or step by step:</p>') && helpFile.indexOf("/add/custom{{VIA}}") > helpFile.indexOf('id="by-hand"'), "/help: the custom connector, before the steps by hand");
+  assert.ok(file("../README.md").includes("In Claude's connectors directory. No new account. Free."), "README: in the directory");
+  const llms = file("../site/llms.txt");
+  assert.ok(llms.includes("{{ORIGIN}}/add opens Bridge's page in Claude's connectors directory, " + LISTING + ", where the person signs in if asked, presses the button at the top to add it, then Connect if shown. If that doesn't work for them, {{ORIGIN}}/add/custom opens Claude's add dialog with this connector filled in, as a custom connector.") && !llms.includes("connect.hermitsh.ai"), "llms.txt: the listing first, the custom connector second");
+  for (const [name, text] of [["privacy", file("../site/privacy.html")], ["what-it-keeps", file("../docs/what-it-keeps.md")]]) assert.ok(text.includes("pressing Add to Claude, or the link to add it as a custom connector;"), name + ": the new step is named");
+}
+
 console.log("ok: the connector answers as it should");

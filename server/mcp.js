@@ -140,5 +140,7 @@ export const handle = (request, assets, env) => serve(request, {
   uriPrefix: "ui://bridge/",
   cardName: "Bridge card",
   maxBytes: 300000,
-  firstPrompt: FIRST_PROMPT
+  firstPrompt: FIRST_PROMPT,
+  // Its page in Claude's connectors directory, where Add to Claude goes: it works signed in and signed out
+  listing: "https://claude.ai/directory/bridge-hermitsh",
 }, env);

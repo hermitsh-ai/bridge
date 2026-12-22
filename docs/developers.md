@@ -56,7 +56,7 @@ Worker or its cron is ever removed, give Bridge the same cron first.
 
 ## For maintainers: check that the plugin installs
 
-On 22 December 2026, hermitsh tried installing `hermitsh-bridge@hermitsh-bridge` from a local folder, and it worked; it hasn't yet been tried from GitHub. Whoever first has the `claude`
+On 22 December 2026, hermitsh installed `hermitsh-bridge@hermitsh-bridge` from GitHub, beside Answers Are In's plugin, and both worked. Whoever first has the `claude`
 command should run this once, and again after any push that changes `plugin/` or `.claude-plugin/`. It takes about
 two minutes. The commands are from Claude Code's plugin docs (code.claude.com/docs/en/plugins/cli-reference.md); the
 exact wording of the output may differ between versions.
