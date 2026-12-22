@@ -325,6 +325,13 @@ for (const [name, html] of [["landing", front], ["privacy", privacyPage], ["feed
 // What hermitsh can see in Cloudflare's dashboard, as Counsel's item 20 words it
 assert.ok(privacyPage.includes("In Cloudflare&rsquo;s dashboard, for up to 31 days, hermitsh can see which addresses on this site were asked for, by what kind of browser, how many requests failed and how much computing time they used. For a request that Cloudflare&rsquo;s security rules stopped, it can also see the IP address it came from. Not what they held."), "Counsel item 20");
 assert.ok(!privacyPage.includes("hermitsh sees counts"), "the old sentence is gone");
+// Counsel item 21: a deletion is asked for through the form, which hermitsh reads, not by mail only the owner reads
+assert.ok(privacyPage.includes("To have something you sent deleted sooner, send another message through <a href=\"/feedback\">the form</a>. Say roughly when you sent it and what it said."), "Counsel item 21");
+assert.ok(!/deleted sooner, write to/.test(privacyPage), "no page promises a deletion by mail");
+// The age line (legal/age-line.md): on the privacy page, before who runs it; Bridge has no accounts, so the first sentence only
+const age = privacyPage.indexOf("<p>You need to be 18 or older, the same as for a Claude account.</p>");
+assert.ok(age > 0 && age < privacyPage.indexOf("Who runs it, and who to write to"), "the age line, before who runs it");
+assert.ok(!privacyPage.includes("a child has made an account"), "no account sentence where there are no accounts");
 
 // Line endings: nothing the server sends, and not the board page, holds a carriage return, whatever the checkout
 for (const p of ["/", "/privacy", "/feedback", "/preview", "/card.html", "/preview-data.js", "/llms.txt", "/logo.svg", "/robots.txt", "/sitemap.xml"]) {
