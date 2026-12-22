@@ -39,7 +39,7 @@
       t("sports-day", "wait", "Tom", "Put in the sports day results", "They go on page four.", 1, { waitingOn: "the school, who promised them by Wednesday" }),
       t("planting-tip", "wait", "Maya", "Add a planting tip from the garden club", "A short box beside the interview.", 2, { waitingOn: "the garden club, who meet on Tuesday" }),
       t("print-run", "wait", "Printer", "Print 300 copies for the library", "Tom delivers them the same day.", 3, { waitingOn: "the printer's next free day, Monday" }),
-      t("advert-terms", "wait", "Omar", "Send advertisers the terms for the summer issue", "The back page goes to whoever has it.", 4, { waitingOn: "you, once the café's offer is settled" }),
+      t("advert-terms", "wait", "Omar", "Send advertisers the terms for the summer issue", "The back page goes to whoever has it.", 4, { waitingOn: "the café's offer being settled" }),
       t("layout", "next", "Design chat", "Lay out the newsletter", "Once the lead story is in.", 1),
       t("proofread", "next", "Priya", "Proofread the whole issue", "After the layout.", 2),
       t("test-send", "next", "Mailing chat", "Send a test copy to yourself", "After the proofread.", 3),
