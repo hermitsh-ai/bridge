@@ -480,8 +480,9 @@ summary::-webkit-details-marker { display: none; }
   var embedNs;                 // undefined until asked; null where the page can't embed
   var surveyOpen = null;       // { id, handle } while a survey is open over the board
   function canEmbed() { return !!embedNs && typeof embedNs.render === "function"; }
-  // Once answered, what happens next, in words as well as by the tick: on the line's button and in the open survey's header
-  function surveySaid(it) { return tickSent(it) ? "Told " + coordinator() + " you\u2019ve answered" : tickFor(it) ? "Answered \u00B7 Send all tells " + coordinator() : ""; }
+  // Once the survey says it is finished with, what happens next, in words as well as by the tick: on the line's button and in the open
+  // survey's header. "Done", not "Answered": the person may have left some questions alone, and the survey page says how many
+  function surveySaid(it) { return tickSent(it) ? "Told " + coordinator() + " you\u2019ve finished" : tickFor(it) ? "Done \u00B7 Send all tells " + coordinator() : ""; }
   function surveyButton(it, url) {
     if (!url) {
       // Shown in the chat that keeps the board: the press asks that chat for it, and the person answers there
@@ -544,7 +545,7 @@ summary::-webkit-details-marker { display: none; }
   function surveyBack(id) {
     var it = items.filter(function (x) { return x.id === id; })[0];
     $("survey-done").hidden = false;
-    $("survey-said").textContent = (it && surveySaid(it)) || "Answered";
+    $("survey-said").textContent = (it && surveySaid(it)) || "Done";
   }
   function closeSurvey(quiet) {
     var was = surveyOpen;

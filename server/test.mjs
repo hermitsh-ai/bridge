@@ -709,7 +709,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.3", sha256: "31d4504c2dfddff898d4198c1d9b02a204431763c5f84d1c3785f9f63b04610b" };
+const PLUGIN_LOCK = { version: "0.4.3", sha256: "69f5955836dd64c5d6c950daa30dbf58dc2ba805c1394b0af998be376fa413b0" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1077,7 +1077,7 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.ok(skillT.includes("## A survey on a line") && skillT.includes('"Answers are in on the survey page for [id]."') && skillT.includes("it is never the yes for sending, spending, publishing, deleting or signing"), "the skill: a survey on a line");
   assert.ok(file("../plugin/skills/board/fields.md").includes("| `survey` |"), "fields.md: survey");
   // The wording check's words: what was told, who sets the tick, and that asking for a survey sends a message too
-  assert.ok(pageSource.includes('"Told " + coordinator() + " you\\u2019ve answered"') && !pageSource.includes("Answers sent to"), "the page says it told the chat, not that it sent the answers");
+  assert.ok(pageSource.includes('"Told " + coordinator() + " you\\u2019ve finished" : tickFor(it) ? "Done \\u00B7 Send all tells "') && pageSource.includes('surveySaid(it)) || "Done";') && !pageSource.includes("Answers sent to"), "the page says it told the chat, not that it sent the answers, and never that all was answered");
   assert.ok(boardPage.includes("Once you send your answers there, the line's tick is set for you; in its own tab, tick it yourself. Send all then tells Claude to read them."), "board-page.md: who sets the tick");
   assert.ok(file("../site/privacy.html").includes("When you press Send, or ask for a survey, the card hands your words to the chat app as your own message."), "the privacy page: a survey asked for");
   // Asked to show a survey, Claude has what to do, also when this chat doesn't hold its questions

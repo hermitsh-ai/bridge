@@ -121,14 +121,14 @@ try {
     const tall = await js(`return document.querySelector("#survey-body iframe").getBoundingClientRect().height;`);
     await at(0, 60, tall - 2400 + 2320); await sleep(200);   // "That's all", which is only there once the survey is at its end
     const back = await js(`return { said: document.getElementById("survey-said").textContent, focus: document.activeElement.id, wide: document.querySelector(".pop").scrollWidth <= document.querySelector(".pop").clientWidth };`);
-    check(back.said === "Answered \u00B7 Send all tells the planning chat" && back.focus === "survey-back" && back.wide && await seen("survey-back"), "answered, the header says what's next and offers Back to the board: " + back.said);
+    check(back.said === "Done \u00B7 Send all tells the planning chat" && back.focus === "survey-back" && back.wide && await seen("survey-back"), "answered, the header says what's next and offers Back to the board: " + back.said);
     st = await js(`const t = document.querySelector('[data-key="tick:pick-cover"]'); return { ticked: t.checked, name: t.getAttribute("aria-label"), send: document.getElementById("send-all").textContent, shown: !document.getElementById("survey-veil").hidden };`);
     check(st.ticked && st.name === "Answered: Choose the cover photo" && st.send === "Send all (1)" && st.shown, `{ answered: true } ticks the line, "${st.name}", and the survey stays open`);
 
     await key("Escape", "Escape", 27);
     const closed = await js(`return { hidden: document.getElementById("survey-veil").hidden, removed: window.__removed, focus: document.activeElement.getAttribute("data-key"), said: document.querySelector('[data-key="survey:pick-cover"] .sv-d').textContent };`);
     check(closed.hidden && closed.removed === 2 && closed.focus === "survey:pick-cover", "after That's all, Escape closes it, removes the embed and gives the focus back");
-    check(closed.said === "Answered \u00B7 Send all tells the planning chat", "the button says it is answered, in words: " + closed.said);
+    check(closed.said === "Done \u00B7 Send all tells the planning chat", "the button says it is done, in words: " + closed.said);
 
     // Send all: the button says it was sent, nothing under it moves, and then it is Send all (0) again
     const spot = () => js(`return document.getElementById("lanes").getBoundingClientRect().top + scrollY;`);
@@ -141,7 +141,7 @@ try {
       "Send all sends exactly the survey's message, in one ring");
     check(out.name === "Answered, sent: Choose the cover photo", "afterwards the line shows it was sent: " + out.name);
     const after = await js(`return document.querySelector('[data-key="survey:pick-cover"] .sv-d').textContent;`);
-    check(after === "Told the planning chat you\u2019ve answered", "and the button says so: " + after);
+    check(after === "Told the planning chat you\u2019ve finished", "and the button says so: " + after);
 
     let idle = ""; for (let i = 0; i < 30 && idle !== "Send all (0)"; i++) { await sleep(250); idle = await js(`return document.getElementById("send-all").textContent;`); }
     check(idle === "Send all (0)" && await spot() === before, "a few seconds later it is Send all (0) again");
@@ -150,7 +150,7 @@ try {
     await js(`document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(400);
     await js(`window.__emit({ answered: true }); window.__emit({ answered: true }); return 1;`); await sleep(300);
     const again = await js(`const r = { send: document.getElementById("send-all").textContent, said: document.getElementById("survey-said").textContent, title: document.querySelector("#survey-body > div").title }; document.getElementById("survey-back").click(); r.hidden = document.getElementById("survey-veil").hidden; return r;`); await sleep(200);
-    check(again.send === "Send all (0)" && again.said === "Told the planning chat you\u2019ve answered" && again.hidden && again.title === "Survey for Choose the cover photo", "answered again after it was sent: nothing more to send, and Back to the board closes it");
+    check(again.send === "Send all (0)" && again.said === "Told the planning chat you\u2019ve finished" && again.hidden && again.title === "Survey for Choose the cover photo", "answered again after it was sent: nothing more to send, and Back to the board closes it");
 
     // A survey shown in the chat: one press asks the chat that keeps the board for it, and nothing else goes
     await js(`document.querySelector('[data-key="row:venue"] summary, [data-key="row:venue"]').click(); return 1;`); await sleep(300);
