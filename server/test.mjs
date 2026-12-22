@@ -966,6 +966,8 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.equal(quietOf({ lane: "now", since: "Monday" }), "no change since Monday");
   assert.equal(quietOf({ lane: "you", since: "18 Dec" }), "no change since 18 Dec");
   assert.equal(quietOf({ lane: "now", since: "9:15 AM" }), "", "a time is today");
+  for (const t of ["3pm", "3 PM", "11am", "noon", "Today", "just now"]) assert.equal(quietOf({ lane: "now", since: t }), "", t + " is a time today, not a day");
+  for (const d of ["Monday", "18 Dec", "Dec 18", "yesterday", "Snowdon day"]) assert.ok(quietOf({ lane: "now", since: d }).startsWith("no change since"), d + " is a day");
   assert.equal(quietOf({ lane: "next", since: "Monday" }), "", "Queued is never marked");
   assert.equal(quietOf({ lane: "now", since: "" }), "");
   // "Last change" is easy to see

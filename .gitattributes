@@ -1,6 +1,0 @@
-# Every text file has LF line endings in every checkout, on any computer, so what is deployed is what the
-# repository holds.
-* text=auto eol=lf
-# Pictures are bytes, never text.
-*.png binary
-*.gif binary

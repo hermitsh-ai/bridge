@@ -338,7 +338,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const freshOf = it => { const m = S.marks?.lines[it.id]; return m === "new" ? '<span class="fresh">new</span>' : m ? '<span class="fresh">moved</span>' : ""; };
   // A line that needs you, is being worked on or is waiting says when it last changed, if that was an earlier day: Claude
   // sends "since" as a time ("9:15 AM") for today and as a day ("18 Dec", "Monday") for any day before.
-  const quietOf = it => ["you", "now", "wait"].includes(it.lane) && it.since && !/\d:\d\d|\b(am|pm)\b|today|now/i.test(it.since) ? `no change since ${esc(it.since)}` : "";
+  const quietOf = it => ["you", "now", "wait"].includes(it.lane) && it.since && !/\d:\d\d|\d\s*(am|pm)\b|\b(am|pm|noon|midnight|today|now)\b/i.test(it.since) ? `no change since ${esc(it.since)}` : "";
   const tagOf = it => [freshOf(it), flagsOf(it), it.due && it.lane !== "done" ? `due ${esc(it.due)}` : "", teamsOf(it).map(shortOf).map(esc).join("+")].filter(Boolean).join(" · ");
 
   function row(l, it) {
