@@ -90,6 +90,13 @@ button.sv { width: 100%; background: none; font: inherit; text-align: left; }
 .pop-done[hidden] { display: none; }
 .pop-done .btn { flex: none; min-height: 2.75rem; }
 .pop-body { min-height: 12rem; padding: 0.5rem; overflow: auto; overscroll-behavior: contain; }   /* only this scrolls; the embed inside takes its height from the survey */
+/* While a survey is open the board behind it stays still, so there is one thing to scroll. On a phone the survey gets the whole width */
+html.is-over { overflow: hidden; }
+@media (max-width: 40rem) {
+  .veil { padding: 0; align-items: stretch; }
+  .pop { width: 100%; max-height: none; border: 0; }
+  .pop-body { flex: 1; padding: 0; }
+}
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .said.top { font: 400 0.6875rem/1.35 var(--label); }
 
@@ -510,6 +517,7 @@ summary::-webkit-details-marker { display: none; }
     $("survey-done").hidden = true;
     if (surveySaid(it)) surveyBack(it.id);
     $("survey-veil").hidden = false;
+    document.documentElement.classList.add("is-over");
     var mine = surveyOpen = { id: it.id, handle: null };
     // The survey is told one thing, that it is on a board: its last words then leave telling Claude to Send all
     try {
@@ -540,6 +548,7 @@ summary::-webkit-details-marker { display: none; }
     surveyOpen = null;
     if (was && was.handle && typeof was.handle.remove === "function") { try { was.handle.remove(); } catch (e) {} }
     $("survey-veil").hidden = true;
+    document.documentElement.classList.remove("is-over");
     $("survey-body").textContent = "";
     // The focus goes back to the line's button: the one drawn now, since a redraw may have replaced the one pressed
     if (!quiet && was) {

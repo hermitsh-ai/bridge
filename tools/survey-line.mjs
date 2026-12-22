@@ -10,6 +10,7 @@
 //  - the way back is always in view: the header stays while a long survey scrolls, "Back to the board" appears in it once
 //    the survey is answered, and Escape closes the survey from the board and, passed on by the survey as { close: true },
 //    from inside it (a real page of another site here, so the board can't hear its keys, as on claude.ai);
+//  - only the survey scrolls: the board behind it stays still until it is closed; on a phone the survey has the whole width;
 //  - closing removes the embed and gives the focus back; after Send all, nothing below the button moves;
 //  - where the page can't embed, the button opens the survey in its own tab; a link that isn't a claude.ai artifact shows
 //    no survey at all;
@@ -95,13 +96,17 @@ try {
     check(open.shown && open.calls.length === 1 && JSON.stringify(open.calls[0]) === JSON.stringify({ server: "Artifacts", tool: "render_artifact", input: { slug: SURVEY, input: { board: true } } }) && open.title === "Choose the cover photo" && open.focus === "survey-close",
       "it opens over the board, as an embed of its own link only, told just that it is on a board, focus on Close");
 
+    // Made taller than the window, the board still doesn't scroll while the survey is open
+    const still = await js(`const p = document.querySelector(".page"); p.style.minHeight = "3000px"; const h = document.documentElement, held = getComputedStyle(h).overflowY === "hidden", f = document.querySelector("#survey-body iframe").getBoundingClientRect(); p.style.minHeight = ""; return { held, w: f.width, left: f.left };`);
+    check(still.held && (touch ? still.w === W && still.left === 0 : still.w > 600), `only the survey scrolls, and it is ${Math.round(still.w)} px wide in ${W}`);
+
     // Inside the survey, as a person: a press in its box, then Escape, which only the survey hears
     const at = async (e, x, y) => { const p = await js(`const r = document.querySelector("#survey-body iframe").getBoundingClientRect(); return { x: r.left, y: r.top };`); for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x: p.x + x, y: p.y + y, button: "left", clickCount: 1 }); await sleep(250); return e; };
     await at(0, 60, 40);
     const inside = await js(`window.__keys = 0; document.addEventListener("keydown", () => window.__keys++, true); return document.activeElement.tagName;`);
     // Not waited for: the survey goes away with the press, and a frame that has gone never answers for it
     cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }).catch(() => {}); await sleep(500);
-    const esc = await js(`return { hidden: document.getElementById("survey-veil").hidden, heard: window.__keys, removed: window.__removed, focus: document.activeElement.getAttribute("data-key"), ticked: document.querySelector('[data-key="tick:pick-cover"]').checked, sent: window.__writes.length };`);
+    const esc = await js(`return { hidden: document.getElementById("survey-veil").hidden && getComputedStyle(document.documentElement).overflowY !== "hidden", heard: window.__keys, removed: window.__removed, focus: document.activeElement.getAttribute("data-key"), ticked: document.querySelector('[data-key="tick:pick-cover"]').checked, sent: window.__writes.length };`);
     check(inside === "IFRAME" && esc.heard === 0 && esc.hidden && esc.removed === 1 && esc.focus === "survey:pick-cover" && !esc.ticked && esc.sent === 0, "Escape pressed inside the survey closes it, ticks nothing and gives the focus back");
     await js(`document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(500);
 
