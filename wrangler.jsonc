@@ -14,8 +14,9 @@
   "d1_databases": [{ "binding": "FEEDBACK", "database_name": "hermitsh-feedback", "database_id": "42b2273f-3fa1-42c0-8971-59de331456fd" }],
   "vars": { "FEEDBACK_SITEKEY": "0x4AAAAAAG7MDYyyIAM21p4z" },
   "observability": { "enabled": false },
-  // Counts of how far people get (preview, add, start, initialize, card): a step name and a time, nothing about the
-  // person. Analytics Engine keeps them three months; the dataset is made on the first write.
+  // Counts of how far people get (view, preview, privacy, feedback, add, start, initialize, card): a step name, the
+  // time and, for a browser step, the referring site's host; nothing about the person. Analytics Engine keeps them
+  // three months; the dataset is made on the first write. The blob layout is in server/rpc.js.
   "analytics_engine_datasets": [{ "binding": "EVENTS", "dataset": "bridge_steps" }],
   // A ceiling on CPU time per request, against runaway code and floods. Normal requests use under 10 ms (the
   // largest body allowed takes about 2 ms). A request past the ceiling gets Cloudflare's error 1102. Only

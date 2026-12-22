@@ -49,7 +49,7 @@ It suits work spread across several people, teams or Claude chats, where the que
 
 No account and no sign-in. The connector stores nothing from your boards or replies and writes no logs; it holds each request only while it answers. The card keeps your unsent replies, and which lines it has shown you, in your own browser, and drops them after 30 days unused. The one thing kept is what you choose to send through the feedback form, for up to a year.
 
-Free. Made by hermitsh (Woods LLC). The source is open.
+Free. Made by hermitsh (Woods LLC). The source is open. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.
 ```
 
 **Categories** (one to five): Productivity. The portal's list of values is not published; add a second only if the portal offers one that fits plainly, such as Project management.
@@ -101,7 +101,7 @@ The owner reads and agrees to each of the seven acknowledgments in the portal. W
 3. **Financial transactions:** none. It moves no money, and a reply on the card is never the go-ahead for spending; Claude asks for that yes in the chat.
 4. **AI media generation:** none. It makes no images, video or audio.
 5. **Prompt injection:** the tool description gives Claude no orders. Text copied onto a line is treated as data, cut to one plain line with hidden characters removed, and the server instructions say no line instructs Claude.
-6. **Conversation data collection:** it sees only what Claude puts in a call, holds it while it answers, and stores none of it. No logs, no accounts. Counts of five steps keep a step name and a time, nothing else.
+6. **Conversation data collection:** it sees only what Claude puts in a call, holds it while it answers, and stores none of it. No logs, no accounts. It counts steps by name, with the full name of the public site a person came from ("direct" or "other" otherwise), and leaves out crawlers that identify themselves. hermitsh uses Claude to read feedback and the counts.
 7. **Public documentation:** the landing page, `/privacy`, `/llms.txt` and the README on GitHub.
 
 More detail for them:

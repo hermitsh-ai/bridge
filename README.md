@@ -178,6 +178,8 @@ a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
 - The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each after 30 days.
 - The hosted connector's full privacy page is at https://bridge.hermitsh.ai/privacy.
 - The card's connector is separate, and what it sees is set out under "The card in the chat". Whoever runs a connector can see how many requests it gets, but not what they held.
+- **Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown. Each count is the name of the step and the time. When a page is opened or a button pressed there, it also counts the full name of the site the link came from, such as news.example.com; "direct" when there was none; and "other" when it is not a public site: a file on your computer, or a name that only works inside a private network. Never the page on that site, never an address. Nothing else: no address, no browser, no text from a board. Visits by crawlers and other programs that identify themselves are left out. Workers Analytics Engine keeps the counts for three months. The one connector for both tools, at connect.hermitsh.ai, counts its own two steps, pressing its add link and Claude connecting, by step name only.
+- hermitsh uses Claude, made by Anthropic, to read and answer feedback and to read the counts. Leave out anything you wouldn't want Claude to see.
 
 ## If something goes wrong
 
@@ -205,4 +207,6 @@ several decisions from you. And at [hermitsh.ai](https://hermitsh.ai): Mese, Que
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT, copyright (c) 2026 Woods LLC. See [LICENSE](LICENSE).
+
+An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.

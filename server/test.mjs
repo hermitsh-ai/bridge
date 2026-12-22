@@ -234,7 +234,9 @@ globalThis.fetch = realFetch;
 // The first connection: one button to Claude's add dialog, one to a first message, each press counted
 const steps = [];
 const countEnv = { EVENTS: { writeDataPoint: p => steps.push(p) } };
-const go = (p, init) => handle(new Request("https://x.test" + p, init), assets, countEnv);
+// A person's browser: what a GET of a page looks like from Chrome.
+const browser = { accept: "text/html,application/xhtml+xml,*/*;q=0.8", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" };
+const go = (p, init = {}) => handle(new Request("https://x.test" + p, { ...init, headers: { ...browser, ...(init.headers || {}) } }), assets, countEnv);
 const added = await go("/add");
 assert.equal(added.status, 302);
 assert.equal(added.headers.get("location"), "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bridge&connectorUrl=https%3A%2F%2Fx.test%2Fmcp");
@@ -249,7 +251,48 @@ await mcpCall({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "sh
 await mcpCall({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "show_board", arguments: { items: [] } } });
 await go("/add", { method: "HEAD" });
 assert.deepEqual(steps.map(p => p.blobs[0]), ["add", "start", "preview", "initialize", "card"], "one count per step; failed calls and HEAD are not counted");
-for (const p of steps) assert.deepEqual(Object.keys(p).sort(), ["blobs", "doubles", "indexes"]), assert.equal(p.blobs.length, 1, "a count holds the step name and nothing else");
+for (const p of steps) assert.deepEqual(Object.keys(p).sort(), ["blobs", "doubles", "indexes"]), assert.equal(p.blobs.length, 2, "a count holds the step and where it came from, nothing else");
+assert.deepEqual(steps.map(p => p.blobs[1]), ["direct", "direct", "direct", "", ""], "browser steps say where they came from; Claude's steps leave it empty");
+
+// Page views: a person's browser counts once; crawlers, tools, link previews, prefetches and HEAD count nothing
+steps.length = 0;
+for (const agent of ["Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "curl/8.4.0", "python-requests/2.31.0", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/120.0.0.0 Safari/537.36", "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)", ""]) await go("/", { headers: { "user-agent": agent } });
+await go("/", { headers: { accept: "*/*" } });
+await go("/", { headers: { "sec-purpose": "prefetch" } });
+await go("/", { headers: { "sec-fetch-dest": "iframe" } });
+await go("/", { method: "HEAD" });
+assert.equal(steps.length, 0, "nothing but a person counts");
+await go("/", { headers: { referer: "https://www.google.com/search?q=private+words" } });
+await go("/privacy", { headers: { referer: "https://x.test/" } });
+await go("/feedback", { headers: { referer: "http://192.168.1.20/notes" } });
+await go("/preview");
+assert.deepEqual(steps.map(p => p.blobs), [["view", "www.google.com"], ["privacy", "other"], ["feedback", "other"], ["preview", "direct"]], "each view once, with the referring host only: no path, no query, no IP address, no private name");
+assert.ok(!JSON.stringify(steps).includes("private"), "nothing from the referring address beyond its host");
+steps.length = 0;
+
+// Only a public site's full name is kept; anything else is "other" (Security's review of 3e4ee9e)
+const { cameFrom, isPerson } = await import("./rpc.js");
+const from = r => cameFrom(new Request("https://x.test/", { headers: r ? { referer: r } : {} }));
+for (const r of ["file://nas-of-alice/", "http://johns-macbook.local/", "http://jira.corp.internal/", "android-app://com.google.android.gm/", "foo://0x7f.0.0.1/", "http://0x7f.0.0.1/", "http://2130706433/", "http://[::1]/", "http://192.168.1.20/notes", "http://localhost:3000/", "http://intranet/", "http://printer.lan/", "http://nas.home/", "http://box.intranet/", "http://desk.private/", "http://x.test/", "http://1.0.0.127.in-addr.arpa/", "not a url"]) assert.equal(from(r), "other", r);
+assert.equal(from(""), "direct");
+for (const [r, host] of [["https://www.google.com/search?q=secret", "www.google.com"], ["https://alice-smith.github.io/post", "alice-smith.github.io"], ["https://news.example.com/a?b=c", "news.example.com"], ["http://example.com./", "example.com"]]) assert.equal(from(r), host, r);
+// Programs that say what they are count nothing; people on phones and in in-app browsers count
+const person = agent => isPerson(new Request("https://x.test/", { headers: { accept: "text/html", "user-agent": agent } }));
+for (const agent of [
+  "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 (compatible; Google-InspectionTool/1.0;)",
+  "Mozilla/5.0 (compatible; GoogleOther)", "Mediapartners-Google",
+  "meta-externalfetcher/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)",
+  "Mozilla/5.0 (compatible; CensysInspect/1.1; +https://about.censys.io/)",
+  "Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html)", "Mozilla/5.0 zgrab/0.x",
+  "ia_archiver (+http://www.alexa.com/site/help/webmasters; crawler@alexa.com)", "SomeTool/1.0 (+https://example.com/about)",
+  "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)", "TelegramBot (like TwitterBot)", "WhatsApp/2.23.20.0 A"]) assert.equal(person(agent), false, agent);
+for (const agent of [
+  "Mozilla/5.0 (Linux; Android 10; Cubot Note 20 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+  "Mozilla/5.0 (Linux; Android 10; CUBOT_X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+  "Mozilla/5.0 (Linux; Android 13; SM-S918B Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.193 Mobile Safari/537.36 Telegram-Android/10.6.2 (Samsung SM-S918B; Android 13; SDK 33; HIGH)",
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Slack/4.36.140 Chrome/120.0.6099.291 Electron/28.2.5 Safari/537.36 Sonic Slack_SSB/4.36.140",
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Slack/23.12.10"]) assert.equal(person(agent), true, agent);
+
 // The first message makes a real board: from the person's own week, or from one question; never a made-up one
 assert.match(FIRST_PROMPT, /what's waiting on me/);
 assert.match(FIRST_PROMPT, /ask me in one question/);
@@ -263,5 +306,20 @@ assert.equal((front.match(/class="btn primary"/g) || []).length, 1, "one main bu
 assert.ok(front.indexOf('class="btn primary"') < front.indexOf("Then, in Claude"), "the main button comes first");
 assert.match(await (await go("/robots.txt")).text(), /Disallow: \/add\nDisallow: \/start/);
 const privacyPage = await (await go("/privacy")).text();
-for (const bit of ["Cloudflare keeps the counts for three months", "restore history for 30 days", "does not see your IP address"]) assert.ok(privacyPage.includes(bit), bit);
+for (const bit of ["Cloudflare keeps the counts for three months", "restore history for 30 days", "does not see your IP address",
+  "the full name of the site the link came from", "&ldquo;other&rdquo; when it is not a public site: a file on your computer, or a name that only works inside a private network.",
+  "programs that identify themselves are left out", "counts its own two steps, pressing its add link and Claude connecting, by step name only."]) assert.ok(privacyPage.includes(bit), bit);
+const READS = "hermitsh uses Claude, made by Anthropic, to read and answer feedback and to read the counts. Leave out anything you wouldn&rsquo;t want Claude to see.";
+const INDEP = "An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.";
+assert.ok(privacyPage.includes("<p>" + READS + "</p>"), "the privacy page says Claude reads feedback and the counts");
+const feedbackForm = await (await go("/feedback")).text();
+assert.ok(feedbackForm.includes('aria-describedby="who-reads"></textarea>\n<p class="small" id="who-reads">' + READS + "</p>"), "the same line sits beside the feedback box");
+assert.ok(!/\b(we|us|our)\b/i.test(feedbackForm.replace(/<[^>]+>/g, " ")), "house voice on the form: never we");
+for (const [name, html] of [["landing", front], ["privacy", privacyPage], ["feedback", feedbackForm]]) assert.ok(/<footer>[\s\S]*An independent app\. Not made or endorsed by Anthropic\. Claude is Anthropic&rsquo;s\.[\s\S]*<\/footer>/.test(html), name + " footer");
+assert.ok((await (await go("/preview")).text()).includes(INDEP), "the preview page");
+assert.ok(file("../skills/board/template.html").includes(INDEP), "the board page");
+assert.ok(file("../README.md").includes("An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's."), "the README");
+assert.ok(file("../README.md").includes("hermitsh uses Claude, made by Anthropic, to read and answer feedback and to read the counts."), "the README says who reads feedback");
+assert.match(file("../LICENSE"), /^Copyright \(c\) 2026 Woods LLC$/m);
+for (const [name, html] of [["landing", front], ["privacy", privacyPage], ["feedback", feedbackForm]]) assert.ok(!/official|partner|powered by|™|®/i.test(html.replace(/<[^>]+>/g, " ")), name + ": no claim of endorsement, no trademark symbol");
 console.log("ok: the connector answers as it should");

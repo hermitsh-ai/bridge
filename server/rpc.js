@@ -127,13 +127,53 @@ async function read(request, max) {
 }
 
 // ── counts: how many people get how far, with nothing about who they are ──
-// Each count is the name of a step and a time, written to Workers Analytics Engine, which keeps it three months.
-// No address, no browser, no text from a request. Without the EVENTS binding (tests, local runs) nothing is written.
-export const STEPS = ["preview", "add", "start", "initialize", "card"];
-export function count(env, step) {
+// Each count is written to Workers Analytics Engine, which keeps it three months:
+//   blob1  the step: view, preview, privacy, feedback, add, start (a person's browser), initialize, card (Claude)
+//   blob2  for a browser step, the full name of the public site the person came from ("news.example.com"),
+//          "direct" when there was no referrer, or "other" when it was not a public web site: another scheme
+//          (file:, android-app:), a name without a dot, a numeric address in any form, or a private name such as
+//          .local, .internal or .corp. Never the path or query. Empty for Claude's steps.
+//          The zone sends strict-origin-when-cross-origin on every page (over the Worker's own no-referrer), so a
+//          press of /add or /start on this site's own page records this site's name; from elsewhere, that site's.
+// No address, no browser details, no text from a request. Without the EVENTS binding (tests, local runs) nothing
+// is written.
+export const STEPS = ["view", "preview", "privacy", "feedback", "add", "start", "initialize", "card"];
+export function count(env, step, from = "") {
   if (!STEPS.includes(step)) return;
-  try { env?.EVENTS?.writeDataPoint({ blobs: [step], doubles: [1], indexes: [step] }); } catch {}
+  try { env?.EVENTS?.writeDataPoint({ blobs: [step, from], doubles: [1], indexes: [step] }); } catch {}
 }
+
+// A person's browser opening a page: a GET that asks for HTML, not a crawler, a tool, a link preview or a prefetch.
+// The user agent is only looked at here, never kept.
+// "bot" but not Cubot phones; Slack and Telegram's link fetchers but not their in-app browsers, which are people.
+// A user agent that carries a web address is a program that names its owner, never a browser.
+const NOT_A_PERSON = /(?<!cu)bot|crawl|spider|slurp|scrap|curl|wget|python|node|undici|deno|java\/|go-http|okhttp|axios|libwww|httpclient|ruby|php|perl|postman|insomnia|httpie|headless|phantom|puppeteer|playwright|selenium|lighthouse|preview|monitor|uptime|pingdom|litellm|-user\b|facebookexternalhit|meta-external|embedly|whatsapp\/|slack-imgproxy|google-inspectiontool|googleother|mediapartners-google|censys|nmap|zgrab|masscan|ia_archiver|https?:\/\//i;
+export function isPerson(request) {
+  if (request.method !== "GET") return false;
+  const h = request.headers;
+  if (!(h.get("accept") || "").includes("text/html")) return false;
+  const agent = h.get("user-agent") || "";
+  if (!agent || NOT_A_PERSON.test(agent)) return false;
+  if (/prefetch|prerender/i.test([h.get("sec-purpose"), h.get("purpose"), h.get("x-purpose"), h.get("x-moz")].join(" "))) return false;
+  const dest = h.get("sec-fetch-dest");
+  return !dest || dest === "document";
+}
+/** Where a person came from: a public site's full name, "direct", or "other" (see blob2 above). */
+const PRIVATE_NAME = /\.(local|localhost|internal|intranet|lan|home|corp|private|test|arpa)$/;
+export function cameFrom(request) {
+  const r = request.headers.get("referer");
+  if (!r) return "direct";
+  let u;
+  try { u = new URL(r); } catch { return "other"; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return "other";
+  const host = u.hostname.toLowerCase().replace(/\.$/, "");
+  // A dotted name of letters, digits and hyphens whose last label starts with a letter: that rules out every
+  // numeric address, however it is written, since the URL parser turns those into dotted numbers or [v6].
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) || host.length > 100) return "other";
+  if (!/\.[a-z][a-z0-9-]*$/.test(host) || PRIVATE_NAME.test(host)) return "other";
+  return host;
+}
+const seen = (env, request, step) => { if (isPerson(request)) count(env, step, cameFrom(request)); };
 
 /** Claude's "add custom connector" dialog with this connector's name and address filled in. */
 export const addLink = (title, origin) => `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(title)}&connectorUrl=${encodeURIComponent(origin + "/mcp")}`;
@@ -150,14 +190,16 @@ export async function serve(request, s, env) {
     if (path.replace(/\/+$/, "") !== "/mcp") {
       if (path === "/feedback" && request.method === "POST") return feedback(request, s, env);
       if (request.method !== "GET" && request.method !== "HEAD") return plain("Not found", 404);
+      if (path === "/feedback" && s.assets.feedback) seen(env, request, "feedback");
       if (path === "/feedback" && s.assets.feedback) return new Response(s.assets.feedback.replaceAll("{{SITEKEY}}", env?.FEEDBACK_SITEKEY || ""), { headers: { "content-type": "text/html; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": "no-store", "referrer-policy": "no-referrer", "content-security-policy": FEEDBACK_CSP } });
       const a = s.assets;
+      if (path === "/" && a.landing) seen(env, request, "view");
       if (path === "/" && a.landing) return page(a.landing.replaceAll("{{ORIGIN}}", url.origin).replaceAll("{{ADD_LINK}}", html(addLink(s.info.title, url.origin))).replaceAll("{{FIRST_PROMPT}}", html(s.firstPrompt || "")), "text/html; charset=utf-8");
       // The two buttons go through here so each press is counted, then on to Claude.
-      if (path === "/add") { if (request.method === "GET") count(env, "add"); return away(addLink(s.info.title, url.origin)); }
-      if (path === "/start" && s.firstPrompt) { if (request.method === "GET") count(env, "start"); return away(startLink(s.firstPrompt)); }
-      if (path === "/preview" && a.preview) { if (request.method === "GET") count(env, "preview"); return page(a.preview, "text/html; charset=utf-8"); }
-      if (path === "/privacy" && a.privacy) return page(a.privacy, "text/html; charset=utf-8");
+      if (path === "/add") { seen(env, request, "add"); return away(addLink(s.info.title, url.origin)); }
+      if (path === "/start" && s.firstPrompt) { seen(env, request, "start"); return away(startLink(s.firstPrompt)); }
+      if (path === "/preview" && a.preview) { seen(env, request, "preview"); return page(a.preview, "text/html; charset=utf-8"); }
+      if (path === "/privacy" && a.privacy) { seen(env, request, "privacy"); return page(a.privacy, "text/html; charset=utf-8"); }
       if (path === "/card.html") return page(a.card, "text/html; charset=utf-8");
       if (path === "/preview-data.js" && a.previewData) return page(a.previewData, "text/javascript; charset=utf-8");
       if (path === "/logo.svg" && a.logo) return page(a.logo, "image/svg+xml");
