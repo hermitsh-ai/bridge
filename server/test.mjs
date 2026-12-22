@@ -709,7 +709,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.3", sha256: "9a0cefc214760da09720a03d8c93eb671bbe647d9dccdc0b0fda436b16f92c72" };
+const PLUGIN_LOCK = { version: "0.4.3", sha256: "31d4504c2dfddff898d4198c1d9b02a204431763c5f84d1c3785f9f63b04610b" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1068,8 +1068,9 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.ok(open.includes('embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url, input: { board: true } } })') && open.includes("d.answered === true") && open.includes("else if (d.close === true) closeSurvey();"), "the survey opens as an embed of its own link");
   // A link only where the survey opens in its own tab: on claude.ai a pressed link opened a tab over the board too
   assert.ok(pageBetween("  function surveyButton(", "  function openSurvey(").includes('over = canEmbed(), a = el(over ? "button" : "a", "sv");') && pageBetween("  function surveyButton(", "  function openSurvey(").includes('else { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }'), "over the board a button; where the page can't embed, a link that opens in its own tab");
-  // The way back stays in view: only the survey scrolls, under a header with Close and, once answered, Back to the board
-  assert.ok(/\.pop \{[^}]*overflow: hidden;/.test(pageSource) && /\.pop-body \{[^}]*overflow: auto;/.test(pageSource) && pageSource.includes('id="survey-back">Back to the board</button>'), "the survey's header stays in place");
+  // The way back stays in view: the survey gets the room under the header, which has Close and, once answered, Back to the
+  // board, and scrolls inside itself. The overlay never takes its height from the survey
+  assert.ok(/\.pop \{[^}]*overflow: hidden;/.test(pageSource) && pageSource.includes(".pop-body > div { height: 100%; }") && !/\.pop-body \{[^}]*overflow/.test(pageSource) && pageSource.includes('id="survey-back">Back to the board</button>'), "the survey's header stays in place");
   // The page says it can show a survey, in its first lines, for Claude to see
   assert.ok(pageSource.split("\n").slice(0, 12).join("\n").includes('<meta name="bridge:features" content="tick survey">'), "bridge:features in the page's first 12 lines");
   const skillT = file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ");

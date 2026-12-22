@@ -10,7 +10,8 @@
 //  - the way back is always in view: the header stays while a long survey scrolls, "Back to the board" appears in it once
 //    the survey is answered, and Escape closes the survey from the board and, passed on by the survey as { close: true },
 //    from inside it (a real page of another site here, so the board can't hear its keys, as on claude.ai);
-//  - only the survey scrolls: the board behind it stays still until it is closed; on a phone the survey has the whole width;
+//  - only the survey scrolls, inside itself: it gets all the room under the header, however long or short it is, and the
+//    board behind it stays still until it is closed; on a phone the survey has the whole screen;
 //  - closing removes the embed and gives the focus back; after Send all, nothing below the button moves;
 //  - where the page can't embed, the button opens the survey in its own tab; a link that isn't a claude.ai artifact shows
 //    no survey at all;
@@ -33,7 +34,7 @@ const meta = { label: "Spring newsletter", coordinator: "the planning chat", sto
 // The survey as the board gets it: a long page of another site, which passes on two things and nothing else
 const SURVEY_PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;height:2400px;position:relative;font:16px sans-serif"><input id="note" style="position:absolute;top:20px;left:20px;width:200px;height:40px">
 <button id="done" style="position:absolute;top:2300px;left:20px;width:200px;height:44px">That's all</button>
-<script>const say = m => parent.postMessage(m, "*"); done.onclick = () => say({ answered: true }); addEventListener("keydown", e => { if (e.key === "Escape") say({ close: true }); });</script>`;
+<script>const say = m => parent.postMessage(m, "*"); done.onclick = () => say({ answered: true }); addEventListener("keydown", e => { if (e.key === "Escape") say({ close: true }); }); addEventListener("message", e => { if (e.data === "end") scrollTo(0, 1e6); });</script>`;
 const server = createServer((q, r) => {
   if (new URL(q.url, "http://x").pathname === "/survey") { r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return r.end(SURVEY_PAGE); }
   if (new URL(q.url, "http://x").pathname !== "/board") { r.writeHead(404); return r.end(); }
@@ -55,7 +56,7 @@ const server = createServer((q, r) => {
       sendToClaude: async function (m) { window.__rang.push(m.text); return { threadId: "t1" }; } };
     // The embed as a page sees it: render records what it was asked to show, and hands back a handle
     var embed = { render: function (el, call) { window.__calls.push(call);
-      var frame = document.createElement("iframe"); frame.style.cssText = "display:block;width:100%;height:2400px;border:0"; frame.src = "http://localhost:" + location.port + "/survey";
+      var frame = document.createElement("iframe"); frame.style.cssText = "display:block;width:100%;height:100%;border:0"; frame.src = "http://localhost:" + location.port + "/survey";
       el.textContent = ""; el.appendChild(frame);
       addEventListener("message", function (e) { if (e.source === frame.contentWindow && window.__emit) window.__emit(e.data); });
       return Promise.resolve({ status: "live", remove: function () { window.__removed++; }, onStatus: function () {}, update: function () {}, onMessage: function (fn) { window.__emit = fn; } }); } };
@@ -97,8 +98,8 @@ try {
       "it opens over the board, as an embed of its own link only, told just that it is on a board, focus on Close");
 
     // Made taller than the window, the board still doesn't scroll while the survey is open
-    const still = await js(`const p = document.querySelector(".page"); p.style.minHeight = "3000px"; const h = document.documentElement, held = getComputedStyle(h).overflowY === "hidden", f = document.querySelector("#survey-body iframe").getBoundingClientRect(); p.style.minHeight = ""; return { held, w: f.width, left: f.left };`);
-    check(still.held && (touch ? still.w === W && still.left === 0 : still.w > 600), `only the survey scrolls, and it is ${Math.round(still.w)} px wide in ${W}`);
+    const still = await js(`const p = document.querySelector(".page"); p.style.minHeight = "3000px"; const h = document.documentElement, held = getComputedStyle(h).overflowY === "hidden", f = document.querySelector("#survey-body iframe").getBoundingClientRect(), b = document.getElementById("survey-body"), head = document.querySelector(".pop-h").getBoundingClientRect(); p.style.minHeight = ""; return { held, w: f.width, left: f.left, top: f.top - head.bottom, end: innerHeight - f.bottom, own: b.scrollHeight <= b.clientHeight };`);
+    check(still.held && still.own && (touch ? still.w === W && still.left === 0 && still.top === 0 && still.end === 0 : still.w > 600 && still.top < 10 && still.end < H * 0.03 + 12), `only the survey scrolls; it is ${Math.round(still.w)} px wide in ${W}, and ends ${Math.round(still.end)} px from the bottom`);
 
     // Inside the survey, as a person: a press in its box, then Escape, which only the survey hears
     const at = async (e, x, y) => { const p = await js(`const r = document.querySelector("#survey-body iframe").getBoundingClientRect(); return { x: r.left, y: r.top };`); for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x: p.x + x, y: p.y + y, button: "left", clickCount: 1 }); await sleep(250); return e; };
@@ -114,10 +115,11 @@ try {
     let st = await js(`const t = document.querySelector('[data-key="tick:pick-cover"]'); return { ticked: t.checked, send: document.getElementById("send-all").textContent };`);
     check(!st.ticked && st.send === "Send all (0)", "anything but { answered: true } and { close: true } changes nothing");
     // To the end of the survey, as a person: the header stays, and so does the way back
-    await js(`document.getElementById("survey-body").scrollTop = 1e6; return 1;`); await sleep(300);
+    await js(`document.querySelector("#survey-body iframe").contentWindow.postMessage("end", "*"); return 1;`); await sleep(300);
     const seen = id => js(`const e = document.getElementById("${id}"), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t === e && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;`);
-    check((await js(`return document.getElementById("survey-body").scrollTop;`)) > 1000 && await seen("survey-close"), "at the end of a long survey, its close button is still in view");
-    await at(0, 60, 2320); await sleep(200);
+    check(await seen("survey-close"), "at the end of a long survey, its close button is still in view");
+    const tall = await js(`return document.querySelector("#survey-body iframe").getBoundingClientRect().height;`);
+    await at(0, 60, tall - 2400 + 2320); await sleep(200);   // "That's all", which is only there once the survey is at its end
     const back = await js(`return { said: document.getElementById("survey-said").textContent, focus: document.activeElement.id, wide: document.querySelector(".pop").scrollWidth <= document.querySelector(".pop").clientWidth };`);
     check(back.said === "Answered \u00B7 Send all tells the planning chat" && back.focus === "survey-back" && back.wide && await seen("survey-back"), "answered, the header says what's next and offers Back to the board: " + back.said);
     st = await js(`const t = document.querySelector('[data-key="tick:pick-cover"]'); return { ticked: t.checked, name: t.getAttribute("aria-label"), send: document.getElementById("send-all").textContent, shown: !document.getElementById("survey-veil").hidden };`);
