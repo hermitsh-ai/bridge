@@ -480,15 +480,15 @@ steps.length = 0;
 // Add to Claude, the preview and help, and nowhere else; never to Claude, never in a cookie or the browser's storage.
 {
   const TAGS = JSON.parse(file("tags.json"));
-  assert.equal(TAGS.length, 56, "the list holds 56 labels");
+  assert.equal(TAGS.length, 57, "the list holds 57 labels");
   assert.equal(new Set(TAGS).size, TAGS.length, "no label twice");
   for (const t of TAGS) assert.match(t, /^[a-z0-9-]{1,16}$/, "a label is lower-case letters, digits and hyphens, 16 at most: " + t);
-  for (const t of ["home", "github", "test", "bsky-bridge", "awesome-ttrpg", "spare-5"]) assert.ok(TAGS.includes(t), "the list has " + t);
+  for (const t of ["home", "explore", "github", "test", "bsky-bridge", "awesome-ttrpg", "spare-1", "spare-5"]) assert.ok(TAGS.includes(t), "the list has " + t);
   for (const t of ["none", "other", "awesome-dnd"]) assert.ok(!TAGS.includes(t), "the list has no " + t);
   const counted = async (p, init) => { steps.length = 0; await go(p, init); return steps.map(s => s.blobs); };
   for (const [p, step, tag] of [
     ["/?via=itch", "view", "itch"], ["/add?via=itch", "add", "itch"], ["/preview?via=bsky-bridge", "preview", "bsky-bridge"],
-    ["/start?via=itch", "start", "itch"], ["/privacy?via=github", "privacy", "github"], ["/feedback?via=github", "feedback", "github"],
+    ["/start?via=itch", "start", "itch"], ["/?via=explore", "view", "explore"], ["/preview?via=explore", "preview", "explore"], ["/privacy?via=github", "privacy", "github"], ["/feedback?via=github", "feedback", "github"],
     ["/?via=ITCH", "view", "itch"], ["/?via=Bsky-Bridge", "view", "bsky-bridge"], ["/?via=test", "view", "test"],
     ["/", "view", "none"], ["/add", "add", "none"], ["/preview", "preview", "none"], ["/?VIA=itch", "view", "none"],
     ["/?via=", "view", "other"], ["/?via=constructor", "view", "other"], ["/?via=__proto__", "view", "other"], ["/?via=toString", "view", "other"],
@@ -572,7 +572,9 @@ steps.length = 0;
       assert.equal(sent.status, 200, "feedback sent from a labelled page is taken");
     } finally { globalThis.fetch = realFetch; }
     assert.equal(stored.length, 1);
-    assert.equal(stored[0].length, 5, "a message is stored as app, kind, text, contact and time, nothing more");
+    // Bound: app, kind, text, contact and time, which are stored; then the day's start and the limit, which only count
+    assert.equal(stored[0].length, 7, "a message is stored as app, kind, text, contact and time, nothing more");
+    assert.ok(typeof stored[0][5] === "number" && stored[0][5] % 86400000 === 0 && stored[0][6] === 200, "the last two are midnight UTC and the day's limit");
     assert.doesNotMatch(JSON.stringify(stored), /itch|via/, "a message is stored without the label");
     assert.equal(written.length, 0, "sending feedback counts nothing");
   }
@@ -1265,5 +1267,61 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   assert.equal(QUIET, 15 * 60 * 1000, "15 minutes");
   for (const rest of ["debug-4242-aB3dE9", "debug-aB3dE9", "aB3dE", "4242-aB3dE9x", ""]) assert.equal(leftBehind(rest, { alive: gone, age: QUIET * 9 }), false, "another script's folder is never touched: " + rest);
   assert.ok(file("../tools/headless.mjs").includes("mkdtempSync(join(tmpdir(), `${prefix}${process.pid}-`))"), "each folder names the process that made it");
+}
+// ── feedback cap ──
+// The feedback table is shared by every hermitsh tool, and the form is open to anyone: at most FEEDBACK_DAY_MAX messages a
+// day go in, counted across all of them from midnight UTC. The limit is in the save itself, one statement after the person
+// check, so messages that arrive together can't all slip under it; past it the form says the message wasn't sent and
+// points to the support address. Tested on a real SQLite database, since a stand-in that always says yes can't show a race.
+{
+  const REFUSED = { ok: false, error: "Your message wasn't sent: this form has taken all it can today. Write to support@hermitsh.ai, or try again tomorrow." };
+  const { FEEDBACK_DAY_MAX } = await import("./rpc.js");
+  assert.equal(FEEDBACK_DAY_MAX, 200, "about 200 a day");
+  const emit = process.emitWarning;
+  process.emitWarning = (w, ...a) => String(w).includes("SQLite") ? undefined : emit.call(process, w, ...a);
+  const { DatabaseSync } = await import("node:sqlite");
+  process.emitWarning = emit;
+  const DAY = 86400000, midnight = Date.now() - (Date.now() % DAY);
+  const d1 = () => {
+    const db = new DatabaseSync(":memory:"), asked = [];
+    db.exec("CREATE TABLE feedback (id INTEGER PRIMARY KEY, app TEXT, kind TEXT, text TEXT, contact TEXT, at INTEGER, status TEXT DEFAULT 'new'); CREATE INDEX feedback_at ON feedback (at);");
+    const binding = { prepare: sql => { asked.push(sql); const st = db.prepare(sql); return { bind: (...v) => ({ run: async () => ({ meta: { changes: Number(st.run(...v).changes) } }), first: async () => st.get(...v) }) }; } };
+    return { db, asked, binding };
+  };
+  const fill = (db, n, at) => { const st = db.prepare("INSERT INTO feedback (app, kind, text, contact, at) VALUES ('t', 'idea', 'x', '', ?)"); for (let i = 0; i < n; i++) st.run(at); };
+  const today = db => db.prepare("SELECT COUNT(*) AS n FROM feedback WHERE at >= ?").get(midnight).n;
+  const post = (binding, token = "good") => handle(new Request("https://x.test/feedback", { method: "POST", body: JSON.stringify({ kind: "idea", text: "Make it faster", token }) }), assets, { TURNSTILE_SECRET: "s", FEEDBACK: binding });
+  const realFetch = globalThis.fetch;
+  // Cloudflare's person check answers after a short, uneven wait, so posts sent together overlap
+  globalThis.fetch = async (u, o) => { await new Promise(r => setTimeout(r, Math.random() * 20)); return new Response(JSON.stringify({ success: JSON.parse(o.body).response === "good" })); };
+  try {
+    // The 200th message of the day is saved; the 201st is not, and says so
+    const one = d1();
+    fill(one.db, FEEDBACK_DAY_MAX - 1, midnight + 1000);
+    assert.equal((await post(one.binding)).status, 200, "the day's 200th message is saved");
+    const over = await post(one.binding);
+    assert.equal(over.status, 429, "the 201st is told no");
+    assert.deepEqual(await over.json(), REFUSED, "and told its message wasn't sent");
+    assert.equal(today(one.db), FEEDBACK_DAY_MAX, "and is not stored");
+    // Forty at once with five places left: exactly five saved
+    const a = d1();
+    fill(a.db, FEEDBACK_DAY_MAX - 5, midnight + 1000);
+    const answers = await Promise.all(Array.from({ length: 40 }, () => post(a.binding)));
+    assert.equal(answers.filter(r => r.status === 200).length, 5, "five places left and forty at once: five saved");
+    assert.equal(answers.filter(r => r.status === 429).length, 35, "and thirty-five told no");
+    assert.equal(today(a.db), FEEDBACK_DAY_MAX, "the table holds exactly the day's limit");
+    const b = d1();
+    assert.equal((await post(b.binding, "bad")).status, 403, "a bad token fails the person check");
+    assert.equal(b.asked.length, 0, "and the database isn't asked");
+    const c = d1();
+    fill(c.db, FEEDBACK_DAY_MAX, midnight - 1000);
+    assert.equal((await post(c.binding)).status, 200, "yesterday full, today empty: saved");
+    assert.equal(today(c.db), 1);
+    const broken = { prepare: () => ({ bind: () => ({ run: async () => { throw new Error("down"); }, first: async () => { throw new Error("down"); } }) }) };
+    const e = await post(broken);
+    assert.equal(e.status, 500, "a save that throws is the server's fault");
+    assert.deepEqual(await e.json(), { ok: false, error: "That couldn't be saved just now. Try again in a minute." }, "and never says saved");
+  } finally { globalThis.fetch = realFetch; }
+  assert.ok(file("../site/feedback.html").includes("said.textContent = out.error"), "Bridge's form shows what the server says");
 }
 console.log("ok: the connector answers as it should");

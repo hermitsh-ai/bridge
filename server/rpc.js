@@ -77,6 +77,11 @@ export function answer(msg, s) {
 const KINDS = ["broke", "confusing", "idea", "liked"];
 const FEEDBACK_CSP = "default-src 'none'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'unsafe-inline'; img-src 'self' data:; frame-src https://challenges.cloudflare.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
+// The feedback table is shared by every hermitsh tool, and the form is open to anyone: at most this many messages a day
+// go in, counted across all of them from midnight UTC. The limit is part of the save, one statement after the person
+// check, so messages that arrive together can't all slip under it. Past it the form says so and points to the support
+// address.
+export const FEEDBACK_DAY_MAX = 200;
 async function feedback(request, s, env) {
   if (!env?.FEEDBACK || !env?.TURNSTILE_SECRET) return json({ ok: false, error: "Feedback isn't set up here." }, 503);
   const raw = await read(request, 8000);
@@ -95,8 +100,11 @@ async function feedback(request, s, env) {
     human = (await check.json())?.success === true;
   } catch {}
   if (!human) return json({ ok: false, error: "The check that you're a person didn't pass. Try it again." }, 403);
-  try { await env.FEEDBACK.prepare("INSERT INTO feedback (app, kind, text, contact, at) VALUES (?, ?, ?, ?, ?)").bind(s.info.name, kind, words, contact, Date.now()).run(); }
+  let saved;
+  const now = Date.now();
+  try { saved = await env.FEEDBACK.prepare("INSERT INTO feedback (app, kind, text, contact, at) SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM feedback WHERE at >= ?) < ?").bind(s.info.name, kind, words, contact, now, now - (now % 86400000), FEEDBACK_DAY_MAX).run(); }
   catch { return json({ ok: false, error: "That couldn't be saved just now. Try again in a minute." }, 500); }
+  if (saved?.meta?.changes === 0) return json({ ok: false, error: "Your message wasn't sent: this form has taken all it can today. Write to support@hermitsh.ai, or try again tomorrow." }, 429);
   return json({ ok: true });
 }
 
