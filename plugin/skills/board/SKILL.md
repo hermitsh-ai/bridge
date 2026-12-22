@@ -65,11 +65,9 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
    you didn't write before publishing it, so read the copy once. If the work is something the person has called
    confidential, ask before you publish.
 3. **Publish it** with `publish_files`: `title` "Bridge: <project>", `icon: "list"`, and one file,
-   `{ "as": "index.html", "path": "<your folder>/index.html" }`. Keep the slug and the claude.ai URL it returns. The board is a plain page of its own, made from this skill's
-   template, not one of the connector's artifact types (a spreadsheet, a dashboard and so on), whatever its guide
-   suggests for trackers. `publish_files` will warn that the page uses a database and comments it hasn't declared.
-   That is expected: the template comes with this skill, which the person chose to use, and the next step declares
-   them. If the connector asks you to call
+   `{ "as": "index.html", "path": "<your folder>/index.html" }`. Keep the slug and the claude.ai URL it returns. The board is a plain page made from this skill's template,
+   not one of the connector's artifact types. `publish_files` warns that the page uses a database and comments. The
+   next step declares both. If the connector asks you to call
    its `guide` first, do. If `publish_files` refuses the file because of where it is, make the folder inside the
    person's working folder instead, tell them it is there, and offer to remove it afterwards.
 4. **Give it its database and its bell.** Call `read_declaration` with the slug (its `version` is the live version),
@@ -90,7 +88,7 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
 
    `items` and `meta` are written only by you. The page writes only `inbox`, as the person using it. The comments
    capability is how the page rings you when they send replies. The connector will note that the page has no
-   preview picture; leave that out of what you tell the person.
+   preview picture. That is normal for this page.
 5. **Write the data** with `db_write`: one `set` at `meta/board`, and one `set` per line at `items/<id>`.
    - `meta/board`: at least `label` (the project's name), `coordinator` (how the page names you in a sentence, such as
      "the planning chat"), `teams` in the order the person thinks of them, and a `storageKey` of its own (letters,

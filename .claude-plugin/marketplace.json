@@ -1,7 +1,14 @@
 {
   "name": "hermitsh",
-  "owner": { "name": "hermitsh.ai", "url": "https://hermitsh.ai" },
+  "owner": {
+    "name": "Woods LLC (hermitsh)",
+    "url": "https://hermitsh.ai"
+  },
   "plugins": [
-    { "name": "bridge", "source": "./", "description": "A live status board for any project, kept by Claude: what needs you, what is being worked on, what is next." }
+    {
+      "name": "hermitsh-bridge",
+      "source": "./plugin",
+      "description": "One status board for any project, kept by Claude: what needs you first, then who is on the rest."
+    }
   ]
 }

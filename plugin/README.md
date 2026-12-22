@@ -1,0 +1,30 @@
+# Bridge
+
+One status board for any project, kept by Claude. Every piece of work is one line in one of five lanes: what needs you, what is being worked on now, what is up next, what runs on its own, and what is done. What needs you comes first, with exactly what to do.
+
+## Use it
+
+- "Set up a Bridge board for the newsletter project."
+- "Where are we?"
+- "Check the board", after you have sent replies from it.
+
+Claude shows the board in one of two ways:
+
+- **A card in the chat**, through the Bridge connector that comes with this plugin. It shows the board as it stands and keeps nothing.
+- **A private page on claude.ai** that lasts between chats, with a box to reply on every line. This needs the claude.ai artifacts connector and an app where Claude can write files, such as Claude Code.
+
+Where neither works, Claude writes the board in the chat as text.
+
+## What it runs, sends and keeps
+
+- **On your computer:** no program runs and nothing is installed. For a page, Claude copies one web page into a working folder.
+- **The card:** Claude sends the board's lines to the connector at bridge.hermitsh.ai. It holds them only while it answers and stores none of them. Your replies go into the chat as your own message. hermitsh counts steps, such as a card being shown, with no board text and no address. Everything it counts: https://bridge.hermitsh.ai/privacy
+- **The page:** the lines and your replies are kept in a private page in your own claude.ai account until you delete it. When you send replies, the page leaves a comment on itself so that Claude sees them. hermitsh receives none of it. The page loads nothing from anywhere else. If you share the page, whoever can open it can read every line.
+
+A reply is never the yes for sending, spending, publishing or deleting. Claude asks for that in the chat.
+
+## Who makes it
+
+Made by Woods LLC, which works as hermitsh. Free, MIT licence. Help: support@hermitsh.ai or https://github.com/hermitsh-ai/bridge/issues
+
+An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.

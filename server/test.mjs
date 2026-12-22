@@ -78,7 +78,7 @@ assert.equal(boardUrl("https://claude.ai/artifact/EFuX8J3jEHYvT2ypUZ9hTX"), "htt
 // A line's link: only a plain https address, and the card applies exactly the same rule as the server
 const cardSource = file("../card/card.html");
 const between = (a, b) => { const i = cardSource.indexOf(a), j = cardSource.indexOf(b, i); assert.ok(i > 0 && j > i, a); return cardSource.slice(i, j); };
-const cardSafeLink = new Function(between("  const UNSEEN = ", "\n") + "\n" + between("  const HIDDEN = ", "  // ── end safeLink ──") + "\nreturn safeLink;")();
+const cardSafeLink = new Function(between("  const UNSEEN = ", "\n").replace(/\r$/, "") + "\n" + between("  const HIDDEN = ", "  // ── end safeLink ──") + "\nreturn safeLink;")();
 const refused = ["javascript:alert(1)", "JAVASCRIPT:alert(1)", " javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "http://example.com/",
   "https://user@example.com/x", "https://user:pw@example.com/", "https://example.com@evil.example/", "https://:@example.com/", "https://", "https:///x",
   "https://localhost/", "https://example.com./", "https://exa mple.com/", "https://example.com/\n", "https://example.com/a\u202eb", "https://exa\u200bmple.com/",
@@ -131,7 +131,7 @@ const store = fakeStore([
 ]);
 sweepOf(store)(NOW);
 assert.deepEqual([...store.m.keys()].sort(), ["answers:other-app", "bridge-seen:fresh", "bridge:fresh", "bridgeless"]);
-assert.ok(cardSource.includes("  sweep();\n"), "the card sweeps when it starts");
+assert.match(cardSource, /^  sweep\(\);\r?$/m, "the card sweeps when it starts");
 // Marks: a labelled board marks what moved since it was last seen; a board with no label marks nothing and keeps nothing
 const markOf = (S, store) => new Function("S", "LANES", "localStorage", "hash", "keep", "isObj", between("  const seenKey = ", "  // ── end marks ──") + "\nreturn mark;")
   (S, [{ id: "you" }, { id: "now" }, { id: "next" }, { id: "auto" }, { id: "done" }], store, k => k, () => {}, v => !!v && typeof v === "object" && !Array.isArray(v));
@@ -147,7 +147,7 @@ const bare1 = showMarks("", [{ id: "x", lane: "you" }]), bare2 = showMarks(undef
 assert.deepEqual([{ ...bare1.lines }, bare1.gone, { ...bare2.lines }, bare2.gone], [{}, 0, {}, 0], "no label, no marks");
 assert.equal(ms.m.size, before, "no label, nothing kept for marks");
 // The board page does the same for every board's keys, and only for keys beside a "-bridge-at"
-const pageSource = file("../skills/board/template.html");
+const pageSource = file("../plugin/skills/board/template.html");
 const pageBetween = (a, b) => { const i = pageSource.indexOf(a), j = pageSource.indexOf(b, i); assert.ok(i > 0 && j > i, a); return pageSource.slice(i, j); };
 const boardSweep = new Function("localStorage", pageBetween("  var KEEP_FOR = ", "  // ── end board sweep ──") + "\nreturn sweepBoards;");
 const pageStore = fakeStore([
@@ -159,7 +159,7 @@ const pageStore = fakeStore([
 ]);
 boardSweep(pageStore)(NOW);
 assert.deepEqual([...pageStore.m.keys()].sort(), ["legacy-drafts", "legacy-lanes", "my-board-bridge-at", "my-board-drafts", "my-board-lanes", "other-app-at", "other-app-lanes"]);
-assert.ok(pageSource.includes("    sweepBoards(Date.now());\n"), "the board page sweeps when its board opens");
+assert.match(pageSource, /^    sweepBoards\(Date\.now\(\)\);\r?$/m, "the board page sweeps when its board opens");
 // The board page checks a line's link by the same rule as the server and the card
 const pageSafeLink = new Function(pageBetween("  var LINK_MAX = ", "  // ── end board safeLink ──") + "\nreturn safeLink;")();
 for (const v of refused) assert.equal(pageSafeLink(v), "", "page: " + JSON.stringify(v));
@@ -313,13 +313,33 @@ const READS = "hermitsh uses Claude, made by Anthropic, to read and answer feedb
 const INDEP = "An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.";
 assert.ok(privacyPage.includes("<p>" + READS + "</p>"), "the privacy page says Claude reads feedback and the counts");
 const feedbackForm = await (await go("/feedback")).text();
-assert.ok(feedbackForm.includes('aria-describedby="who-reads"></textarea>\n<p class="small" id="who-reads">' + READS + "</p>"), "the same line sits beside the feedback box");
+assert.ok(new RegExp('aria-describedby="who-reads"></textarea>\\r?\\n<p class="small" id="who-reads">').test(feedbackForm) && feedbackForm.includes('id="who-reads">' + READS + "</p>"), "the same line sits beside the feedback box");
 assert.ok(!/\b(we|us|our)\b/i.test(feedbackForm.replace(/<[^>]+>/g, " ")), "house voice on the form: never we");
 for (const [name, html] of [["landing", front], ["privacy", privacyPage], ["feedback", feedbackForm]]) assert.ok(/<footer>[\s\S]*An independent app\. Not made or endorsed by Anthropic\. Claude is Anthropic&rsquo;s\.[\s\S]*<\/footer>/.test(html), name + " footer");
 assert.ok((await (await go("/preview")).text()).includes(INDEP), "the preview page");
-assert.ok(file("../skills/board/template.html").includes(INDEP), "the board page");
+assert.ok(file("../plugin/skills/board/template.html").includes(INDEP), "the board page");
 assert.ok(file("../README.md").includes("An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's."), "the README");
 assert.ok(file("../README.md").includes("hermitsh uses Claude, made by Anthropic, to read and answer feedback and to read the counts."), "the README says who reads feedback");
 assert.match(file("../LICENSE"), /^Copyright \(c\) 2026 Woods LLC$/m);
 for (const [name, html] of [["landing", front], ["privacy", privacyPage], ["feedback", feedbackForm]]) assert.ok(!/official|partner|powered by|™|®/i.test(html.replace(/<[^>]+>/g, " ")), name + ": no claim of endorsement, no trademark symbol");
+// What hermitsh can see in Cloudflare's dashboard, as Counsel's item 20 words it
+assert.ok(privacyPage.includes("In Cloudflare&rsquo;s dashboard, for up to 31 days, hermitsh can see which addresses on this site were asked for, by what kind of browser, how many requests failed and how much computing time they used. For a request that Cloudflare&rsquo;s security rules stopped, it can also see the IP address it came from. Not what they held."), "Counsel item 20");
+assert.ok(!privacyPage.includes("hermitsh sees counts"), "the old sentence is gone");
+
+// Line endings: nothing the server sends, and not the board page, holds a carriage return, whatever the checkout
+for (const p of ["/", "/privacy", "/feedback", "/preview", "/card.html", "/preview-data.js", "/llms.txt", "/logo.svg", "/robots.txt", "/sitemap.xml"]) {
+  const body = await (await go(p)).text();
+  assert.ok(!body.includes("\r"), p + " is sent with a carriage return: deploy from a checkout with LF endings");
+}
+const cardRead = (await (await post({ jsonrpc: "2.0", id: 9, method: "resources/read", params: { uri: CARD_URI } })).json()).result.contents[0].text;
+assert.ok(!cardRead.includes("\r"), "the card as Claude gets it");
+assert.ok(!file("../plugin/skills/board/template.html").includes("\r"), "the board page template");
+// The card does not care how it was checked out: from a CR LF copy its script parses and its checks give the same answers
+const crlfCard = cardSource.replace(/\r?\n/g, "\r\n");
+for (const m of crlfCard.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]);
+const crlfBetween = (a, b) => { const i = crlfCard.indexOf(a), j = crlfCard.indexOf(b, i); return crlfCard.slice(i, j); };
+const crlfSafeLink = new Function(crlfBetween("  const UNSEEN = ", "\n") + "\n" + crlfBetween("  const HIDDEN = ", "  // ── end safeLink ──") + "\nreturn safeLink;")();
+for (const v of refused) assert.equal(crlfSafeLink(v), "", "CRLF card: " + JSON.stringify(v));
+for (const [v, want] of kept) assert.equal(crlfSafeLink(v), want, "CRLF card: " + v);
+assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a template literal reads as LF, whatever the file holds");
 console.log("ok: the connector answers as it should");

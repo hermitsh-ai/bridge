@@ -47,18 +47,21 @@ The skill runs no program and installs nothing: it is instructions for Claude an
 If you found this plugin in Claude's plugin directory, add it from there: on the plugins page in claude.ai, or with
 `/plugin` in Claude Code.
 
-From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install bridge@hermitsh`.
+From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh`.
+
+The plugin is the `plugin/` folder: its manifest, the skill, its own README and licence, and `.mcp.json`, which adds
+the Bridge connector so the card works in an ordinary chat.
 
 From a copy of this repository:
 
-- **Claude Code, for one session:** start it with `claude --plugin-dir <path to your copy of this repository>`.
+- **Claude Code, for one session:** start it with `claude --plugin-dir <path to your copy of this repository>/plugin`.
 - **claude.ai:** from the top of the repository, make a zip with
-  `git archive --format=zip --output bridge.zip HEAD` (this leaves out the `.git` folder), then on your plugins
+  `git archive --format=zip --output bridge.zip HEAD:plugin` (the plugin's folder alone), then on your plugins
   page choose Add, then Upload plugin, and pick the zip.
 
 ## Use
 
-Ask for it, or type `/bridge:board` in Claude Code. Three things to try:
+Ask for it, or type `/hermitsh-bridge:board` in Claude Code. Three things to try:
 
 - "Set up a Bridge board for the newsletter project."
 - "Where are we?" (in a chat that keeps a board)
@@ -101,7 +104,8 @@ The card shows the board as it stood when Claude showed it. The page is the live
 
 hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in Claude, open Settings, then Connectors, add a custom connector and
 paste that address. It needs no sign-in, and [https://bridge.hermitsh.ai](https://bridge.hermitsh.ai) has a preview of the card to try first.
-hermitsh, as its operator, can see how many requests it gets and when, but not the board in them.
+hermitsh, as its operator, can see in Cloudflare's dashboard for up to 31 days which addresses were asked for, by what
+kind of browser, how many failed, and the IP address of a request Cloudflare's security rules stopped; never the board in them.
 
 To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and
 add `https://<your worker's address>/mcp` to Claude as a custom connector (in Claude: Settings, then Connectors). It
@@ -118,7 +122,7 @@ and `node directory/check.mjs` to check them against its limits.
 
 The page reads three things from its own database: `meta/board` (the title, the teams, the headline), `items` (one
 document per line) and `inbox` (one document per reply you send). Claude writes the first two; you never have to.
-[`skills/board/fields.md`](skills/board/fields.md) lists every field, and `skills/board/seed.json` holds made-up
+[`plugin/skills/board/fields.md`](plugin/skills/board/fields.md) lists every field, and `plugin/skills/board/seed.json` holds made-up
 teams and lines in that shape.
 
 ## The lanes
@@ -177,7 +181,7 @@ a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
   Worker or its cron is ever removed, give Bridge the same cron first.
 - The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each after 30 days.
 - The hosted connector's full privacy page is at https://bridge.hermitsh.ai/privacy.
-- The card's connector is separate, and what it sees is set out under "The card in the chat". Whoever runs a connector can see how many requests it gets, but not what they held.
+- The card's connector is separate, and what it sees is set out under "The card in the chat". Whoever runs a connector can see its requests' addresses and browsers in its host's logs, but not what they held.
 - **Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown. Each count is the name of the step and the time. When a page is opened or a button pressed there, it also counts the full name of the site the link came from, such as news.example.com; "direct" when there was none; and "other" when it is not a public site: a file on your computer, or a name that only works inside a private network. Never the page on that site, never an address. Nothing else: no address, no browser, no text from a board. Visits by crawlers and other programs that identify themselves are left out. Workers Analytics Engine keeps the counts for three months. The one connector for both tools, at connect.hermitsh.ai, counts its own two steps, pressing its add link and Claude connecting, by step name only.
 - hermitsh uses Claude, made by Anthropic, to read and answer feedback and to read the counts. Leave out anything you wouldn't want Claude to see.
 
