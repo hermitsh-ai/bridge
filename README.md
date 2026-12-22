@@ -217,6 +217,61 @@ a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
 [Answers Are In](https://answers.hermitsh.ai), a tap-to-answer survey for the moment Claude needs
 several decisions from you. And at [hermitsh.ai](https://hermitsh.ai): Mese, Quest and SHrimp, apps for humans and AI.
 
+## For maintainers: check that the plugin installs
+
+As of 22 December 2026, nobody has installed `hermitsh-bridge@hermitsh` from GitHub. Whoever first has the `claude`
+command should run this once, and again after any push that changes `plugin/` or `.claude-plugin/`. It takes about
+two minutes. The commands are from Claude Code's plugin docs (code.claude.com/docs/en/plugins/cli-reference.md); the
+exact wording of the output may differ between versions.
+
+1. **Validate**, from a checkout of `main`:
+
+   ```
+   claude plugin validate .
+   claude plugin validate ./plugin --strict
+   ```
+
+   Success: each prints "Validation passed" and exits 0. The first checks the marketplace and the plugin it points at;
+   the second also fails on warnings.
+
+2. **Install from GitHub**, in a terminal:
+
+   ```
+   claude plugin marketplace add hermitsh-ai/bridge
+   claude plugin uninstall bridge@hermitsh
+   claude plugin install hermitsh-bridge@hermitsh
+   claude plugin list
+   claude plugin details hermitsh-bridge
+   ```
+
+   Success: "Successfully added marketplace: hermitsh"; the uninstall of the old name either works or says it isn't
+   installed; the install exits 0; the list shows `hermitsh-bridge`, version 0.3.0, enabled; the details show one
+   skill, `board`. If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh`
+   first.
+
+3. **Use it**, in a Claude Code session (run `/reload-plugins`, or start a new session):
+   - Type `/`: `/hermitsh-bridge:board` is in the list.
+   - `/mcp`: a server from the plugin called `bridge` is connected, with one tool, `show_board`.
+   - Say "Show me a Bridge board for a made-up example project." Claude calls `show_board` from that server (its full
+     name is `mcp__plugin_hermitsh-bridge_bridge__show_board`) and the call succeeds. Claude Code shows the result as
+     text, not as a card.
+
+4. **Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh`, then
+   `claude plugin marketplace remove hermitsh`.
+
+What a failure means:
+
+- **Validation fails:** the fix is in this repository. Validation publishes nothing.
+- **Adding the marketplace fails:** the repository isn't public, or `.claude-plugin/marketplace.json` isn't on its
+  default branch yet. The install command on the landing page only works after that push.
+- **The install can't find the plugin:** the marketplace entry's `name` must equal `plugin/.claude-plugin/plugin.json`'s
+  `name` (both `hermitsh-bridge`), and its `source` must be `./plugin`.
+- **No `/hermitsh-bridge:board`, or no `bridge` server in `/mcp`:** run `/reload-plugins`, then look at
+  `/plugin errors`.
+
+The `version` in `plugin/.claude-plugin/plugin.json` pins what people get: raise it with every release that changes
+`plugin/`, or installed copies keep the old one.
+
 ## Licence
 
 MIT, copyright (c) 2026 Woods LLC. See [LICENSE](LICENSE).
