@@ -1,6 +1,6 @@
 # Submission pack: Claude's Connectors Directory
 
-Everything the developer portal (https://claude.ai/directory/manage) asks for, ready to paste. Checked against Anthropic's submission page (claude.com/docs/connectors/building/submission) and review criteria on 22 December 2026. Submitting needs the owner's Claude account on a paid plan and the owner's own agreement to the acknowledgments, so this file prepares everything and submits nothing.
+Everything the developer portal (https://claude.ai/directory/manage) asks for, ready to paste. Checked against Anthropic's submission page (claude.com/docs/connectors/building/submission) and review criteria on 22 December 2026. **Submitted on 21 December 2026** by the owner, as "Bridge by hermitsh" with the slug `bridge-hermitsh`, and in review. The fields below are as sent. The product is still called Bridge everywhere else.
 
 `node directory/check.mjs` checks the lengths and the screenshots.
 
@@ -22,10 +22,10 @@ The description says what the tool does and when it is called, and nothing about
 
 ## 3. Listing
 
-**Server name** (100 at most):
+**Server name** (100 at most). The portal refused "Bridge" as already used by another listing:
 
 ```
-Bridge
+Bridge by hermitsh
 ```
 
 **One-liner** (200 at most):
@@ -45,9 +45,9 @@ Open a line for its next step, who asked for it, when it is due and since when i
 
 A reply on the card is never the go-ahead for sending, spending, publishing, deleting or signing: Claude says in the chat what will happen and waits for you to type yes.
 
-It suits work spread across several people, teams or Claude chats, where the question is always the same: what is waiting on me, and who is on the rest? For a board that lasts between chats, a separate Bridge plugin keeps it as a private page in your own claude.ai account.
+It suits work spread across several people, teams or Claude chats, where the question is always the same: what is waiting on me, and who is on the rest?
 
-No account and no sign-in. The connector stores nothing from your boards or replies and writes no logs; it holds each request only while it answers. The card keeps your unsent replies, and which lines it has shown you, in your own browser, and drops them after 30 days unused. The one thing kept is what you choose to send through the feedback form, for up to a year.
+No account and no sign-in. The connector stores nothing from your boards or replies and writes no logs; it holds each request only while it answers. The card keeps your unsent replies, and which lines it has shown you, in your own browser, and drops them after 30 days unused. What is kept: a count of how many times each step happens, with nothing about who; and what you choose to send through the feedback form, for up to a year. The privacy page has the details.
 
 Free. Made by hermitsh (Woods LLC). The source is open. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.
 ```
@@ -62,7 +62,7 @@ Free. Made by hermitsh (Woods LLC). The source is open. An independent app. Not 
 
 **Icon:** `.claude-plugin/icon.png`: PNG, 1024 by 1024, the Bridge mark on the paper background. The portal publishes no icon size or format rules.
 
-**URL slug** (permanent once published): `bridge`. If the portal says it is taken, use `bridge-hermitsh`.
+**URL slug** (permanent once published): `bridge-hermitsh`. The listing's page will be at `https://claude.ai/directory/connectors/bridge-hermitsh`; check the real address once it is approved.
 
 **Allowed link URIs:** `https://bridge.hermitsh.ai`. The card opens `https://bridge.hermitsh.ai/feedback` from "Feedback"; declared, it opens without a confirmation. The card opens two other kinds of link that can't be declared ahead: the live board page on `https://claude.ai/artifact/...`, and a line's own link, which Claude sets to wherever the step sits. Per Anthropic's external-links page, a link to an origin not on the list is not blocked: Claude shows an "Open external link" confirmation and opens it if the person agrees. The page makes no difference between Community and Verified listings for this.
 
@@ -70,7 +70,10 @@ Free. Made by hermitsh (Woods LLC). The source is open. An independent app. Not 
 
 ## 4. Use cases
 
-- **Primary use cases:** seeing what is waiting on you across a project spread over people, teams or several Claude chats; a weekly "where are we?" over your own email and calendar; handing a coordinator chat your answers and "done"s in one message.
+- **Primary use cases** (as entered):
+  - See what is waiting on you across a week of work
+  - Put a project spread across several people on one board
+  - Track who is on what in a small team
 - **What users need before connecting:** nothing. No account, no sign-in, no payment. Any Claude plan that allows custom or directory connectors. The board is better when Claude can see the work (connected email, calendar or documents, or a chat that already knows the project).
 - **Reads data, writes data, or both:** neither. It shows a card built from what Claude sends, and the person's replies go back into the chat.
 
