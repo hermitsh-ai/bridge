@@ -85,8 +85,7 @@ button.sv { width: 100%; background: none; font: inherit; text-align: left; }
 .pop-h { display: flex; align-items: center; gap: 0.5rem; padding: 0 0 0 0.75rem; border-bottom: 1px solid var(--ghost); font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
 .pop-h b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 500; }
 .pop-x { margin-left: auto; flex: none; width: 2.75rem; height: 2.75rem; background: none; border: 0; font-size: 1.25rem; color: var(--ink); cursor: pointer; }
-.pop-body { padding: 0.5rem; }
-.pop-body > div { min-height: 12rem; }
+.pop-body { min-height: 12rem; padding: 0.5rem; }   /* the embed inside takes its height from the survey */
 .said.top { font: 400 0.6875rem/1.35 var(--label); }
 
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; padding: 0.3125rem 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ghost); font: 400 0.6875rem/1.3 var(--label); font-variant-numeric: tabular-nums; }
@@ -480,7 +479,7 @@ summary::-webkit-details-marker { display: none; }
     a.setAttribute("data-key", "survey:" + it.id);
     a.appendChild(el("span", "sv-t", "Answer the survey"));
     // Once answered, the small line says what happens next, in words as well as by the tick
-    var said = tickSent(it) ? "Answers sent to " + coordinator()
+    var said = tickSent(it) ? "Told " + coordinator() + " you\u2019ve answered"
       : tickFor(it) ? "Answered \u00B7 Send all tells " + coordinator()
       : embedNs ? "Opens over the board" : "Opens in its own tab";
     a.appendChild(el("span", "sv-d", said));
@@ -495,6 +494,7 @@ summary::-webkit-details-marker { display: none; }
     var body = $("survey-body"), host = el("div");
     var alt = el("a", "", "Open the survey in its own tab");   // shown where the embed doesn't run
     alt.href = url; alt.target = "_blank"; alt.rel = "noopener noreferrer";
+    host.title = "Survey for " + str(it.title);
     host.appendChild(alt);
     body.textContent = "";
     body.appendChild(host);
@@ -530,7 +530,8 @@ summary::-webkit-details-marker { display: none; }
   }
   function surveyAnswered(id) {
     var it = items.filter(function (x) { return x.id === id; })[0];
-    if (!it || it.lane === "done" || !surveyUrl(it.survey) || tickFor(it)) return;
+    // The survey says so again each time its last button is pressed: once ticked, or already told, that is the same news
+    if (!it || it.lane === "done" || !surveyUrl(it.survey) || tickFor(it) || tickSent(it)) return;
     ticks[id] = stepKey(it);
     saveTicks();
     if (gotData) render(); else refreshSendAll();

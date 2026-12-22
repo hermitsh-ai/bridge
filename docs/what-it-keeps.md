@@ -25,8 +25,9 @@ a flood of requests or repeated tries to break in.
 - **On your machine:** nothing runs. Claude copies the page into a working folder before publishing it.
 - **To claude.ai:** Claude publishes the page as an artifact through the artifacts connector, declares a database for
   it with three collections (`items`, `meta`, `inbox`) and the comments capability, and writes the board's lines.
-- **From the page:** it reads and writes that database, and leaves a comment for Claude when you send replies. It
-  loads nothing from anywhere else: no fonts, no scripts, no analytics.
+- **From the page:** it reads and writes that database, and leaves a comment for Claude when you send replies. Apart
+  from a survey you open over the board, which is another page on claude.ai, it loads nothing from anywhere else: no
+  fonts, no scripts, no analytics.
 
 ## Privacy
 

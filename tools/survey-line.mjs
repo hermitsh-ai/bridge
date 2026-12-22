@@ -98,7 +98,13 @@ try {
       "Send all sends exactly the survey's message, in one ring");
     check(out.name === "Answered, sent: Choose the cover photo", "afterwards the line shows it was sent: " + out.name);
     const after = await js(`return document.querySelector('[data-key="survey:pick-cover"] .sv-d').textContent;`);
-    check(after === "Answers sent to the planning chat", "and the button says so: " + after);
+    check(after === "Told the planning chat you\u2019ve answered", "and the button says so: " + after);
+
+    // The survey says it is answered each time its last button is pressed: after the message has gone, that is no news
+    await js(`document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(400);
+    await js(`window.__emit({ answered: true }); window.__emit({ answered: true }); return 1;`); await sleep(300);
+    const again = await js(`const r = { send: document.getElementById("send-all").textContent, title: document.querySelector("#survey-body > div").title }; document.getElementById("survey-close").click(); return r;`); await sleep(200);
+    check(again.send === "Send all (0)" && again.title === "Survey for Choose the cover photo", "answered again after it was sent: nothing more to send");
 
     // A survey shown in the chat: one press asks the chat that keeps the board for it, and nothing else goes
     await js(`document.querySelector('[data-key="row:venue"] summary, [data-key="row:venue"]').click(); return 1;`); await sleep(300);

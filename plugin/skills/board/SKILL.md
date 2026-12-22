@@ -162,13 +162,13 @@ and this chat has Answers Are In, put it in a survey and mark the line with it. 
 out and say the choice in `next`. Either way, keep `next` saying what is needed in a sentence.
 
 - **A survey page**, for pictures and for a page that stays: make it with Answers Are In's survey skill, as a private
-  claude.ai page, and tell it the board's link and the line's id, so its answers name the line. Then `merge` the
-  page's claude.ai link into the line as `survey`. Only a plain `https://claude.ai/artifact/...` link is shown, and
+  claude.ai page, and put the page's link in the line's `survey` field with `merge`. Only a plain `https://claude.ai/artifact/...` link is shown, and
   only by a page whose head has a `bridge:features` line that names `survey`: on an older page, ask once whether to
   bring it up to date (step 5) before you rely on it.
 - **A survey in the chat**: set `survey` to `true`. Pressing "Answer the survey" sends "Show the survey for [id]"
-  and the line's title, from the card as the person's message, or from the board page as a reply. Then show that
-  survey with Answers Are In, in the chat that keeps the board.
+  and the line's title: from the card as the person's own message, from the board page inside "Board replies". On it,
+  in the chat that keeps the board, call Answers Are In's `ask` with the questions written for that line. If this chat
+  doesn't hold them, write them again from the line's step, or say you can't and ask what they want.
 
 On the board page, "Answer the survey" opens a survey page over the board, or in its own tab where the page can't
 embed; in the chat, the card opens it in its own tab. When the person sends their answers on a survey page shown over

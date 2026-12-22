@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { handle, boardUrl, safeLink, CARD_URI, FIRST_PROMPT } from "./mcp.js";
 import { FILES, readFiles } from "./files.mjs";
 
-const file = p => readFileSync(new URL(p, import.meta.url), "utf8");
+// Text as it is in the repository: a checkout may give files at the top and in plugin/ CRLF endings.
+const file = p => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const assets = { feedback: file("../site/feedback.html"), llms: file("../site/llms.txt"), card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg"), privacy: file("../site/privacy.html"), files: readFiles(new URL("../", import.meta.url)) };
 const post = body => handle(new Request("https://x.test/mcp", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), assets);
 let id = 0;
@@ -708,7 +709,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.2", sha256: "295a9914db88f78e531f7f3564e6088d8692241d221c6b7b09803e93a5e9dc44" };
+const PLUGIN_LOCK = { version: "0.4.2", sha256: "176c32d99d2df4e1b6f49a3e37f2939245b6603a868db9c5fad12cb8a51672f0" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1071,6 +1072,12 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   const skillT = file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ");
   assert.ok(skillT.includes("## A survey on a line") && skillT.includes('"Answers are in on the survey page for [id]."') && skillT.includes("it is never the yes for sending, spending, publishing, deleting or signing"), "the skill: a survey on a line");
   assert.ok(file("../plugin/skills/board/fields.md").includes("| `survey` |"), "fields.md: survey");
+  // The wording check's words: what was told, who sets the tick, and that asking for a survey sends a message too
+  assert.ok(pageSource.includes('"Told " + coordinator() + " you\\u2019ve answered"') && !pageSource.includes("Answers sent to"), "the page says it told the chat, not that it sent the answers");
+  assert.ok(boardPage.includes("Once you send your answers there, the line's tick is set for you; in its own tab, tick it yourself. Send all then tells Claude to read them."), "board-page.md: who sets the tick");
+  assert.ok(file("../site/privacy.html").includes("When you press Send, or ask for a survey, the card hands your words to the chat app as your own message."), "the privacy page: a survey asked for");
+  // Asked to show a survey, Claude has what to do, also when this chat doesn't hold its questions
+  assert.ok(skillT.includes("call Answers Are In's `ask` with the questions written for that line. If this chat doesn't hold them, write them again from the line's step, or say you can't and ask what they want."), "the skill: showing a survey in the chat");
 }
 
 // ── the README and docs/ ──
@@ -1267,6 +1274,8 @@ const replaced = {
   "What is queued": "What starts by itself when its turn comes",
   // The page no longer shows a reply's words, and the board doesn't say who sent one (the wording check)
   "If you share it, anyone who can open it can read every line and every reply, and anyone you let interact can send replies, which the board shows as \"You\" whoever wrote them.": "If you share it, anyone who can open it can read every line and every reply.",
+  // The page can load a survey the person opens over the board (the wording check)
+  "It loads nothing from anywhere else: no fonts, no scripts, no analytics.": "Apart from a survey you open over the board, which is another page on claude.ai, it loads nothing from anywhere else: no fonts, no scripts, no analytics.",
   // A tick beside each unfinished line is a draft too; a sent reply no longer says the person's words back
   "Replies are drafts until you press \"Send all\".": "Replies and ticks are drafts until you press \"Send all\".",
   "Each line keeps its last few replies: \"You, 10:42 AM: ...\" and then \"Waiting for ...\" or Claude's answer.": "Each line shows its last few replies without your words: \"Sent 10:42 AM. Waiting for ...\", then Claude's answer.",
