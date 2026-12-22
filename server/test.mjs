@@ -694,7 +694,7 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
   // The landing page links it in plain view, just under the button
   // The landing page links it where people get stuck, after the permission line, and first in the footer
   const home = file("../site/landing.html");
-  assert.ok(home.includes('Always allow to stop it asking. No board? <a href="/help">Help</a></p>'), "landing: No board? Help");
+  assert.ok(home.includes('Always allow to stop it asking. No board? <a href="/help#no-board">Help</a></p>'), "landing: No board? Help, straight to that part of /help");
   assert.ok(/<footer>\s*<p><a href="\/help">Help<\/a> · <a href="\/privacy">Privacy<\/a> · <a href="https:\/\/hermitsh\.ai\/terms">Terms<\/a>/.test(home), "landing: Help, Privacy, Terms first in the footer");
   assert.ok((await (await get("/sitemap.xml")).text()).includes("<loc>https://x.test/help</loc>"), "the sitemap lists /help");
 }
