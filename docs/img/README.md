@@ -13,6 +13,12 @@ because apps that show a README from GitHub's API get the addresses as written. 
 never changes under a name once given out: a changed picture gets a new name, and `PICTURES` in `server/test.mjs` holds
 the hash of each.
 
+A rerun can change a picture's bytes when nothing in the card changed (the board page shows the time it was taken, for
+one), and the tests then fail, because a published picture never changes under its name. Discard such a difference with
+`git checkout -- docs/img site/og.png`, and `git checkout -- directory/screenshots` after `directory/tools/shoot.mjs`. If
+the card really changed, give each changed picture a new name, point the README at it and add it to `PICTURES`. Run one
+picture script at a time, and one run of each.
+
 | File | Pixels | Size | Where | Alt text |
 | --- | --- | --- | --- | --- |
 | `hero-light.png`, `hero-dark.png` | 1652 x 1070 | 47, 48 KB | README | A Bridge card for a made-up spring newsletter. It says two things need you, and the first is open: pick a logo, due Friday 14 May, with the step to take. |
