@@ -15,6 +15,7 @@ export const FILES = [
   ["/img/main-light-2x.png", "site/img/main-light-2x.png", "image/png"],
   ["/img/main-dark-2x.png", "site/img/main-dark-2x.png", "image/png"],
   ["/img/og-main.png", "site/img/og-main.png", "image/png"],
+  ["/img/og-main-2.png", "site/img/og-main-2.png", "image/png"],
   ["/img/loop-3-light.gif", "site/img/loop-3-light.gif", "image/gif"],
   ["/img/loop-3-dark.gif", "site/img/loop-3-dark.gif", "image/gif"],
   ["/img/loop-3-still-light.png", "site/img/loop-3-still-light.png", "image/png"],

@@ -11,7 +11,7 @@
 //   docs/img/using-the-card-4-*.gif            a reply typed and sent, then the next showing; loops (ONLY=loop)
 //   site/img/loop-3-*.gif, loop-3-still-*.png  the landing page's own: that loop on the page's paper colour, and its
 //                                              first frame as a still (ONLY=site)
-//   site/img/og-main.png                       the 1280 x 640 card for link previews, also the GitHub social preview, made
+//   site/img/og-main-2.png                     the 1280 x 640 card for link previews, saying "Made-up content", also the GitHub social preview, made
 //                                              from tools/social.html after the main picture (ONLY=og)
 // Pictures made before these are no longer made; the README's last set stays one release for caches, then goes.
 // The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
@@ -312,7 +312,7 @@ async function main() {
     await view(1280, 640, 1);
     await go(pathToFileURL(fileURLToPath(new URL("tools/social.html", ROOT))).href);
     await sleep(600);
-    save(new URL("site/img/og-main.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
+    save(new URL("site/img/og-main-2.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
     }
 
   } finally {
