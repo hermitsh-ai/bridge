@@ -184,7 +184,7 @@ summary::-webkit-details-marker { display: none; }
   var meta = null;
   var filter = "";
   var gotItems = false, metaKnown = false, gotData = false, metaWait = null;
-  var openRows = Object.create(null);
+  var openRows = Object.create(null), firstShown = false;
   // Unsent words, by item id ("" is the box at the top). Kept in this browser so they survive closing the board.
   var drafts = Object.create(null);
   var status = null;
@@ -526,7 +526,10 @@ summary::-webkit-details-marker { display: none; }
     var mine = repliesFor(it.id);
     var waiting = mine.some(function (r) { return r.status !== "done"; });
     d.open = !!openRows[it.id];
-    d.addEventListener("toggle", function () { if (d.open) openRows[it.id] = true; else delete openRows[it.id]; });
+    d.addEventListener("toggle", function () {
+      openRows = openOnly(openRows, it.id, d.open);
+      if (d.open) { var others = document.querySelectorAll("details.row[open]"); for (var i = 0; i < others.length; i++) if (others[i] !== d) others[i].open = false; }
+    });
     var s = el("summary");
     s.setAttribute("data-key", "row:" + it.id);
     s.appendChild(el("span", "mark", lane.mark));
@@ -581,6 +584,24 @@ summary::-webkit-details-marker { display: none; }
     d.appendChild(more);
     return d;
   }
+
+  // ── board one line open ──
+  // One line is open at a time, as on the card: opening a line closes the one that was open. Its words stay in drafts.
+  function openOnly(open, id, on) {
+    var o = Object.create(null);
+    if (on) o[id] = true; else { Object.assign(o, open); delete o[id]; }
+    return o;
+  }
+  // When the page first shows its board: the line open before a reload stays open if it is still there, or else the first
+  // line that needs you opens, and none does when nothing needs you. Before the board arrives, the line kept is kept.
+  function firstOpen(items, open) {
+    var keys = Object.keys(open || {}).filter(function (k) { return open[k]; });
+    var still = items.length ? keys.filter(function (k) { return items.some(function (it) { return it.id === k; }); }) : keys;
+    if (still.length) return openOnly(null, still[0], true);
+    var mine = sortLane(items.filter(function (it) { return it.lane === "you" && str(it.title).trim(); }), "you");
+    return mine.length ? openOnly(null, mine[0].id, true) : Object.create(null);
+  }
+  // ── end board one line open ──
 
   function sortLane(list, id) {
     var copy = list.slice();
@@ -644,14 +665,13 @@ summary::-webkit-details-marker { display: none; }
       s.appendChild(document.createTextNode(" " + r[1]));
       bar.appendChild(s);
     });
-    var anyClosed = LANES.some(function (l) { return !openLanes[l.id]; }) || items.some(function (it) { return !openRows[it.id]; });
-    var all = el("button", "all", anyClosed ? "Open everything" : "Close everything");
+    // Lanes only: lines open one at a time
+    var anyClosed = LANES.some(function (l) { return !openLanes[l.id]; });
+    var all = el("button", "all", anyClosed ? "Open every lane" : "Fewer lanes");
     all.setAttribute("data-key", "all");
     all.type = "button";
     all.addEventListener("click", function () {
       LANES.forEach(function (l) { openLanes[l.id] = anyClosed ? true : l.open; });
-      openRows = {};
-      if (anyClosed) items.forEach(function (it) { openRows[it.id] = true; });
       saveLanes();
       render();
     });
@@ -714,6 +734,7 @@ summary::-webkit-details-marker { display: none; }
 
     var by = { you: [], now: [], next: [], auto: [], done: [] };
     items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title).trim()) by[it.lane].push(it); });
+    if (!firstShown && items.length) { firstShown = true; openRows = firstOpen(items, openRows); }
     renderTop();
     renderAsks();
     renderBar(by);
@@ -812,7 +833,7 @@ summary::-webkit-details-marker { display: none; }
     if (hot && hot.ready) hot.ready(function (d) {
       if (!d || typeof d !== "object") return;
       if (d.drafts && typeof d.drafts === "object") Object.keys(d.drafts).forEach(function (k) { if (typeof d.drafts[k] === "string" && d.drafts[k].trim()) drafts[k] = d.drafts[k]; });
-      if (d.open && typeof d.open === "object") openRows = Object.assign(Object.create(null), d.open);
+      if (d.open && typeof d.open === "object") openRows = firstOpen(items, d.open);
       if (typeof d.ask === "string" && d.ask.trim() && !hasDraft("")) drafts[""] = d.ask;
       saveDrafts();
       if (!$("ask").value) $("ask").value = str(drafts[""]);

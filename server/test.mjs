@@ -148,6 +148,42 @@ const before = ms.m.size;
 const bare1 = showMarks("", [{ id: "x", lane: "you" }]), bare2 = showMarks(undefined, [{ id: "y", lane: "now" }]);
 assert.deepEqual([{ ...bare1.lines }, bare1.gone, { ...bare2.lines }, bare2.gone], [{}, 0, {}, 0], "no label, no marks");
 assert.equal(ms.m.size, before, "no label, nothing kept for marks");
+// One line open at a time, on the card, in any lane. When a board shows, the first line that needs you is open and no other;
+// none is when nothing needs you. Opening a line closes the one that was open; what was typed in a closed line is kept,
+// its title says "not sent", and Send still sends it.
+{
+  const cardRows = S => new Function("S", "inLane", between("  // ── one line open ──", "  // ── end one line open ──") + "\nreturn { openRow, openFirst };")
+    (S, id => S.items.filter(it => it.lane === id).sort((a, b) => a.order - b.order));
+  const items = [{ id: "a", lane: "you", order: 2 }, { id: "b", lane: "you", order: 1 }, { id: "c", lane: "now", order: 1 }, { id: "d", lane: "done", order: 1 }];
+  const open = S => Object.keys(S.openRows).sort();
+  const S = { items, openRows: Object.create(null), drafts: Object.create(null) }, rows = cardRows(S);
+  rows.openFirst();
+  assert.deepEqual(open(S), ["b"], "first showing: the first line that needs you is open, and no other");
+  rows.openRow("c");
+  assert.deepEqual(open(S), ["c"], "opening a line in another lane closes the one that was open");
+  S.drafts.c = "Half a reply";
+  rows.openRow("d");
+  assert.deepEqual(open(S), ["d"], "opening a third closes the second");
+  assert.equal(S.drafts.c, "Half a reply", "a reply typed in a line that closes is kept");
+  rows.openRow("d");
+  assert.deepEqual(open(S), [], "pressing the open line closes it, and leaves none open");
+  const flagsOf = new Function("draftOf", "S", "chatOf", "return " + between("  const flagsOf = ", "\n").slice("  const flagsOf = ".length).replace(/;\s*$/, ""))(id => S.drafts[id] || "", { told: {} }, () => "");
+  assert.ok(flagsOf({ id: "c" }).includes("not sent"), "the closed line says it holds a reply not sent");
+  const draftIds = new Function("S", "draftOf", "NEW", "return " + between("  const draftIds = ", "\n").slice("  const draftIds = ".length).replace(/;\s*$/, ""))(S, id => S.drafts[id] || "", "new");
+  assert.deepEqual(draftIds(), ["c"], "Send sends the reply in the closed line");
+  const none = { items: [{ id: "c", lane: "now", order: 1 }], openRows: Object.create(null) };
+  cardRows(none).openFirst();
+  assert.deepEqual(open(none), [], "nothing needs you: no line is open");
+  const kept = { items, openRows: Object.assign(Object.create(null), { c: true }) };
+  cardRows(kept).openFirst();
+  assert.deepEqual(open(kept), ["c"], "the same board again: the open line stays open");
+  const left = { items, openRows: Object.assign(Object.create(null), { gone: true }) };
+  cardRows(left).openFirst();
+  assert.deepEqual(open(left), ["b"], "the open line has left the board: the first line that needs you opens");
+  assert.match(cardSource, /data-act="row" data-id="\$\{esc\(it\.id\)\}" aria-expanded="\$\{open\}"/, "each line tells the keyboard and screen readers whether it is open");
+  assert.match(cardSource, /if \(act === "row"\) \{ openRow\(id\); render\(\); \}/, "a press on a line goes through openRow");
+  assert.match(cardSource, /^    openFirst\(\);\r?$/m, "a board that arrives goes through openFirst");
+}
 // The board page does the same for every board's keys, and only for keys beside a "-bridge-at"
 const pageSource = file("../plugin/skills/board/template.html");
 const pageBetween = (a, b) => { const i = pageSource.indexOf(a), j = pageSource.indexOf(b, i); assert.ok(i > 0 && j > i, a); return pageSource.slice(i, j); };
@@ -184,6 +220,24 @@ assert.ok(file("../plugin/skills/board/SKILL.md").includes(RING_LINE), "the skil
 assert.match(file("../plugin/skills/board/SKILL.md"), /If you don't keep this board, only confirm the replies are saved/);
 
 // The board page checks a line's link by the same rule as the server and the card
+// The board page: one line open at a time, as on the card. When it first shows its board, the first line that needs you is
+// open and no other; a line open before a reload of the page stays open.
+{
+  const page = new Function("sortLane", "str", pageBetween("  // ── board one line open ──", "  // ── end board one line open ──") + "\nreturn { openOnly, firstOpen };")
+    ((list, id) => list.slice().sort((a, b) => a.order - b.order), v => typeof v === "string" ? v : "");
+  const items = [{ id: "a", lane: "you", title: "A", order: 2 }, { id: "b", lane: "you", title: "B", order: 1 }, { id: "c", lane: "now", title: "C", order: 1 }];
+  const keys = o => Object.keys(o).sort();
+  let open = page.firstOpen(items, {});
+  assert.deepEqual(keys(open), ["b"], "board page, first showing: the first line that needs you, and no other");
+  open = page.openOnly(open, "c", true);
+  assert.deepEqual(keys(open), ["c"], "board page: opening a line closes the one that was open");
+  assert.deepEqual(keys(page.openOnly(open, "c", false)), [], "board page: closing the open line leaves none open");
+  assert.deepEqual(keys(page.firstOpen([{ id: "c", lane: "now", title: "C", order: 1 }], {})), [], "board page: nothing needs you, no line open");
+  assert.deepEqual(keys(page.firstOpen(items, { c: true, a: true })), ["c"], "board page: after a reload, one line open at most");
+  assert.deepEqual(keys(page.firstOpen([], { c: true })), ["c"], "board page: before the board arrives, the line open before the reload is kept");
+  assert.match(pageSource, /d\.addEventListener\("toggle", function \(\) \{\s*openRows = openOnly\(openRows, it\.id, d\.open\);\s*if \(d\.open\) \{ var others = document\.querySelectorAll\("details\.row\[open\]"\); for \(var i = 0; i < others\.length; i\+\+\) if \(others\[i\] !== d\) others\[i\]\.open = false; \}/, "board page: opening a line closes the others on the page");
+  assert.ok(!/items\.forEach\(function \(it\) \{ openRows\[it\.id\] = true; \}\)/.test(pageSource), "board page: no button opens every line at once");
+}
 const pageSafeLink = new Function(pageBetween("  var LINK_MAX = ", "  // ── end board safeLink ──") + "\nreturn safeLink;")();
 for (const v of refused) assert.equal(pageSafeLink(v), "", "page: " + JSON.stringify(v));
 for (const [v, want] of kept) assert.equal(pageSafeLink(v), want, "page: " + v);
@@ -474,7 +528,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.3.2", sha256: "b9e7fb8c1e2038caa295e57f21733c6e540338e6a2b213a46c4eff22c6322a0c" };
+const PLUGIN_LOCK = { version: "0.3.3", sha256: "0e05375e59fdfafd39d42118b5d4f9c52b6a67ba31a81769e166fd8004a55aa8" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -505,7 +559,7 @@ assert.ok(keeps.includes("its lines pass through the connector"), "what-it-keeps
 assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out under") && keeps.indexOf("## The card in the chat") < keeps.indexOf("does hold addresses (above)"), "what-it-keeps: the card section first");
 assert.ok(boardPage.includes("`/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`"), "board-page: the old plugin must be reinstalled");
 for (const line of ["It shows the board as it stands. The connector keeps nothing.", "the plugin adds its own files and the Bridge connector. No program runs.",
-  "**In your browser:** the card and the page keep your unsent replies and which lines they have shown you, and drop them after 30 days unused, the next time one opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
+  "**In your browser:** the card and the page keep your unsent replies and which lines they have shown you. The card drops each once it is 30 days old, the next time a card opens; the page drops them once its board has gone 30 days unused, the next time it opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
   "Made by Woods LLC (hermitsh).", "when Claude shows the board as a card, its lines pass through the connector"]) assert.ok(pluginReadme.includes(line), "plugin README: " + line);
 for (const old of ["keeps no board.", "nothing is installed", "which works as hermitsh"]) assert.ok(!pluginReadme.includes(old), "plugin README still says: " + old);
 assert.ok(file("../site/llms.txt").includes("the server keeps no board"), "llms.txt");

@@ -260,8 +260,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     for (const id of Object.keys(S.told)) if (!items.some(it => it.id === id)) delete S.told[id];
     if (S.filter && !teams.some(t => t.name === S.filter)) S.filter = "";
     if (!before.length) { recall(); mark(); }
-    const first = inLane("you")[0];
-    if (first && !Object.keys(S.openRows).length) S.openRows[first.id] = true;
+    openFirst();
     render();
   }
 
@@ -274,6 +273,19 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const draftOf = id => one(S.drafts[id]);
   const draftIds = () => [...S.items.map(it => it.id), NEW].filter(id => draftOf(id));
   const laneOpen = l => S.open[l.id] ?? (S.mode === "fullscreen" ? l.id !== "done" : l.id === "you" || (l.id === "now" && inLane("you").length === 0));
+  // ── one line open ──
+  // One line is open at a time, in any lane: opening a line closes the one that was open, and pressing the open line
+  // closes it. What was typed in a line stays in S.drafts when it closes: its title then says "not sent", and Send sends it.
+  function openRow(id) { const was = !!S.openRows[id]; S.openRows = Object.create(null); if (!was) S.openRows[id] = true; }
+  // When a board arrives: the open line stays open if it is still on it; if not, the first line that needs you opens, and
+  // none does when nothing needs you.
+  function openFirst() {
+    const still = Object.keys(S.openRows).find(id => S.items.some(it => it.id === id));
+    const first = still || inLane("you")[0]?.id;
+    S.openRows = Object.create(null);
+    if (first) S.openRows[first] = true;
+  }
+  // ── end one line open ──
   const sendLabel = () => { const n = draftIds().length; return S.sending ? "Sending…" : n > 1 ? `Send all (${n})` : "Send"; };
 
   // The id comes first and the title is quoted as data, so no line's own words can pass for another line's reply.
@@ -519,7 +531,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const b = e.target.closest("[data-act]");
     if (!b || b.disabled) return;
     const act = b.dataset.act, id = b.dataset.id;
-    if (act === "row") { if (S.openRows[id]) delete S.openRows[id]; else S.openRows[id] = true; render(); }
+    if (act === "row") { openRow(id); render(); }
     else if (act === "lane") { const l = LANES.find(x => x.id === id); if (l) { S.open[id] = !laneOpen(l); render(); } }
     else if (act === "rows") { S.allRows[id] = true; render(); app.querySelector(`[data-act="lane"][data-id="${CSS.escape(id)}"]`)?.focus(); }
     else if (act === "team") { S.filter = S.filter === id ? "" : id; render(); }
@@ -564,7 +576,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.3.2" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.3.3" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

@@ -4,7 +4,7 @@
 
 import { isObj, text, cut, safeId, some, serve } from "./rpc.js";
 
-export const CARD_VERSION = "0.3.2";
+export const CARD_VERSION = "0.3.3";
 export const CARD_URI = `ui://bridge/card-${CARD_VERSION}.html`;
 const LANES = ["you", "now", "next", "auto", "done"];
 // The first message the landing page offers, typed into a new chat by /start. It must make a real board: from what
