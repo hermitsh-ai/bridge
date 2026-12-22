@@ -342,6 +342,8 @@ summary::-webkit-details-marker { display: none; }
     return d.toLocaleDateString([], { month: "short", day: "numeric" });
   }
   function doneTime(it) { return num(it.doneAt) || num(it.updated); }
+  // A time ahead of this device's own clock can't be when something changed, so it isn't shown. Five minutes for clocks that differ
+  function past(ms) { return ms <= Date.now() + 3e5 ? ms : 0; }
   // ── board quiet ──
   // A line that needs you, is being worked on or is waiting, and hasn't changed for more than a day, says so on its face:
   // "no change since yesterday", "since Monday", "since Dec 18". Small and plain, from its own `updated` time.
@@ -815,7 +817,7 @@ summary::-webkit-details-marker { display: none; }
     else if (str(it.must)) tag.appendChild(el("span", "flag", "in chat \u00B7 "));
     if ((surveyUrl(it.survey) || it.survey === true) && lane.id !== "done") tag.appendChild(el("span", "fresh", "survey \u00B7 "));
     var quiet = quietSince(it, Date.now());
-    tag.appendChild(document.createTextNode(lane.id === "done" ? when(doneTime(it)) : (str(it.due).trim() ? "due " + str(it.due).trim().slice(0, 40) + (shortTeams(it) ? " \u00B7 " : "") : "") + shortTeams(it)));
+    tag.appendChild(document.createTextNode(lane.id === "done" ? when(past(doneTime(it))) : (str(it.due).trim() ? "due " + str(it.due).trim().slice(0, 40) + (shortTeams(it) ? " \u00B7 " : "") : "") + shortTeams(it)));
     s.appendChild(tag);
     // Under the title, small, so the title keeps its room
     if (quiet) s.appendChild(el("span", "quiet-line", "No change since " + quiet));
@@ -856,7 +858,7 @@ summary::-webkit-details-marker { display: none; }
     var team = str(it.team) || defaultTeam();
     if (team) bits.push(team);
     if (str(it.by)) bits.push("asked by " + it.by);
-    var t = lane.id === "done" ? when(doneTime(it)) : (lane.id === "auto" ? "" : when(num(it.updated)));
+    var t = lane.id === "done" ? when(past(doneTime(it))) : (lane.id === "auto" ? "" : when(past(num(it.updated))));
     if (t) bits.push((lane.id === "done" ? "done " : "updated ") + t);
     more.appendChild(el("p", "meta", bits.join(" \u00B7 ")));
     more.appendChild(replyBox(it, function (has) { draftFlag.hidden = !has; }));
@@ -927,8 +929,8 @@ summary::-webkit-details-marker { display: none; }
     h.textContent = "";
     if (head) { h.appendChild(document.createTextNode(head + " ")); if (sub) h.appendChild(el("span", "", sub)); }
     h.hidden = !head;
-    var latest = meta ? num(meta.updated) : 0;
-    items.forEach(function (it) { latest = Math.max(latest, num(it.updated), num(it.doneAt)); });
+    var latest = meta ? past(num(meta.updated)) : 0;
+    items.forEach(function (it) { latest = Math.max(latest, past(num(it.updated)), past(num(it.doneAt))); });
     st.textContent = latest ? "Last change " + when(latest) : "";
     st.hidden = !latest;
   }

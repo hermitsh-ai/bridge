@@ -193,6 +193,12 @@ try {
     check(s.ticked.join() === "b" && s.send === "Send all (1)", `an unchanged line keeps its tick through a reload: ${s.send}`);
     const stored = await js(`return localStorage.getItem("tick-check-ticks");`);
     check(/^\{"b":"you:[0-9a-z]+"\}$/.test(stored || ""), "what is kept is the line's id and a short key, no words: " + stored);
+    // A time ahead of the clock, as when Claude guessed it, is never shown as the last change or on its line
+    const ahead = await js(`const at = Date.now(), old = at - 3 * 864e5, far = at + 30 * 864e5;
+      window.__setItems([{ id: "a", lane: "you", title: "Sign the lease", order: 1, updated: old }, { id: "c", lane: "now", title: "Pack the kitchen", updated: far }, { id: "d", lane: "done", title: "Find a flat", doneAt: far }]);
+      await new Promise(r => setTimeout(r, 250)); const day = ms => new Date(ms).toLocaleDateString([], { month: "short", day: "numeric" });
+      return { stamp: document.getElementById("stamp").textContent, want: "Last change " + day(old), far: document.body.textContent.includes(day(far)) };`);
+    check(ahead.stamp === ahead.want && !ahead.far, `a time ahead of the clock is left out: "${ahead.stamp}"`);
     check((await js("return window.__errors.length;")) === 0, "no script errors on the page");
   }
 } finally { await web.close(); server.close(); }
