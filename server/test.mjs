@@ -227,8 +227,8 @@ assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", 
 const home = await (await get("/")).text();
 assert.ok(!home.includes("{{"), "the landing page is filled in");
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
-// The picture link previews show (og:image): site/og.png, 1280 by 640, under GitHub's 1 MB for a social preview, sent as
-// a plain image through the shared page() and named by the landing page
+// The first picture for link previews: site/og.png, 1280 by 640, under GitHub's 1 MB for a social preview, sent as a
+// plain image through the shared page(). It is still served, as it was; the landing page now names /img/og-board.png
 const og = await get("/og.png"), ogBytes = Buffer.from(await og.arrayBuffer());
 assert.equal(og.status, 200);
 assert.equal(og.headers.get("content-type"), "image/png");
@@ -240,7 +240,17 @@ assert.ok(ogBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26
 assert.deepEqual([ogBytes.readUInt32BE(16), ogBytes.readUInt32BE(20)], [1280, 640]);
 assert.ok(ogBytes.length < 1024 * 1024, "under 1 MB");
 assert.equal((await handle(new Request("https://x.test/og.png", { method: "POST" }), assets)).status, 404, "only read, never posted to");
-for (const tag of ['<meta property="og:image" content="https://x.test/og.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
+// The picture link previews show now: the whole board, 1280 by 640, under 1 MB, one of the site's own pictures
+{
+  const now = await get("/img/og-board.png"), bytes = Buffer.from(await now.arrayBuffer());
+  assert.equal(now.status, 200);
+  assert.equal(now.headers.get("content-type"), "image/png");
+  assert.equal(now.headers.get("content-security-policy"), "default-src 'none'");
+  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-board.png", import.meta.url))), "it is site/img/og-board.png");
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1280, 640]);
+  assert.ok(bytes.length < 1024 * 1024, "under 1 MB");
+}
+for (const tag of ['<meta property="og:image" content="https://x.test/img/og-board.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
 // Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
 // pixels, each a PNG inside), /favicon-32.png and /apple-touch-icon.png (180). Each is a fixed file kept a day, not for good,
@@ -588,6 +598,8 @@ for (const page of ["docs/what-it-keeps.md", "docs/board-page.md", "docs/help.md
 const RAW = "https://raw.githubusercontent.com/hermitsh-ai/bridge/main/";
 for (const m of readmeNow.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.ok(m[1].startsWith(RAW + "docs/img/"), "README: a picture address that is not a full one: " + m[1]);
 const PICTURES = {
+  "board-dark.png": "d0531f0e61e2202d1a88d2a45a90137e8cfbd2f12be8354fb99c815c17f8929a",
+  "board-light.png": "5efb85a119c10472261c3eff672f83ed66fe48686a5d1d316acac56f96f867bc",
   "board-page.png": "91ee3c5cd84071636e48dd08ef29db14364cc2e39f9ea7573e75b019d05736c7",
   "hero-dark.png": "4d74da6a65be5dac544d958d78b51fc7de5412cca18d046325b780cd0dad9d62",
   "hero-light.png": "67061831876aebc0af0e81c4a5872440ff8bdc5ed36d3897d5ec41ac7383d316",
@@ -601,6 +613,11 @@ const PICTURES = {
   "using-the-card-light.gif": "cd1335bf65e10f671c5f547467c72f20331ef3c63726108c8918cd0f3c0f1b34"
 };
 const SITE_PICTURES = {
+  "board-dark-2x.png": "ca74f05b8a20c06851f386dad36943e807511d4c595133fefacaa2427895720c",
+  "board-dark.png": "291c3515995be1dfdf8ef7b3afafac570ce17345cf3f0bd96921c999a4af028b",
+  "board-light-2x.png": "4dd9a9bba15cc14887255b521f78d5ca4032f816cbfea484fd0832788f76d1ac",
+  "board-light.png": "5708112ed0c2e32fdcf75caf1a8727e5c6870483e7b1e3bfb60ae7302a0b8d2c",
+  "og-board.png": "bec50c7e725b34396e5e87f470606e2ea19025c2d274ba4a3f7712b77cc94ee8",
   "card-dark.png": "c194da790d85af747ee61491cf388cb2501338193efba32d765aa1f6bedc96c2",
   "card-light.png": "54b937b07119432aaa3f5e0d077f5b9aab03b9ecd2af29c4816797172f9adb7d",
   "loop-dark.gif": "f2e66555e07d68ab7ad15dd671b98eff8db158ef97ac87b13549ea4d4efec17e",
@@ -830,9 +847,12 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   assert.ok(words <= 200, "the landing page has " + words + " words; the standard allows 200");
   // Under the button, the three sentences, exactly
   assert.ok(page.includes('<a class="btn primary" href="/add" target="_blank" rel="noopener">Add to Claude</a>\n<p class="under">Free, and you need a Claude account. A free Claude plan has room for one connector you add yourself. New and in beta.</p>'), "landing: the button and the three sentences under it");
-  // The card: the site's own picture, its size set, opening the demo, said to be made up
-  assert.ok(page.includes('<a href="/preview"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/card-dark.png"><img src="/img/card-light.png" width="1040" height="674"'), "landing: the card");
-  assert.ok(page.includes('<figcaption><a href="/preview">Try the board here first</a>: a demo with made-up content.</figcaption>'), "landing: the card's caption");
+  // The whole board, first: the site's own picture, its size set, opening full size in the page's colours, said to be
+  // made up, with the demo a tap away
+  assert.ok(page.includes('<figure class="board edge"><a href="/img/board-light-2x.png" data-full><picture><source media="(prefers-color-scheme: dark)" srcset="/img/board-dark.png 1040w, /img/board-dark-2x.png 2080w"') && page.includes('<img src="/img/board-light.png" srcset="/img/board-light.png 1040w, /img/board-light-2x.png 2080w"') && page.includes('width="1040" height="650" alt="A whole Bridge board'), "landing: the whole board");
+  assert.ok(page.indexOf('class="board edge"') < page.indexOf("<ol>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="board edge"'), "landing: the board comes after the button and before the steps");
+  assert.ok(page.includes('<figcaption>Made-up content. <a href="/img/board-light-2x.png" data-full>See it full size</a>, or <a href="/preview">try the board here first</a>.</figcaption>'), "landing: the board's caption");
+  assert.ok(page.includes('a.href = a.getAttribute("href").replace("-light-", "-dark-")'), "landing: full size in dark when the page is dark");
   // The loop: a still until it is on screen, the README's words for it, made-up content said beside Pause, and still for less motion or data
   assert.ok(page.includes('data-moving="gif"') && page.includes('srcset="/img/loop-still-dark.png"><img loading="lazy" src="/img/loop-still-light.png" width="1008" height="1118"'), "landing: the loop starts as a still");
   assert.ok(page.includes('alt="A reply is typed on the card\'s first line and sent, it arrives in the chat as one message, and the board shown again says what moved."') && file("../README.md").includes("A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved."), "landing: the loop has the README's words");
@@ -840,7 +860,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   assert.ok(/prefers-reduced-motion: reduce/.test(page) && /saveData/.test(page) && /IntersectionObserver/.test(page), "landing: moves only on screen, never for less motion or less data");
   // No picture but the site's own, and the drawing says only Add and Connect
   assert.deepEqual([...page.matchAll(/(?:src|srcset)="([^"]+)"/g)].map(m => m[1]).filter(u => !u.startsWith("/img/")), [], "landing: only the site's own pictures");
-  for (const m of page.matchAll(/(?:src|srcset)="(\/img\/[^"]+)"/g)) assert.equal((await get(m[1])).status, 200, m[1]);
+  for (const m of page.matchAll(/(?:src|srcset|href)="(\/img\/[^"]+)"/g)) for (const u of m[1].split(",").map(c => c.trim().split(" ")[0])) assert.equal((await get(u)).status, 200, u);
   assert.deepEqual([...page.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]), ["Add", "Connect"], "landing: the drawing says only Add and Connect");
   assert.ok(!/<svg class="draw"[\s\S]*?(<image|<use|href=)[\s\S]*?<\/svg>/.test(page), "landing: the drawing is drawn, not copied");
   // The last lines

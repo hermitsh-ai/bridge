@@ -15,21 +15,29 @@ the hash of each.
 
 A rerun can change a picture's bytes when nothing in the card changed (the board page shows the time it was taken, for
 one), and the tests then fail, because a published picture never changes under its name. Discard such a difference with
-`git checkout -- docs/img site/og.png`, and `git checkout -- directory/screenshots` after `directory/tools/shoot.mjs`. If
+`git checkout -- docs/img site/img site/og.png`, and `git checkout -- directory/screenshots` after `directory/tools/shoot.mjs`. If
 the card really changed, give each changed picture a new name, point the README at it and add it to `PICTURES`. Run one
 picture script at a time, and one run of each.
 
+The main picture is the whole board, in the card's full-screen view at 1280 by 800, at twice the pixels. It is the same
+made-up board as `/preview`, shown first as it was at 8:05 that morning and then as it is at 10:42, so what it says
+moved since you last saw it is true of what the picture shows: two lines are new and two came forward from Up next.
+Both lines that need you are open; Done is folded, as the card shows it. `node tools/pictures.mjs` with `ONLY=main`
+makes it, and with `PHONE_OUT` set, the same board as a phone shows it, one column, outside this repository.
+
 | File | Pixels | Size | Where | Alt text |
 | --- | --- | --- | --- | --- |
-| `hero-light.png`, `hero-dark.png` | 1652 x 1070 | 47, 48 KB | README | A Bridge card for a made-up spring newsletter. It says two things need you, and the first is open: pick a logo, due Friday 14 May, with the step to take. |
+| `board-light.png`, `board-dark.png` | 2560 x 1600 | 107, 110 KB | README, first | A whole Bridge board, full screen, for a made-up spring newsletter. Two things need you: pick a logo, due Friday 14 May, and sign in to the mailing service, which only you can do. Six things are being worked on by Maya, Sam, Design and Planning, four are up next, two run on their own and four are done. Since you last saw it: 2 new, 2 moved. |
+| `hero-light.png`, `hero-dark.png` | 1652 x 1070 | 47, 48 KB | none: the README's first picture before the whole board | A Bridge card for a made-up spring newsletter. It says two things need you, and the first is open: pick a logo, due Friday 14 May, with the step to take. |
 | `using-the-card-2-light.gif`, `using-the-card-2-dark.gif` | 1008 x 1118 | 295, 300 KB | README, at 480 wide | A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved. |
 | `using-the-card-light.gif`, `using-the-card-dark.gif` | 1008 x 1118 | 297, 300 KB | none | The loop before: its last frame's chat line still said two things were waiting. Kept for one release, for pages that cached its address. |
 | `reply-light.png`, `reply-dark.png` | 1652 x 782 | 36, 37 KB | spare | A line on the card with a reply typed in its box: the second one, with the darker red. It is marked not sent until Send is pressed. |
 | `since-light.png`, `since-dark.png` | 1652 x 1231 | 61, 62 KB | `docs/board-page.md` | The card shown again later. One thing needs you now, and since you last saw it one line is new, two moved and one is gone. |
 | `board-page.png` | 1600 x 778 | 43 KB | `docs/board-page.md` | The board page for a made-up spring newsletter: every lane at once, a chip for each team, a box to tell the planning chat something, and one new line and three moved since you last looked. |
 
-The landing page has its own pictures in `site/img/`, served at `/img/`: the card close up at most 1,040 pixels wide
-(`card-*.png`), and the loop with the page's paper colour behind the chat (`loop-*.gif`), with a still of its first
+The landing page has its own pictures in `site/img/`, served at `/img/`: the whole board, 1,040 pixels wide and twice
+that for fine screens (`board-*.png`, `board-*-2x.png`, made with `ONLY=main`); the card close up at most 1,040 pixels
+wide (`card-*.png`), on the page before the whole board and kept for pages that cached its address; and the loop with the page's paper colour behind the chat (`loop-*.gif`), with a still of its first
 frame (`loop-still-*.png`) shown until it is on screen, after Pause, and to anyone who asks for less motion or less
 data. `node tools/pictures.mjs` with `ONLY=site` makes them. `SITE_PICTURES` in `server/test.mjs` holds their hashes, under
 the same rule.
@@ -38,7 +46,9 @@ The loop has five frames over 5.55 seconds, holds the last for two seconds, and 
 the card complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
 only `.gif` for moving pictures, and lets a reader stop them or follow the computer's reduced-motion setting.
 
-The link-preview card is `site/og.png` (1280 x 640, 109 KB). The Worker serves it at `/og.png`, and the landing page
-names it as its `og:image`. The same file is the repository's social preview, which is set by hand on GitHub's settings
-page. Its alt text: Bridge. See what's waiting on you, and who's on the rest. One board for any project, made by Claude
-in your chat. Beside the words, the top of the card.
+The link-preview card is `site/img/og-board.png` (1280 x 640, 136 KB), made from `tools/social.html` with `ONLY=og`,
+after the main picture. The Worker serves it at `/img/og-board.png`, and the landing page names it as its `og:image`.
+The same file is meant for the repository's social preview, which is set by hand on GitHub's settings page. Its alt
+text: Bridge. See what's waiting on you, and who's on the rest. Beside the words, a whole board with made-up content.
+The one before it, `site/og.png` (1280 x 640, 109 KB, the top of the card beside the words), is still served at
+`/og.png`, unchanged.

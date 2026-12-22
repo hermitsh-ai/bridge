@@ -8,20 +8,29 @@
     coordinator: "the planning chat",
     asOf: "10:42 AM",
     teams: [
-      { name: "Planning", short: "Plan", chat: "planning" }, { name: "Design" },
-      { name: "Writing", short: "Write" }, { name: "Research", short: "Res" }, { name: "Mailing", short: "Mail" }
+      { name: "Planning", short: "Plan", chat: "planning" }, { name: "Design", chat: "design" },
+      { name: "Maya", short: "Maya" }, { name: "Sam", short: "Sam" }, { name: "Mailing", short: "Mail", chat: "mailing" },
+      { name: "Print Co", short: "Print" }
     ],
     items: [
       { id: "pick-logo", lane: "you", team: "Design", title: "Pick a logo for the newsletter", next: "Three choices are in the design chat. Reply with the one you like.", by: "Planning", since: "10 May", due: "Fri 14 May", order: 1 },
-      { id: "sign-in-mailer", lane: "you", team: "Mailing", title: "Sign in to the mailing service", next: "It needs your sign-in once before the first send.", must: "Open the mailing service from the mailing chat and sign in.", link: "https://mail.example.com/sign-in", order: 2 },
-      { id: "draft-lead-story", lane: "now", team: "Writing", title: "Draft the lead story", next: "First draft by tomorrow noon.", order: 1 },
-      { id: "check-dates", lane: "now", team: "Research", title: "Check the dates in the events list", next: "Two dates still to confirm.", order: 2 },
-      { id: "reader-photos", lane: "now", team: "Design+Research", title: "Choose the reader photos", next: "Twelve sent in; four will fit.", order: 3 },
+      { id: "sign-in-mailer", lane: "you", team: "Mailing", title: "Sign in to the mailing service", next: "It needs your sign-in once before the first send.", must: "Open the mailing service and sign in.", link: "https://mail.example.com/sign-in", order: 2 },
+      { id: "draft-lead-story", lane: "now", team: "Maya", title: "Draft the lead story", next: "First draft by tomorrow noon.", order: 1 },
+      { id: "interview", lane: "now", team: "Maya", title: "Write up the gardener interview", next: "From Saturday's recording.", order: 2 },
+      { id: "check-dates", lane: "now", team: "Sam", title: "Check the dates in the events list", next: "Two dates still to confirm.", order: 3 },
+      { id: "reader-photos", lane: "now", team: "Design+Sam", title: "Choose the reader photos", next: "Twelve sent in; four will fit.", order: 4 },
+      { id: "garden-map", lane: "now", team: "Design", title: "Draw the map of the new paths", next: "A first sketch by Thursday.", order: 5 },
+      { id: "adverts", lane: "now", team: "Planning", title: "Collect the two adverts", next: "The bakery's is in; the library's is due Friday.", order: 6 },
       { id: "layout", lane: "next", team: "Design", title: "Lay out the newsletter", next: "Once the lead story is in.", order: 1 },
-      { id: "test-send", lane: "next", team: "Mailing", title: "Send a test copy to yourself", next: "After the layout.", order: 2 },
+      { id: "proofread", lane: "next", team: "Maya", title: "Proofread the whole issue", next: "After the layout.", order: 2 },
+      { id: "test-send", lane: "next", team: "Mailing", title: "Send a test copy to yourself", next: "After the proofread.", order: 3 },
+      { id: "print-run", lane: "next", team: "Print Co", title: "Print 300 copies for the library", next: "Once the layout is signed off.", order: 4 },
       { id: "weekly-backup", lane: "auto", team: "Planning", title: "Copy the drafts folder", next: "Every Sunday night", order: 1 },
-      { id: "reader-survey", lane: "done", team: "Research", title: "Sum up the reader survey", order: 1 },
-      { id: "name", lane: "done", team: "Planning", title: "Settle the newsletter's name", order: 2 }
+      { id: "reminder", lane: "auto", team: "Mailing", title: "Remind subscribers the day before", next: "The day before the send", order: 2 },
+      { id: "reader-survey", lane: "done", team: "Sam", title: "Sum up the reader survey", order: 1 },
+      { id: "book-printer", lane: "done", team: "Print Co", title: "Book the printer", order: 2 },
+      { id: "sections", lane: "done", team: "Planning", title: "Agree the sections", order: 3 },
+      { id: "name", lane: "done", team: "Planning", title: "Settle the newsletter's name", order: 4 }
     ]
   };
   // The same board a little later: the logo is picked, the lead story is drafted, and a proofread has started.
@@ -30,7 +39,7 @@
     items: board.items.filter(it => it.id !== "name").map(it =>
       it.id === "pick-logo" ? { ...it, lane: "done", next: "You chose the second one.", due: undefined } :
       it.id === "draft-lead-story" ? { ...it, lane: "done", next: "Drafted." } : it
-    ).concat({ id: "proofread", lane: "now", team: "Writing", title: "Proofread the lead story", next: "By the end of the day.", order: 4 })
+    ).concat({ id: "proofread-lead", lane: "now", team: "Maya", title: "Proofread the lead story", next: "By the end of the day.", order: 7 })
   };
   let shown = 0;
   window.PREVIEW = {

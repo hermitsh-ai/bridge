@@ -1,5 +1,5 @@
 // The Worker: hands each request to mcp.js with the card's page and the pages that introduce it, bundled as text, and
-// the picture for link previews (og:image), bundled as bytes. tools/pictures.mjs makes it. The further pages and
+// the first picture for link previews (og:image, now replaced by /img/og-board.png and kept as it was), bundled as bytes. tools/pictures.mjs makes it. The further pages and
 // pictures are the ones server/files.mjs lists, at the same addresses: a test keeps the two in step.
 import card from "../card/card.html";
 import preview from "../card/preview.html";
@@ -14,6 +14,11 @@ import help from "../site/help.html";
 import favicon from "../site/favicon.ico";
 import favicon32 from "../site/favicon-32.png";
 import touchIcon from "../site/apple-touch-icon.png";
+import boardLight from "../site/img/board-light.png";
+import boardDark from "../site/img/board-dark.png";
+import boardLight2x from "../site/img/board-light-2x.png";
+import boardDark2x from "../site/img/board-dark-2x.png";
+import ogBoard from "../site/img/og-board.png";
 import cardLight from "../site/img/card-light.png";
 import cardDark from "../site/img/card-dark.png";
 import loopLight from "../site/img/loop-light.gif";
@@ -27,6 +32,11 @@ const files = {
   "/favicon.ico": { body: favicon, type: "image/x-icon" },
   "/favicon-32.png": { body: favicon32, type: "image/png" },
   "/apple-touch-icon.png": { body: touchIcon, type: "image/png" },
+  "/img/board-light.png": { body: boardLight, type: "image/png" },
+  "/img/board-dark.png": { body: boardDark, type: "image/png" },
+  "/img/board-light-2x.png": { body: boardLight2x, type: "image/png" },
+  "/img/board-dark-2x.png": { body: boardDark2x, type: "image/png" },
+  "/img/og-board.png": { body: ogBoard, type: "image/png" },
   "/img/card-light.png": { body: cardLight, type: "image/png" },
   "/img/card-dark.png": { body: cardDark, type: "image/png" },
   "/img/loop-light.gif": { body: loopLight, type: "image/gif" },

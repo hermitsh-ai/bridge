@@ -10,16 +10,21 @@
 //   docs/img/using-the-card-2-*.gif            a reply typed and sent, then the next showing; loops
 //   site/img/card-*.png, loop-*.gif, loop-still-*.png   the landing page's own: the card at most 1,040 wide, and the
 //                                              loop on the page's paper colour (ONLY=site)
+//   docs/img/board-*.png, site/img/board-*.png   the main picture: the whole board in the card's full-screen view at 1280
+//                                              by 800, with what moved since it was shown earlier that day (ONLY=main)
 //   docs/img/board-page.png                    the plugin's board page
-//   site/og.png                                the 1280 x 640 card for link previews, also the GitHub social preview
+//   site/img/og-board.png                      the 1280 x 640 card for link previews, also the GitHub social preview, made
+//                                              from tools/social.html; site/og.png is the one before it, kept as it is
 // The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
 // and edge drawn by the browser around the cut, and clear outside them. PNGs are cut to 256 colours and the GIF is
 // encoded here (both from Answers Are In's tools/pictures.mjs, with transparency added), so nothing needs installing.
-// Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,board,loop,site,og picks parts (all by default):
+// Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,board,loop,site,main,og picks parts (all by default):
 // the whole run takes several minutes, most of it the browser drawing at 3.43 density. ORG_OUT, if set, is where the picture for the
-// hermitsh organisation page goes (1200 x 676, with a clear margin); it is not part of this repository.
+// hermitsh organisation page goes (1200 x 676, with a clear margin), and PHONE_OUT where the main picture goes as a phone
+// shows it, one column; neither is part of this repository.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync, inflateSync } from "node:zlib";
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
@@ -315,12 +320,59 @@ async function main() {
       await makeLoop(theme, SITE, "loop", PAPER[theme]);
     }
 
+    // The main picture: the whole board in the card's full-screen view, as /preview shows it, with what moved since the
+    // same board was shown earlier that day. The earlier board is the demo's, a few hours before: two lines not there yet,
+    // two a lane further back. It is served for this run only, so the marks are true of what the picture shows.
+    if (want("main")) {
+      const demo = {}; new Function("window", readFileSync(new URL("card/preview-data.js", ROOT), "utf8"))(demo);
+      const board = demo.PREVIEW.toolInput;
+      const earlier = { ...board, asOf: "8:05 AM", items: board.items.filter(it => it.id !== "garden-map" && it.id !== "print-run")
+        .map(it => it.id === "interview" || it.id === "reader-photos" ? { ...it, lane: "next" } : it) };
+      const history = `(() => { const boards = ${JSON.stringify([earlier, board]).replace(/</g, "\\u003c")}; let shown = 0;
+        window.PREVIEW = { name: "Bridge", before: [["me", "Where are we on the newsletter?"], ["ai", "Two things are waiting on you; everything else is moving."]],
+          get toolInput() { return boards[Math.min(shown, 1)]; }, get toolResult() { return { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: boards[Math.min(shown, 1)] } }; },
+          reset: () => { shown++; }, onMessage: () => "" }; })();`;
+      const story = await connector(ROOT, { previewData: history });
+      const wholeBoard = async (w, h, scale, dark) => {
+        await view(w, h, scale);
+        await go(`${story.origin}/preview`);
+        await js(`Object.keys(localStorage).filter(k => k.startsWith("bridge")).forEach(k => localStorage.removeItem(k)); return 1;`);
+        await go(`${story.origin}/preview`);                                   // the earlier board, seen first
+        if (dark) { await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(400); }
+        await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);   // the board now
+        await js(`document.querySelector("iframe").contentDocument.querySelector('[data-act="full"]').click(); return 1;`); await sleep(1200);
+        // Both lines that need you open, so their titles are whole and their steps show
+        await js(`document.querySelector("iframe").contentDocument.querySelector('[data-act="row"][data-id="sign-in-mailer"]').click(); return 1;`); await sleep(500);
+      };
+      mkdirSync(new URL("site/img/", ROOT), { recursive: true });
+      for (const theme of ["light", "dark"]) {
+        const dark = theme === "dark";
+        // At 1280 by 800 the whole board is on one screen, in three columns: for the README, twice the pixels
+        await wholeBoard(1280, 800, 2, dark);
+        save(new URL(`board-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: 1280, height: 800 })));
+        // The site's copies: 1,040 pixels wide, and twice that for fine screens, as the page shows it at up to 1,024
+        for (const [name, width] of [["", 1040], ["-2x", 2080]]) {
+          await wholeBoard(1280, 800, width / 1280, dark);
+          save(new URL(`site/img/board-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: 1280, height: 800 })));
+        }
+        // On a phone the card shows the same board as one column. Made at its full height only when asked, into a folder
+        // outside this repository: PHONE_OUT=<folder>
+        if (process.env.PHONE_OUT) {
+          await wholeBoard(390, 844, 2, dark);
+          const tall = await js(`return document.querySelector("iframe").contentDocument.getElementById("app").scrollHeight;`);
+          await wholeBoard(390, tall, 2, dark);
+          save(pathToFileURL(join(process.env.PHONE_OUT, `board-phone-${theme}.png`)), small(await shot({ x: 0, y: 0, width: 390, height: tall })), "not in this repository");
+        }
+      }
+      story.server.close();
+    }
+
     // The link-preview card, 1280 x 640, in full colour: its soft shadow bands at 256 colours
     if (want("og")) {
     await view(1280, 640, 1);
     await go(pathToFileURL(fileURLToPath(new URL("tools/social.html", ROOT))).href);
     await sleep(600);
-    save(new URL("site/og.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
+    save(new URL("site/img/og-board.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
     }
 
     // For the organisation page: 1200 x 676, the card's top with its name, its own corners, and a clear margin of 8
