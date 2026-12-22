@@ -2,7 +2,7 @@
   "note": "Made-up teams and lines for a first look at Bridge. Write meta/board as one document and each entry under items as its own document (its key is the document id). Set updated and doneAt to the time you write them, in milliseconds.",
   "meta/board": {
     "headline": "Two things need you.",
-    "sub": "The logo is quick.",
+    "sub": "Picking the logo takes a minute.",
     "title": "Bridge",
     "label": "Spring newsletter",
     "coordinator": "the planning chat",

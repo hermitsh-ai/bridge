@@ -709,7 +709,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.4", sha256: "f46577078e2d1b85a3b46e44d4b03e257019274cd1c40be3b4969aed80b26636" };
+const PLUGIN_LOCK = { version: "0.4.4", sha256: "15bbb188305f9dd2ef10ff58e346d8b3146c9acebe27988420f8a7616024e9cd" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1550,14 +1550,14 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   assert.equal(doneFirst(b1), "pick-logo", "first in Done, where the folded lane shows it");
   assert.equal(by(b1, "pick-logo").next, "You: The second one, with the darker red.", "with what you said");
   assert.equal(by(b1, "pick-logo").due, undefined, "and no longer due");
-  assert.deepEqual([b1.headline, b1.sub, b1.asOf], ["Three things need you.", "The mail service sign-in first.", "2:15 PM"], "the headline counts down");
+  assert.deepEqual([b1.headline, b1.sub, b1.asOf], ["Three things need you.", "The mail service sign-in comes first.", "2:15 PM"], "the headline counts down");
   assert.ok(by(b1, "draft-lead-story").lane === "done" && by(b1, "proofread-lead")?.lane === "now" && !by(b1, "name"), "the first time, the others moved on too");
   const b2 = P.afterSend(b1, `Board replies (3):\n${reply("sign-in-mailer", "Done.")}\n${reply("interview", "Can it wait a week?")}\n- New: Ask Tom about the fair`, 2);
   assert.deepEqual(you(b2), ["cover-paper", "cafe-offer"], "a second Send counts down again");
   assert.ok(by(b2, "sign-in-mailer").lane === "done" && !by(b2, "sign-in-mailer").must && !by(b2, "sign-in-mailer").link, "a done line keeps no step only you can take");
   assert.ok(by(b2, "interview").lane === "now" && by(b2, "interview").next === "You: Can it wait a week?", "a reply on a line that did not need you stays with it");
   const asked = b2.items.filter(it => it.title === "Ask Tom about the fair");
-  assert.ok(asked.length === 1 && asked[0].lane === "now" && asked[0].team === "Planning", "what you asked becomes a line the planning chat is on");
+  assert.ok(asked.length === 1 && asked[0].lane === "now" && asked[0].team === "Planning chat", "what you asked becomes a line the planning chat is on");
   assert.deepEqual([b2.headline, b2.sub], ["Two things need you.", "The cover paper is due Thursday."], "two left");
   assert.equal(b2.items.filter(it => it.id === "proofread-lead").length, 1, "the others move on only once");
   const b3 = P.afterSend(b2, `Board replies (1):\n${reply("cover-paper", "Matt.")}`, 3);
@@ -1569,7 +1569,7 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   const odd = P.afterSend(P.board, `Board replies (1):\n- [cover-paper] "A \\"quoted\\" title]: with [brackets]": Matt.\n- [nowhere] "x": y`, 1);
   assert.ok(by(odd, "cover-paper").lane === "done" && by(odd, "cover-paper").next === "You: Matt.\n- [nowhere] \"x\": y", "only lines on the board are read as replies");
   assert.deepEqual(you(P.afterSend(P.board, "Board replies (1):\n- New: " + "a".repeat(400), 1)), you(P.board), "asking something moves nothing that needs you");
-  assert.equal(P.afterSend(P.board, "Board replies (1):\n- New: " + "a".repeat(400), 1).items.find(it => it.lane === "now" && it.team === "Planning" && it.title.startsWith("aaa")).title.length, 120, "and its line is no longer than a title");
+  assert.equal(P.afterSend(P.board, "Board replies (1):\n- New: " + "a".repeat(400), 1).items.find(it => it.lane === "now" && it.team === "Planning chat" && it.title.startsWith("aaa")).title.length, 120, "and its line is no longer than a title");
 
   // One page, two ways: /preview for everyone, /preview?bench for hermitsh. The shared server lists every page it serves
   // from assets.files in the sitemap, so the stand-in chat is not one of them.

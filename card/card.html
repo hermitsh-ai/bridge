@@ -83,11 +83,11 @@ button:disabled { cursor: default; opacity: 0.4; }
 .row.open .title { white-space: normal; overflow: visible; font-weight: 600; }
 .row.open .row-h { grid-template-columns: 0.75rem minmax(0, 1fr); }
 .row.open .tag { grid-column: 2; max-width: none; white-space: normal; }
-.tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 500 0.75rem/1.2 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 500 0.75rem/1.2 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--secondary); white-space: nowrap; }
 .tag .flag { color: var(--red); }
 .tag .fresh { color: var(--text); }
 /* A waiting line says what it waits on without being opened: a short second line under its title */
-.quiet-line { grid-column: 2 / -1; font: 500 0.6875rem/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); text-align: left; }
+.quiet-line { grid-column: 2 / -1; font: 500 0.6875rem/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--secondary); text-align: left; }
 .on { grid-column: 2 / -1; margin-top: -0.125rem; font-size: 0.875rem; line-height: 1.3; font-style: italic; color: var(--secondary); text-align: left; }
 .was { margin: 0; color: var(--muted); font-size: 0.875rem; }
 .go { margin: 0; }
@@ -102,7 +102,14 @@ button:disabled { cursor: default; opacity: 0.4; }
 .by { margin: 0; }
 .lane.you .row-h { background: var(--wash); box-shadow: inset 2px 0 0 var(--red); padding-left: 0.5rem; }
 .lane.you .mark { color: var(--red); }
-.lane.you .title { font-weight: 600; }
+/* What needs the person is never cut: its title takes the lines it needs, and where there is little room, as on a phone or in a
+   column, who has it and when it is due go under it, whole */
+.lane.you { container-type: inline-size; }
+.lane.you .title { font-weight: 600; white-space: normal; overflow: visible; }
+@container (max-width: 32rem) {
+  .lane.you .row-h { grid-template-columns: 0.75rem minmax(0, 1fr); row-gap: 0.1875rem; }
+  .lane.you .tag { grid-column: 2; white-space: normal; }
+}
 .lane.you .more { background: var(--wash); box-shadow: inset 2px 0 0 var(--red); padding: 0.125rem 0.5rem 0.625rem 1.75rem; }
 .lane.you .step b { color: var(--red); }
 .lane.now .mark { color: var(--text); }
@@ -113,7 +120,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 .reply { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .unsent { margin: 0; font-size: 0.875rem; color: var(--red); }
 .snap { margin: 0; padding: 0 1rem 0.625rem; font-size: 0.875rem; color: var(--muted); }
-input[type="text"] { flex: 1; min-height: 2.75rem; background: transparent; border: 0; border-bottom: 1px solid var(--secondary); border-radius: 0; padding: 0.4375rem 0.125rem; font-size: 1rem; line-height: 1.3; }
+input[type="text"] { flex: 1; min-height: 2.75rem; background: transparent; border: 0; border-bottom: 1px solid var(--secondary); border-radius: 0; padding: 0.4375rem 0.125rem; font-size: 1rem; line-height: 1.3; text-overflow: ellipsis; }
 input[type="text"]:focus { outline: 0; border-bottom: 2px solid var(--red); padding-bottom: calc(0.4375rem - 1px); }
 ::placeholder { color: var(--muted); opacity: 1; }
 .btn { font: 500 0.75rem/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; text-align: center; padding: 0 0.875rem; min-height: 2.75rem; border: 1px solid var(--text); color: var(--text); white-space: nowrap; flex: none; }
@@ -398,7 +405,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const full = S.mode === "fullscreen";
     const sizer = S.canFull ? `<button class="icon-btn" data-act="${full ? "inline" : "full"}" aria-label="${full ? "Back to the chat" : "Open the whole board"}">${full ? I_SMALL : I_FULL}</button>` : "";
     const bar = `<div class="bar"><span class="brand">${MARK}Bridge</span><span class="grow"></span><span class="label">${esc(b.label)}</span>${sizer}</div>`;
-    const snap = `<p class="snap">${movedLine()}A snapshot${b.asOf ? ` from ${esc(b.asOf)}` : ""}. It doesn't change here: ask Claude to show the board again for a newer one.</p>`;
+    const snap = `<p class="snap">${movedLine()}A snapshot${b.asOf ? ` from ${esc(b.asOf)}` : ""}. For a newer one, ask Claude to show the board again.</p>`;
     const headline = b.headline ? `<p class="headline">${esc(b.headline)}${b.sub ? ` <span>${esc(b.sub)}</span>` : ""}</p>` : "";
     const chips = full && S.teams.length > 1 ? `<div class="teams" role="group" aria-label="Show one team">${S.teams.map(t => {
       const mine = S.items.filter(it => teamsOf(it).includes(t.name));
@@ -409,7 +416,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const counts = full ? `<p class="counts"><span class="you">${count("you")} need you</span><span>${count("now")} in progress</span>${count("wait") ? `<span>${count("wait")} waiting</span>` : ""}<span>${count("next")} queued</span><span>${count("done")} done</span></p>` : "";
     const n = draftIds().length;
     app.innerHTML = bar + headline + snap + counts + chips + `<div class="lanes">${LANES.map(lane).join("")}</div>
-      <div class="ask"><input type="text" maxlength="600" data-draft="" aria-label="Ask or tell ${esc(coordinator())} something" placeholder="Ask or tell ${esc(coordinator())} something…" value="${esc(S.drafts[NEW] || "")}"><button class="btn primary" data-act="send" ${n && !S.sending ? "" : "disabled"}>${sendLabel()}</button></div>
+      <div class="ask"><input type="text" maxlength="600" data-draft="" aria-label="Ask or tell ${esc(coordinator())} something" placeholder="Ask or tell ${esc(coordinator())}…" value="${esc(S.drafts[NEW] || "")}"><button class="btn primary" data-act="send" ${n && !S.sending ? "" : "disabled"}>${sendLabel()}</button></div>
       <p class="said ${S.bad ? "bad" : ""}" role="status" tabindex="-1">${esc(S.said)}</p>
       ${S.copyText ? `<textarea class="copybox" readonly aria-label="Your replies, to copy">${esc(S.copyText)}</textarea>` : ""}
       <p class="hint">Replies go into this chat as your message.</p>
@@ -652,7 +659,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.1" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

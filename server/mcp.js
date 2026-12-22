@@ -4,7 +4,7 @@
 
 import { isObj, text, cut, safeId, some, serve } from "./rpc.js";
 
-export const CARD_VERSION = "0.5.0";
+export const CARD_VERSION = "0.5.1";
 export const CARD_URI = `ui://bridge/card-${CARD_VERSION}.html`;
 // In the order the card shows them. "wait" came later: a board without it is as valid as ever.
 const LANES = ["you", "now", "wait", "next", "auto", "done"];

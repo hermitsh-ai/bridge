@@ -5,7 +5,8 @@
 // messages, nothing for developers. A reply on the open line and Send must show the board again by itself, with that
 // line first in Done and the headline one fewer; "I've done this" on the next line and Send, one fewer again. Full screen
 // stays full screen. A line's made-up link opens nothing and says so; Feedback still opens. /preview?bench must still
-// be the stand-in chat with its tools. Exits 1 on any failure.
+// be the stand-in chat with its tools. Nothing that needs the person is cut: every title and who has it are whole, in the
+// page and full screen, and so is the hint in the box at the foot. Exits 1 on any failure.
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 
 const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-try-it-";
@@ -42,6 +43,13 @@ try {
     check(s.paper === PAPER[scheme] && s.cardPaper === PAPER[scheme], `${at} on the landing page's paper, as the device is (${s.paper}, card ${s.cardPaper})`);
     check(s.demoBelow && s.text.includes("A demo with made-up content."), `${at} the line about the demo, below the card`);
     check(s.headline.startsWith("Four things need you.") && !s.moved, `${at} it starts at four, with nothing marked`);
+    const cut = () => js(`const d = ${card}, i = d.querySelector('[data-draft=""]'), p = d.createElement("span"); p.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:" + getComputedStyle(i).font; p.textContent = i.placeholder; d.body.append(p);
+      const hint = p.offsetWidth <= i.clientWidth - 4; p.remove(); const all = [...d.querySelectorAll(".lane.you .title, .lane.you .tag")]; return { n: all.length, cut: all.filter(e => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth).length, hint };`);
+    let whole = await cut();
+    check(whole.n === 8 && !whole.cut && whole.hint, `${at} what needs you is whole, and so is the hint at the foot`);
+    await press('[data-act="full"]'); await sleep(700); whole = await cut();
+    check(whole.n === 8 && !whole.cut && whole.hint, `${at} and full screen too`);
+    await press('[data-act="inline"]'); await sleep(700);
     await type("pick-logo", "The second one, with the darker red."); await press('[data-act="send"]'); await sleep(2600);
     s = await state();
     check(s.frames === 1 && s.msgs === 0, `${at} after Send, still the card by itself`);

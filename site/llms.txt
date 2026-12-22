@@ -26,7 +26,7 @@ Call `show_board` with the whole board as it stands now. The server keeps no boa
 {
   "label": "Spring newsletter",
   "headline": "Two things need you.",
-  "sub": "The logo is quick.",
+  "sub": "Picking the logo takes a minute.",
   "asOf": "10:42 AM",
   "teams": [ "Planning", "Design", { "name": "Writing", "short": "Write" }, "Mailing" ],
   "items": [
