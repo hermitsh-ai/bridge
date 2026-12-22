@@ -353,7 +353,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       if (it.by || it.since) parts.push(`<p class="by label">${[it.by ? `Asked by ${esc(it.by)}` : "", it.since ? `Since ${esc(it.since)}` : ""].filter(Boolean).join(" · ")}</p>`);
       const was = S.marks?.lines[it.id];
       if (was && was !== "new") parts.push(`<p class="was">Was in ${esc(LANES.find(x => x.id === was)?.title || was)} when you last saw this board.</p>`);
-      if (S.told[it.id]) parts.push(`<p class="told">Sent to the chat.</p>`);
+      if (S.told[it.id]) parts.push(`<p class="told">Handed to the chat.</p>`);
       if (l.id !== "done" || draft) parts.push(`<div class="reply"><input type="text" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="600" placeholder="Reply…" value="${esc(S.drafts[it.id] || "")}">${l.id === "you" ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${/^Done\./.test(draft)}">I've done this</button>` : ""}</div><p class="unsent" data-unsent="${esc(it.id)}" ${draft ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
       more = `<div class="more">${parts.join("")}</div>`;
     }

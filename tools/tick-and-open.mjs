@@ -8,7 +8,9 @@
 //  - a save that fails leaves the ticks ticked and unsent; a save that works sends exactly "Done." for a ticked line, and
 //    "Done." then the words for a line with both, in one batch and one ring, and the ticks then show as sent;
 //  - a sent reply shows that it was sent, never the person's words back;
-//  - the box at the top shows one small line for its latest message: sent, then the answer for that visit only.
+//  - the box at the top shows one small line for its latest message: sent, then the answer for that visit only;
+//  - a tick is for one step: it goes when the line's step changes, when the line is done (and stays gone when it comes
+//    back), and a tick left by an older page as a bare id is dropped; an unchanged line keeps its tick through a reload.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { browser, clearEarlier, sleep } from "./headless.mjs";
@@ -30,11 +32,15 @@ const server = createServer((q, r) => {
   const mock = `<script>window.__errors = []; addEventListener("error", function (e) { window.__errors.push(String(e.message)); });
   window.__writes = []; window.__rang = []; window.__fail = false;
   (function () {
-    var docs = ${data(items)}.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; });
+    var toDocs = function (rows) { return rows.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; }); };
+    var docs = toDocs(${data(items)});
+    // The lines as Claude would change them: __setItems hands the page a new set
+    window.__setItems = function (rows) { docs = toDocs(rows); if (window.__itemsCb) window.__itemsCb({ docs: docs }); };
     var meta = ${data(meta)};
     var db = {
       collection: function (name) { return { onSnapshot: function (cb) {
         if (name === "inbox") window.__inboxCb = cb;
+        if (name === "items") window.__itemsCb = cb;
         setTimeout(function () { cb({ docs: name === "items" ? docs : name === "inbox" ? window.__inboxDocs() : [] }); }, 40);
       } }; },
       doc: function (path) { return {
@@ -157,6 +163,36 @@ try {
     await js(`window.__deliver(${JSON.stringify(rows)}.concat([{ id: "rzz", item: "", title: "", text: "And the boxes?", at: Date.now(), status: "new", batch: "b2" }])); return 1;`); await sleep(400);
     t = await top();
     check(t.length === 1 && /^Sent .*Waiting for/.test(t[0]), "a newer message takes its place at once");
+    // A tick is for one step
+    const lines = `${JSON.stringify(items)}`;
+    await js(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem("tick-check-ticks", JSON.stringify(["a", "b"])); return 1;`);
+    await cdp("Page.navigate", { url }); await sleep(1200);
+    s = await state();
+    check(s.ticked.length === 0 && s.send === "Send all (0)", `ticks left by the older page, as bare ids, are dropped: ${s.send}`);
+    const setItems = async rows => { await js(`window.__setItems(${JSON.stringify(rows)}); return 1;`); await sleep(400); };
+    const base = JSON.parse(lines), a = base.find(x => x.id === "a");
+    await js(`document.querySelector('[data-key="tick:a"]').click(); return 1;`); await sleep(200);
+    s = await state();
+    check(s.ticked.join() === "a" && s.send === "Send all (1)", "ticked Sign the lease");
+    await setItems(base.map(x => x.id === "a" ? { ...x, next: "Pay the deposit of 900." } : x));
+    s = await state();
+    check(s.ticked.length === 0 && s.send === "Send all (0)", `its step changed: the tick is gone (${s.send})`);
+    await js(`document.querySelector('[data-key="tick:a"]').click(); return 1;`); await sleep(200);
+    await setItems(base.map(x => x.id === "a" ? { ...x, lane: "done" } : x));
+    s = await state();
+    check(s.send === "Send all (0)", `the line went to Done: nothing to send (${s.send})`);
+    await setItems(base.map(x => x.id === "a" ? { ...x, next: "Sign the new copy." } : x));
+    s = await state();
+    check(s.ticked.length === 0 && s.send === "Send all (0)", "back in Needs you with a new step: not ticked");
+    await setItems(base);
+    s = await state();
+    check(s.ticked.length === 0, "and not when its first step comes back either: the tick went with Done");
+    await js(`document.querySelector('[data-key="tick:b"]').click(); return 1;`); await sleep(200);
+    await cdp("Page.reload", {}); await sleep(1400);
+    s = await state();
+    check(s.ticked.join() === "b" && s.send === "Send all (1)", `an unchanged line keeps its tick through a reload: ${s.send}`);
+    const stored = await js(`return localStorage.getItem("tick-check-ticks");`);
+    check(/^\{"b":"you:[0-9a-z]+"\}$/.test(stored || ""), "what is kept is the line's id and a short key, no words: " + stored);
     check((await js("return window.__errors.length;")) === 0, "no script errors on the page");
   }
 } finally { await web.close(); server.close(); }

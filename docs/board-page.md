@@ -168,4 +168,5 @@ board page up to date". It keeps the same link, its lines and your replies, and 
   `inbox`. Later rings reuse the same comment thread.
 - **One status line** under the top box says how it went: sent; saved but Claude couldn't be rung (then say "check the
   board" in its chat); or which drafts didn't save, which stay drafts to send again.
-- Each line keeps its last few replies, without your words: "Sent 10:42 AM. Waiting for ...", then Claude's answer.
+- Each line shows its last few replies without your words: "Sent 10:42 AM. Waiting for ...", then Claude's answer.
+  Your words stay in the board's data, where Claude reads them.

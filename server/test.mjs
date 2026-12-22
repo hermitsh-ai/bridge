@@ -199,7 +199,7 @@ boardSweep(pageStore)(NOW);
 assert.deepEqual([...pageStore.m.keys()].sort(), ["legacy-drafts", "legacy-lanes", "my-board-bridge-at", "my-board-drafts", "my-board-lanes", "other-app-at", "other-app-lanes"]);
 assert.match(pageSource, /^    sweepBoards\(Date\.now\(\)\);\r?$/m, "the board page sweeps when its board opens");
 // The board page's ring always ends with the line for a chat that doesn't keep the board, inside its caps
-const RING_LINE = "If you are not the chat that keeps this board, change nothing and use no other tool. Say it is saved and the board's chat will pick it up.";
+const RING_LINE = "If you are not the chat that keeps this board, change nothing and do nothing else for it. Say it is saved and the board's chat will pick it up.";
 const ringOf = new Function("MAX_RING", "MAX_RING_BYTES", pageBetween("  var RING_FOOT = ", "  // ── end ring ──") + "\nreturn ringText;")(3500, 4000);
 const ringBytes = t => new TextEncoder().encode(t).length;
 const ringCases = [
@@ -699,7 +699,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.0", sha256: "09bef7fd966e7f2c9ce36992a9d1a4c1912a3cb2c6b9631dab02e635939be9f4" };
+const PLUGIN_LOCK = { version: "0.4.0", sha256: "2504eda06d6658fc0982a68a0fa3de7d4c2e9dd4b1ed34d1b341c3208d06b808" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -872,11 +872,16 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
 {
   // What Send all sends: words, a tick ("Done."), or both as one reply, in the board's order; never a tick on a done line
   const LANES_P = [{ id: "you" }, { id: "now" }, { id: "wait" }, { id: "next" }, { id: "auto" }, { id: "done" }];
-  const pendingOf = (items, drafts, ticks) => new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft",
+  const strP = v => typeof v === "string" ? v : "";
+  // The tick-step functions, as the page has them, over a given set of ticks and lines
+  const stepFns = (ticks, items, gotItems = true) => new Function("ticks", "items", "gotItems", "str", "saveTicks",
+    pageBetween("  // ── board tick step ──", "  // ── end board tick step ──") + "\nreturn { stepKey, tickFor, takeTicks, pruneTicks, get ticks() { return ticks; } };")(ticks, items, gotItems, strP, () => {});
+  const pendingOf = (items, drafts, ticks) => new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft", "tickFor",
     pageBetween("  function pending() {", "  function refreshSendAll()") + "\nreturn pending();")(
-    items, drafts, ticks, LANES_P, v => typeof v === "string" ? v : "", list => list, k => !!(typeof drafts[k] === "string" && drafts[k].trim()));
+    items, drafts, ticks, LANES_P, strP, list => list, k => !!(typeof drafts[k] === "string" && drafts[k].trim()), stepFns(ticks, items).tickFor);
   const items = [{ id: "a", lane: "you", title: "A" }, { id: "b", lane: "now", title: "B" }, { id: "c", lane: "next", title: "C" }, { id: "d", lane: "done", title: "D" }];
-  const sent = pendingOf(items, { "": "Something new", a: "  The second one ", c: "Later" }, { a: true, b: true, d: true });
+  const key = stepFns({}, items).stepKey;
+  const sent = pendingOf(items, { "": "Something new", a: "  The second one ", c: "Later" }, { a: key(items[0]), b: key(items[1]), d: key({ ...items[3], lane: "now" }) });
   assert.deepEqual(sent.map(d => [d.key, d.text, d.tick]), [["", "Something new", undefined], ["a", "Done. The second one", true], ["b", "Done.", true], ["c", "Later", false]]);
   assert.ok(sent.every(d => !d.tick || d.text === "Done." || d.text.startsWith("Done. ")), "a tick sends Done. and nothing else of its own");
   // The tick is kept as drafts are, and swept with them
@@ -890,7 +895,30 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.equal(topOf("r2", {})([sentR, doneR]), null, "but not on the next visit");
   assert.equal(topOf("", {})([]), null);
   assert.ok(pageBetween("  function renderAsks()", "  function renderBar(").includes("var top = topReply(repliesFor(\"\"));"), "the top shows one line, not every reply");
-  assert.ok(pageSource.includes('hot.snapshot(function () { return { drafts: drafts, ticks: Object.keys(ticks), ask: $("ask").value, open: openRows }; });'), "a new version of the page keeps ticks");
+  assert.ok(pageSource.includes('hot.snapshot(function () { return { drafts: drafts, ticks: ticks, ask: $("ask").value, open: openRows }; });'), "a new version of the page keeps ticks");
+  // A tick is for one step: it goes when the line's lane, title, step or "only you" changes, when the line is done or gone,
+  // and when it was kept by an older page as a bare id. Never before the lines have arrived. The words are never kept.
+  {
+    const line = { id: "a", lane: "you", title: "Sign the lease", next: "Reply yes." };
+    const k = stepFns({}, []).stepKey(line);
+    assert.match(k, /^you:[0-9a-z]+$/, "a short key, no words");
+    assert.ok(!k.includes("lease") && !k.includes("Reply"));
+    for (const [what, changed] of [["the step", { ...line, next: "Pay the deposit of 900." }], ["the title", { ...line, title: "Sign the new lease" }], ["the lane", { ...line, lane: "now" }],
+      ["only you", { ...line, must: "Sign it in the agent's chat." }], ["done", { ...line, lane: "done" }]]) {
+      const fns = stepFns({ a: k }, [changed]);
+      assert.equal(fns.tickFor(changed), false, "a tick doesn't hold when " + what + " changes");
+      fns.pruneTicks();
+      assert.deepEqual(Object.keys(fns.ticks), [], "and it is dropped: " + what);
+    }
+    const kept = stepFns({ a: k }, [line]); kept.pruneTicks();
+    assert.deepEqual(Object.keys(kept.ticks), ["a"], "an unchanged line keeps its tick");
+    const gone = stepFns({ a: k }, []); gone.pruneTicks();
+    assert.deepEqual(Object.keys(gone.ticks), [], "a line no longer on the board loses its tick");
+    const early = stepFns({ a: k }, [], false); early.pruneTicks();
+    assert.deepEqual(Object.keys(early.ticks), ["a"], "nothing is dropped before the lines arrive");
+    const old = stepFns({}, [line]); old.takeTicks(["a"]); old.takeTicks({ a: true }); old.takeTicks({ a: "<b>" });
+    assert.deepEqual(Object.keys(old.ticks), [], "a tick in an older shape, with no step, is not taken");
+  }
   // The tick: its own control beside the line, never inside its summary, with a name to say
   const rowSrc = pageBetween("  function rowNode(it, lane) {", "  // ── board one line open ──");
   assert.ok(rowSrc.includes('box.setAttribute("aria-label", (sentTick ? "Done, sent: " : "Done: ") + str(it.title));'), "the tick's name");
@@ -900,7 +928,7 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   const said = pageBetween("  function saidNode(r) {", "  // A \"Done.\" sent");
   assert.ok(!said.includes("r.text") && said.includes('"Answer: "') && said.includes('"Sent"'), "a sent reply shows that it was sent, or the answer");
   assert.ok(!between("  function row(l, it) {", "  function lane(l) {").includes("esc(S.told"), "the card doesn't say the person's words back either");
-  assert.ok(between("  function row(l, it) {", "  function lane(l) {").includes('<p class="told">Sent to the chat.</p>'), "the card says it was sent");
+  assert.ok(between("  function row(l, it) {", "  function lane(l) {").includes('<p class="told">Handed to the chat.</p>'), "the card says it was handed to the chat");
   // One lane open: which lane opens first, and no "Open every lane"
   const firstLane = new Function("LANES", pageBetween("  function firstLane(", "  function onlyLane(") + "\nreturn firstLane;")(LANES_P);
   const by = { you: [{ id: "a" }], now: [{ id: "b" }], wait: [], next: [{ id: "c" }], auto: [], done: [{ id: "d" }] };
@@ -948,6 +976,25 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   const desc = tools.result.tools[0].description;
   assert.ok(desc.includes("Send the board as it stands now, having checked each line you can check"), "the tool: checked first");
   assert.ok(init.result.instructions.includes("as it stands now, having checked each line you can check"), "the instructions: checked first");
+}
+
+// ── no bar on other tools ──
+// Anthropic's Directory refuses text that tells Claude not to use other tools, plugins, connectors or built-in features,
+// even only for this product. The ring's last line bars acting on the replies, not tools. Checked in every text Claude
+// or Anthropic reads: the instructions, the tool, a result, the ring, the skill and its fields, the plugin's manifests,
+// the READMEs, the listing pack and the pages.
+{
+  assert.ok(pageSource.includes("If you are not the chat that keeps this board, change nothing and do nothing else for it. Say it is saved and the board's chat will pick it up."), "the ring's last line");
+  const read = { instructions: init.result.instructions, tool: JSON.stringify(tools.result.tools), result: good.content[0].text, page: pageSource, card: cardSource,
+    "SKILL.md": file("../plugin/skills/board/SKILL.md"), "fields.md": file("../plugin/skills/board/fields.md"), "plugin.json": file("../plugin/.claude-plugin/plugin.json"),
+    "README.md": file("../README.md"), "plugin/README.md": file("../plugin/README.md"), "directory/README.md": file("../directory/README.md") };
+  for (const p of ["/", "/llms.txt", "/help", "/preview", "/privacy"]) read[p] = await (await get(p)).text();
+  for (const [where, text] of Object.entries(read)) {
+    assert.doesNotMatch(text, /\b(use|call|using|calling)\s+no\s+other\s+(tool|connector|plugin|feature)s?\b/i, where + " bars other tools");
+    assert.doesNotMatch(text, /\(?not\s+(your|the)\s+client(&rsquo;|'|’)?s|instead\s+of\s+(your|the)\s+client|rather\s+than\s+(your|the)\s+client/i, where + " bars the client's own tools");
+    assert.doesNotMatch(text, /\b(don't|do\s+not|never|avoid)\s+(use|using|call|calling)\s+(your|the|any|other|a)\s[^.]{0,40}\b(tool|connector|plugin|search|feature)s?\b/i, where + " tells Claude not to use another tool");
+    assert.doesNotMatch(text, /\b(disable|override|turn\s+off|switch\s+off)\s+(your|the|any|other)\s[^.]{0,40}\b(tool|connector|plugin|search|feature)s?\b/i, where + " tells Claude to switch off another tool");
+  }
 }
 
 // ── the README and docs/ ──
@@ -1101,7 +1148,7 @@ const replaced = {
     "The connector is a small Cloudflare Worker with no storage: it holds each request in memory only long enough to answer it, and it writes no logs of its own.",
   // What is kept in the browser goes when a page or card next opens, not at 30 days exactly
   "Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only, and dropped once the board has gone 30 days unused.":
-    "Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.",
+    "Drafts you haven't sent (words and ticks), which lane is open, the comment thread's id, and which lines and answers the page has shown you are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.",
   "The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each after 30 days.":
     "The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each once it is 30 days old, the next time a card opens in that browser.",
   // Nobody can know who has installed it, and a version number there goes out of date
@@ -1122,9 +1169,11 @@ const replaced = {
   "**Working now**, **Up next**, **Runs on its own** and **Done**, one short line each, with who is on it.": "**Working now**, **Waiting on**, **Queued**, **Runs on its own** and **Done**, one short line each, with who is on it.",
   "Up next": "Queued",
   "What is queued": "What starts by itself when its turn comes",
+  // The page no longer shows a reply's words, and the board doesn't say who sent one (the wording check)
+  "If you share it, anyone who can open it can read every line and every reply, and anyone you let interact can send replies, which the board shows as \"You\" whoever wrote them.": "If you share it, anyone who can open it can read every line and every reply.",
   // A tick beside each unfinished line is a draft too; a sent reply no longer says the person's words back
   "Replies are drafts until you press \"Send all\".": "Replies and ticks are drafts until you press \"Send all\".",
-  "Each line keeps its last few replies: \"You, 10:42 AM: ...\" and then \"Waiting for ...\" or Claude's answer.": "Each line keeps its last few replies, without your words: \"Sent 10:42 AM. Waiting for ...\", then Claude's answer.",
+  "Each line keeps its last few replies: \"You, 10:42 AM: ...\" and then \"Waiting for ...\" or Claude's answer.": "Each line shows its last few replies without your words: \"Sent 10:42 AM. Waiting for ...\", then Claude's answer.",
 };
 const nowText = readmeUnits(everyPage.map(([, t]) => t).join("\n\n")).join("\n");
 assert.ok(keptSentences.length > 150, "the old README's sentences are listed");

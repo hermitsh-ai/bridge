@@ -33,9 +33,9 @@ a flood of requests or repeated tries to break in.
 - The board lives in the artifact's own database on claude.ai, not in the plugin and not in any service of the
   plugin's author.
 - The artifact starts private to you, and the skill never shares it. If you share it, anyone who can open it can read
-  every line and every reply, and anyone you let interact can send replies, which the board shows as "You" whoever
-  wrote them. So titles name the work, not private matters, and a shared board is best kept to people you trust.
-- Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.
+  every line and every reply. The page doesn't show a reply's words once it is sent, but they stay in the board's data.
+  Anyone you let interact can send replies, and the board doesn't say who sent them. So titles name the work, not private matters, and a shared board is best kept to people you trust.
+- Drafts you haven't sent (words and ticks), which lane is open, the comment thread's id, and which lines and answers the page has shown you are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.
 - The plugin's author receives nothing from the page: no lines, no replies, no usage figures, no requests. The plugin
   also adds the Bridge connector: when Claude shows the board as a card, its lines pass through the connector, as set out
   under "The card in the chat".

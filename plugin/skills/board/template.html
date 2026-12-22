@@ -222,8 +222,8 @@ summary::-webkit-details-marker { display: none; }
   var openLanes = {};
   LANES.forEach(function (l) { openLanes[l.id] = false; });
   var savedLanes = null;
-  // Lines ticked done and not yet sent, by item id. A tick is a draft of its own: Send all sends "Done." for it, in
-  // front of any words typed for the same line. Kept in this browser as drafts are.
+  // Lines ticked done and not yet sent: item id -> the step it was ticked for (see stepKey). A tick is a draft of its own:
+  // Send all sends "Done." for it, in front of any words typed for the same line. Kept in this browser as drafts are.
   var ticks = Object.create(null);
   var thread = null;
 
@@ -236,7 +236,7 @@ summary::-webkit-details-marker { display: none; }
   function saveLanes() { if (store) { try { localStorage.setItem(sk("lanes"), JSON.stringify(openLanes)); } catch (e) {} stamp(); } }
   function saveDrafts() { if (store) { try { localStorage.setItem(sk("drafts"), JSON.stringify(drafts)); } catch (e) {} stamp(); } }
   function saveTopSeen() { if (store) { try { localStorage.setItem(sk("topseen"), topSeen); } catch (e) {} stamp(); } }
-  function saveTicks() { if (store) { try { localStorage.setItem(sk("ticks"), JSON.stringify(Object.keys(ticks))); } catch (e) {} stamp(); } }
+  function saveTicks() { if (store) { try { localStorage.setItem(sk("ticks"), JSON.stringify(ticks)); } catch (e) {} stamp(); } }
   function keepThread(id) { thread = id || null; if (store) { try { if (thread) localStorage.setItem(sk("thread"), thread); else localStorage.removeItem(sk("thread")); } catch (e) {} stamp(); } }
 
   // ── board sweep ──
@@ -281,8 +281,9 @@ summary::-webkit-details-marker { display: none; }
     saveDrafts();
     try {
       var kt = JSON.parse(localStorage.getItem(sk("ticks")) || "null");
-      if (Array.isArray(kt)) kt.forEach(function (k) { if (typeof k === "string" && k) ticks[k] = true; });
+      takeTicks(kt);
     } catch (e) {}
+    pruneTicks();
     saveTicks();
     if (!$("ask").value) $("ask").value = str(drafts[""]);
   }
@@ -434,8 +435,33 @@ summary::-webkit-details-marker { display: none; }
   // ── end top answer ──
   // A "Done." sent for a line and not yet handled: its tick shows as sent.
   function tickSent(it) { return repliesFor(it.id).some(function (r) { return r.status !== "done" && /^Done\./.test(str(r.text)); }); }
-  function setTick(key, on) {
-    if (on) ticks[key] = true; else delete ticks[key];
+  // ── board tick step ──
+  // A tick is for one step: the line's lane, title, step and "only you" as they were when it was ticked, kept as a short
+  // hash, never the words. When the line changes, is done or is gone, its tick goes, so "Done." is never sent for a
+  // step the person didn't see. A tick kept by an older page, with no step, goes too.
+  function stepKey(it) {
+    var s = [it.lane, str(it.title), str(it.next), str(it.must)].join("\u0001"), h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return it.lane + ":" + h.toString(36);
+  }
+  function tickFor(it) { return !!it.id && it.lane !== "done" && ticks[it.id] === stepKey(it); }
+  function takeTicks(v) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return;
+    Object.keys(v).forEach(function (k) { if (k && typeof v[k] === "string" && /^[a-z]+:[0-9a-z]+$/.test(v[k])) ticks[k] = v[k]; });
+  }
+  // Only once the lines have arrived: before then nothing can be compared.
+  function pruneTicks() {
+    if (!gotItems) return;
+    var keep = Object.create(null), gone = false;
+    Object.keys(ticks).forEach(function (id) {
+      var it = items.filter(function (x) { return x.id === id; })[0];
+      if (it && tickFor(it)) keep[id] = ticks[id]; else gone = true;
+    });
+    if (gone) { ticks = keep; saveTicks(); }
+  }
+  // ── end board tick step ──
+  function setTick(it, on) {
+    if (on) ticks[it.id] = stepKey(it); else delete ticks[it.id];
     saveTicks();
     refreshSendAll();
   }
@@ -473,7 +499,7 @@ summary::-webkit-details-marker { display: none; }
     items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title).trim()) by[it.lane].push(it); });
     LANES.forEach(function (l) {
       sortLane(by[l.id], l.id).forEach(function (it) {
-        var tick = it.id && ticks[it.id] && it.lane !== "done", words = it.id ? str(drafts[it.id]).trim() : "";
+        var tick = tickFor(it), words = it.id ? str(drafts[it.id]).trim() : "";
         // A tick sends exactly "Done.", put in front of any words typed for the same line: one reply for the line.
         if (it.id && (words || tick)) out.push({ key: it.id, title: str(it.title), raw: str(drafts[it.id]), tick: !!tick, text: tick ? (words ? "Done. " + words : "Done.") : words });
       });
@@ -493,7 +519,7 @@ summary::-webkit-details-marker { display: none; }
   // The one message that rings the coordinator: a line per saved reply, cut to MAX_RING characters and MAX_RING_BYTES.
   // It always ends with RING_FOOT, for a chat that wakes up without knowing this board (a new chat, when the keeping
   // chat can't be reached): the replies are trimmed to make room for it, and it is never cut.
-  var RING_FOOT = "\nIf you are not the chat that keeps this board, change nothing and use no other tool. Say it is saved and the board's chat will pick it up.";
+  var RING_FOOT = "\nIf you are not the chat that keeps this board, change nothing and do nothing else for it. Say it is saved and the board's chat will pick it up.";
   function utf8Length(s) { try { return new TextEncoder().encode(s).length; } catch (e) { return s.length * 3; } }
   function fits(s) { return s.length <= MAX_RING && utf8Length(s) <= MAX_RING_BYTES; }
   function ringText(batch, list) {
@@ -612,11 +638,11 @@ summary::-webkit-details-marker { display: none; }
       var sentTick = tickSent(it), lab = el("label", "tick"), box = el("input");
       box.type = "checkbox";
       box.setAttribute("data-key", "tick:" + it.id);
-      box.checked = sentTick || !!ticks[it.id];
+      box.checked = sentTick || tickFor(it);
       box.disabled = sentTick;
       box.setAttribute("aria-label", (sentTick ? "Done, sent: " : "Done: ") + str(it.title));
       box.title = sentTick ? "Sent as done" : "Done: Send all sends it";
-      box.addEventListener("change", function () { setTick(it.id, box.checked); });
+      box.addEventListener("change", function () { setTick(it, box.checked); });
       lab.appendChild(box);
       line.appendChild(lab);
     }
@@ -919,6 +945,7 @@ summary::-webkit-details-marker { display: none; }
   function takeItems(snap) {
     items = rowsOf(snap);
     gotItems = true;
+    pruneTicks();
     if (!metaKnown && !metaWait) metaWait = setTimeout(function () { if (!metaKnown) takeMeta(null); }, 4000);
     refresh();
   }
@@ -958,11 +985,12 @@ summary::-webkit-details-marker { display: none; }
   var hot = null;
   try { hot = window.claude && window.claude.hot ? window.claude.hot : null; } catch (e) { hot = null; }
   try {
-    if (hot && hot.snapshot) hot.snapshot(function () { return { drafts: drafts, ticks: Object.keys(ticks), ask: $("ask").value, open: openRows }; });
+    if (hot && hot.snapshot) hot.snapshot(function () { return { drafts: drafts, ticks: ticks, ask: $("ask").value, open: openRows }; });
     if (hot && hot.ready) hot.ready(function (d) {
       if (!d || typeof d !== "object") return;
       if (d.drafts && typeof d.drafts === "object") Object.keys(d.drafts).forEach(function (k) { if (typeof d.drafts[k] === "string" && d.drafts[k].trim()) drafts[k] = d.drafts[k]; });
-      if (Array.isArray(d.ticks)) d.ticks.forEach(function (k) { if (typeof k === "string" && k) ticks[k] = true; });
+      takeTicks(d.ticks);
+      pruneTicks();
       saveTicks();
       if (d.open && typeof d.open === "object") openRows = firstOpen(items, d.open);
       if (typeof d.ask === "string" && d.ask.trim() && !hasDraft("")) drafts[""] = d.ask;
