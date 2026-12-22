@@ -268,6 +268,24 @@ assert.match(file("../plugin/skills/board/SKILL.md"), /If you don't keep this bo
     assert.deepEqual(page2.open(), ["a"], "board page, first load with everything at once: the first line that needs you is open");
   }  assert.ok(!/items\.forEach\(function \(it\) \{ openRows\[it\.id\] = true; \}\)/.test(pageSource), "board page: no button opens every line at once");
 }
+// Full screen with room and a mouse: the board page's compact type and rows, so the whole board is in view at once. Only
+// there: the card in the chat, phones and touch screens are as before, and the reply box, buttons and links keep their size.
+{
+  const m = cardSource.match(/@media \(min-width: 68\.75rem\) and \(hover: hover\) and \(pointer: fine\) \{([\s\S]*?)\r?\n\}/);
+  assert.ok(m, "the card has a compact full screen for wide screens with a mouse");
+  const rules = m[1].split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  assert.ok(rules.length > 5, "the compact block holds its rules");
+  for (const r of rules) assert.match(r, /^html\[data-mode="fullscreen"\] /, "every compact rule is for full screen only: " + r);
+  assert.match(m[1], /\.row-h \{ min-height: 0;/, "rows lose the 44-pixel touch height");
+  assert.match(m[1], /\.title \{ font-size: 0\.9375rem; \}/, "titles at the board page's 15 pixels");
+  assert.match(m[1], /\.lanes \{ columns: 23rem auto;/, "columns as wide as the board page's");
+  assert.doesNotMatch(m[1], /input|\.btn|\.reply|\.link|\.ask|\.yes-first/, "the reply box, the buttons, the links and the sentence beside Send keep their size");
+  assert.match(cardSource, /\.counts \{ display: none;/, "the counts line shows only in the compact full screen");
+  assert.match(m[1], /\.counts \{ display: flex;/, "and there it does");
+  // Send says how many replies wait, from one
+  const label = n => new Function("S", "draftIds", "return " + between("  const sendLabel = ", "\n").slice("  const sendLabel = ".length).replace(/;\s*$/, ""))({ sending: false }, () => Array(n).fill("x"))();
+  assert.deepEqual([label(0), label(1), label(3)], ["Send", "Send (1)", "Send all (3)"], "Send, Send (1), Send all (3)");
+}
 // Beside Send, wherever it shows: Claude is told to ask before it acts. A line that needs you is often a decision, so a
 // reply there can look like a yes. The card and the board page each write the sentence in an element of their own, never
 // joined to anything Claude or a board line supplies, and it is never part of what is sent to the chat.
