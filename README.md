@@ -20,7 +20,7 @@ In Claude's connectors directory. No new account. Free.
 ## What it does
 
 - What needs you comes first, with the step to take.
-- Everything else is one line: who is on it, and where it stands.
+- Everything else is one line: who is on it, where it stands, and what it is waiting on.
 - Reply on a line, or press "I've done this", then Send. It all goes into the chat as your own message.
 
 <picture>

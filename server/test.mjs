@@ -699,7 +699,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.3.4", sha256: "5402cf5f80249cf95cfddb553dd972062d68acbcdd2c7a768c297b4328ea8316" };
+const PLUGIN_LOCK = { version: "0.4.0", sha256: "51d2c23e702751eec5ff652c3a0ee880af6746b881375e8a770e00cd83069e0c" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -801,6 +801,71 @@ const crlfSafeLink = new Function(crlfBetween("  const UNSEEN = ", "\n") + "\n" 
 for (const v of refused) assert.equal(crlfSafeLink(v), "", "CRLF card: " + JSON.stringify(v));
 for (const [v, want] of kept) assert.equal(crlfSafeLink(v), want, "CRLF card: " + v);
 assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a template literal reads as LF, whatever the file holds");
+// ── waiting on ──
+// "Up next" became two lanes: wait (can't start until something happens, and says what) and next (queued: starts by
+// itself). Boards and pages from before keep working.
+{
+  const SIX = ["you", "now", "wait", "next", "auto", "done"];
+  const props = tools.result.tools[0].inputSchema.properties.items.items.properties;
+  assert.deepEqual(props.lane.enum, SIX);
+  assert.match(props.lane.description, /If the person must act now, it is you, not wait\./);
+  assert.match(props.waitingOn.description, /as it reads after "Waiting on"/);
+  // A board from before: the same lines back, nothing added, no note
+  const old = { items: [{ id: "a", lane: "you", title: "A" }, { id: "b", lane: "now", title: "B" }, { id: "c", lane: "next", title: "C", next: "After B." }, { id: "d", lane: "auto", title: "D" }, { id: "e", lane: "done", title: "E" }] };
+  const oldShown = await show(old);
+  assert.equal(oldShown.isError, undefined);
+  assert.ok(!oldShown.content[0].text.includes("Worth knowing"));
+  assert.deepEqual(oldShown.structuredContent.board.items, old.items);
+  // A waiting line keeps what it waits on, as one line of at most 80 characters; other lanes don't carry the field
+  const w = await show({ items: [{ id: "w", lane: "wait", title: "Print", waitingOn: "the printer's\nquote" }, { id: "x", lane: "next", title: "Lay out", waitingOn: "x" }, { id: "y", lane: "wait", title: "Long", waitingOn: "z".repeat(200) }] });
+  assert.equal(w.isError, undefined);
+  assert.equal(w.structuredContent.board.items[0].waitingOn, "the printer's quote");
+  assert.equal(w.structuredContent.board.items[1].waitingOn, undefined);
+  assert.ok(w.structuredContent.board.items[2].waitingOn.length <= 80);
+  // A waiting line that doesn't say on what is still shown, with a note naming it by number, never by its text
+  const bare = await show({ items: [{ id: "w", lane: "wait", title: "Secret title" }] });
+  assert.equal(bare.isError, undefined);
+  assert.match(bare.content[0].text, /line 1 is in wait without waitingOn/);
+  assert.ok(!bare.content[0].text.includes("Secret title"));
+  // The card and the page: the same six lanes, in the same order, under the new names
+  const named = [["you", "Needs you"], ["now", "Working now"], ["wait", "Waiting on"], ["next", "Queued"], ["auto", "Runs on its own"], ["done", "Done"]];
+  const lanesIn = src => [...src.matchAll(/id: "(\w+)",\s*title: "([^"]+)"/g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(lanesIn(between("  const LANES = [", "  ];")), named, "the card's lanes");
+  assert.deepEqual(lanesIn(pageBetween("  var LANES = [", "  ];")), named, "the page's lanes");
+  assert.ok(between("  function load(board)", "  const teamsOf").includes('waitingOn: it.lane === "wait" ? one(it.waitingOn).slice(0, 80) : ""'), "the card keeps waitingOn on wait lines only");
+  assert.ok(pageBetween("  function rowNode(", "  // ── board one line open ──").includes('if (lane.id === "wait" && str(it.waitingOn).trim()) s.appendChild(el("span", "on", "on " + str(it.waitingOn).trim().slice(0, 80)));'), "the page shows waitingOn on wait lines, as text");
+  assert.ok(between("    const counts = ", "\n").includes('${count("wait") ? `<span>${count("wait")} waiting</span>` : ""}<span>${count("next")} queued</span>'), "the card's counts: waiting only when there is some");
+  assert.ok(pageBetween("  function renderBar(", "    // Lanes only").includes('if (r[1] === "waiting" && !r[0]) return;'), "the page's counts: waiting only when there is some");
+  // An older board has no waiting lines: neither the card nor the page draws an empty Waiting on lane for it
+  assert.ok(/id: "wait",[^\n]*empty: "" \}/.test(between("  const LANES = [", "  ];")) && /id: "wait",[^\n]*empty: "" \}/.test(pageBetween("  var LANES = [", "  ];")), "Waiting on is not drawn empty");
+  assert.ok(between("  function lane(l) {", "  // Draws the card").includes('if (!list.length && (!l.empty || (l.id !== "you" && S.mode === "inline"))) return "";'), "the card leaves out a lane with nothing to say when empty");
+  assert.ok(pageBetween("  function renderBar(", "    // Lanes only").includes('[by.wait.length, "waiting", ""],\n      [by.next.length, "queued", ""],'), "the page's counts");
+  // A lane's section carries its id as a class: no style of the card's own may share a lane's name (the loading line was .wait)
+  assert.ok(!/^\.(you|now|wait|next|auto|done)\b/m.test(cardSource), "a card style named like a lane");
+  // The card draws what a line waits on under its title, as text, and only when there is something to say
+  const rowFn = new Function("S", "draftOf", "chatOf", "esc", "tagOf", "hostOf", "LANES", between("  function row(l, it) {", "  function lane(l) {") + "\nreturn row;")(
+    { openRows: {}, told: {}, marks: null }, () => "", () => "", v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), () => "", () => "", []);
+  const waitLane = { id: "wait", label: "Then", mark: "x" };
+  assert.ok(rowFn(waitLane, { id: "p", title: "Print", waitingOn: "<b>the quote</b>", next: "" }).includes('<span class="on">on &#60;b&#62;the quote&#60;/b&#62;</span>'));
+  assert.ok(!rowFn(waitLane, { id: "p", title: "Print", waitingOn: "", next: "" }).includes('class="on"'));
+  // The page names its lanes near the top of its head, so Claude can tell an older page from its first lines
+  const head12 = pageSource.split("\n").slice(0, 12).join("\n");
+  assert.ok(head12.includes('<meta name="bridge:lanes" content="' + SIX.join(" ") + '">'), "bridge:lanes in the page's first 12 lines");
+  // The skill, its fields, its seed, llms.txt and the made-up boards
+  const skill = file("../plugin/skills/board/SKILL.md"), fields = file("../plugin/skills/board/fields.md"), seed = JSON.parse(file("../plugin/skills/board/seed.json"));
+  assert.ok(skill.includes("If the person must act now, it is `you`, not `wait`."), "the skill: wait or you");
+  assert.ok(skill.includes("## 5. Bring an older board page up to date") && skill.includes('<meta name="bridge:lanes" content="' + SIX.join(" ") + '">'), "the skill: updating a page");
+  assert.ok(skill.replace(/\s+/g, " ").includes("in six lanes (needs you, working now, waiting on, queued, runs on its own, done)"), "the skill's description");
+  assert.ok(fields.includes("| `lane` | `you`, `now`, `wait`, `next`, `auto` or `done` |") && fields.includes("| `waitingOn` |"), "fields.md");
+  for (const [id, title] of named) assert.ok(fields.includes(`| ${title} (\`${id}\`) |`), "fields.md names the lane " + id);
+  assert.ok(Object.values(seed.items).some(it => it.lane === "wait" && it.waitingOn), "the seed has a waiting line");
+  assert.ok(file("../site/llms.txt").includes("`wait` (can't start until something happens"), "llms.txt");
+  const demo = (() => { const window = {}; new Function("window", file("../card/preview-data.js"))(window); return window.PREVIEW.board; })();
+  const waits = demo.items.filter(it => it.lane === "wait");
+  assert.ok(waits.length >= 3 && waits.every(it => it.waitingOn && it.waitingOn.length <= 80), "the made-up board has waiting lines, each saying on what");
+  assert.ok(waits.some(it => it.waitingOn.startsWith("you")), "one waits on the person later, to show it isn't Needs you");
+}
+
 // ── the README and docs/ ──
 // docs/what-it-keeps.md carries the privacy page's own sentences on the totals, how the log is read, when an IP address is
 // looked at, and who reads feedback, word for word on both, and never says "this site" or
@@ -967,6 +1032,12 @@ const replaced = {
   "If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh` first.": "If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh-bridge` first.",
   "**Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh`, then `claude plugin marketplace remove hermitsh`.": "**Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh-bridge`, then `claude plugin marketplace remove hermitsh-bridge`.",
   "The old name no longer exists.": "If you have only Answers Are In under that name, leave it: the two no longer clash.",
+  // "Up next" became two lanes: Waiting on (can't start until something happens) and Queued (starts by itself)
+  "Every piece of work is one line in one of five lanes: what needs you, what is being worked on now, what is up next, what runs on its own, and what is done.":
+    "Every piece of work is one line in one of six lanes: what needs you, what is being worked on now, what is waiting on something, what is queued, what runs on its own, and what is done.",
+  "**Working now**, **Up next**, **Runs on its own** and **Done**, one short line each, with who is on it.": "**Working now**, **Waiting on**, **Queued**, **Runs on its own** and **Done**, one short line each, with who is on it.",
+  "Up next": "Queued",
+  "What is queued": "What starts by itself when its turn comes",
 };
 const nowText = readmeUnits(everyPage.map(([, t]) => t).join("\n\n")).join("\n");
 assert.ok(keptSentences.length > 150, "the old README's sentences are listed");

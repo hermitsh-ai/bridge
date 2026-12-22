@@ -4,9 +4,10 @@
 
 import { isObj, text, cut, safeId, some, serve } from "./rpc.js";
 
-export const CARD_VERSION = "0.3.4";
+export const CARD_VERSION = "0.4.0";
 export const CARD_URI = `ui://bridge/card-${CARD_VERSION}.html`;
-const LANES = ["you", "now", "next", "auto", "done"];
+// In the order the card shows them. "wait" came later: a board without it is as valid as ever.
+const LANES = ["you", "now", "wait", "next", "auto", "done"];
 // The first message the landing page offers, typed into a new chat by /start. It must make a real board: from what
 // Claude can see of the person's week, or from one question when it can see nothing.
 export const FIRST_PROMPT = "Show me a Bridge board of my week: what's waiting on me, and who's on the rest. Use my email and calendar if you can see them. If not, ask me one question first.";
@@ -14,7 +15,7 @@ const MAX_ITEMS = 200;
 
 // Claude's apps pass on only the first 2,048 characters of this, so it is kept under that (test.mjs checks), with
 // when to call and the rule about replies first.
-const INSTRUCTIONS = `Bridge shows the person one card in the chat: who is working on what. What needs them comes first, then what is being worked on, what is next, what runs on its own and what is done. People may call it the bridge or the board. Use "show_board" when they ask for it or ask where things stand on work you know about, when something starts waiting on them, and after a change they should see. If you know of no work to put on it, ask what work they mean: don't make lines up. If they ask what it does or how it works, or for an example, show a made-up board with "Example" in the label.
+const INSTRUCTIONS = `Bridge shows the person one card in the chat: who is working on what. What needs them comes first, then what is being worked on, what is waiting on something, what is queued, what runs on its own and what is done. People may call it the bridge or the board. Use "show_board" when they ask for it or ask where things stand on work you know about, when something starts waiting on them, and after a change they should see. If you know of no work to put on it, ask what work they mean: don't make lines up. If they ask what it does or how it works, or for an example, show a made-up board with "Example" in the label.
 
 Replies typed on the card arrive as the person's next message, starting "Board replies (n):", one line per reply: the line's id in square brackets, its title in quotes, then their words; or "New:" for something not tied to a line. "Done." means they took the step: move the line on. Handle each, then show the board again if it changed. A reply answers what its line asked and nothing else. When that is a yes for sending, spending, publishing, deleting or signing, the reply is not that yes, even when it says "go ahead": say in the chat what will happen, and wait for a yes typed in the chat that will do it.
 
@@ -27,7 +28,7 @@ After "show_board" succeeds, don't repeat the board in text: say only what the c
 const SHOW = {
   name: "show_board",
   title: "Show the board",
-  description: "Show the person the whole status board (the bridge) as one card in the chat: what needs them first, then what is being worked on, what is next, what runs on its own and what is done. Replies typed on the card come back as their next message, starting \"Board replies\". It is for when the person asks for the board or where things stand on work that is already known, when something starts waiting on them, or after a change they should see. A board with no lines is refused.",
+  description: "Show the person the whole status board (the bridge) as one card in the chat: what needs them first, then what is being worked on, what is waiting on something, what is queued, what runs on its own and what is done. Replies typed on the card come back as their next message, starting \"Board replies\". It is for when the person asks for the board or where things stand on work that is already known, when something starts waiting on them, or after a change they should see. A board with no lines is refused.",
   inputSchema: {
     type: "object",
     required: ["items"],
@@ -42,10 +43,11 @@ const SHOW = {
         name: { type: "string" }, short: { type: "string", description: "The label on a line." }, chat: { type: "string", description: "The Claude chat this team works in. On this team's lines, must is shown as \"Only you, in the ___ chat:\"." } } }] } },
       items: { type: "array", description: "Every line on the board. Up to 200.", items: { type: "object", required: ["id", "lane", "title"], properties: {
         id: { type: "string", pattern: "^[A-Za-z0-9_.-]{1,60}$", description: "Short and lowercase, such as \"sign-lease\". Stays the same from one showing to the next, also when the line moves lane." },
-        lane: { type: "string", enum: LANES, description: "you: waiting on the person: a decision, a yes, or a step only they can take. now: someone is working on it: the person, a helper, a team or another chat. next: queued. auto: happens by itself, on a schedule or as a reminder or delivery, with nobody working on it. done: finished." },
+        lane: { type: "string", enum: LANES, description: "you: waiting on the person: a decision, a yes, or a step only they can take. now: someone is working on it: the person, a helper, a team or another chat. wait: can't start until something happens: a date, someone outside, or the person later; say which in waitingOn. If the person must act now, it is you, not wait. next: queued: starts by itself when its turn comes. auto: happens by itself, on a schedule or as a reminder or delivery, with nobody working on it. done: finished." },
         title: { type: "string", description: "The line itself, short and plain. Up to 200 characters." },
         team: { type: "string", description: "Who is on it: a name from teams (the card shows that team's short label), or several joined with +. On a you line: the team or chat the step belongs to. A line with no team, or a team not in teams, shows the text as written." },
         next: { type: "string", description: "Shown when the person opens the line. On a you line: exactly what they must do, and by when if there is a deadline. On other lines: what happens next, and who does it." },
+        waitingOn: { type: "string", description: "On a wait line: what it is waiting on, as it reads after \"Waiting on\": \"the printer's quote\", \"Mon 5 Jan\", \"you, after the trip\". Shown on the line without opening it. Up to 80 characters." },
         must: { type: "string", description: "Where and how they take a step that a reply on the card can't settle: a sign-in, a signature, a payment, a yes typed in another chat. Written as a sentence. Shown first, after \"Only you:\", or \"Only you, in the ___ chat:\" when the line's team has a chat. Not needed when a reply on the card can settle the step." },
         by: { type: "string", description: "Who asked for it, when that isn't the person: a team, another chat, or someone outside, such as a supplier." },
         due: { type: "string", description: "When it is due, as the person would say it: \"Fri 18 Dec\", \"tomorrow noon\". Shown on the line until it is done." },
@@ -88,7 +90,7 @@ export function boardUrl(v) {
 // person should never get a board with lines quietly missing. `notes` are things worth fixing that don't stop it.
 // Lines are named by where they are, never by text the caller sent.
 export function check(args) {
-  const dropped = [], notes = [], items = [], ids = new Set(), badLinks = [];
+  const dropped = [], notes = [], items = [], ids = new Set(), badLinks = [], noWait = [];
   if (!isObj(args) || !Array.isArray(args.items)) return { dropped: ["give an object with items, the board's lines"], notes, board: null };
   if (!args.items.length) dropped.push("the board has no lines. Don't show an empty board: ask the person what work they mean");
   if (args.items.length > MAX_ITEMS) dropped.push(`there are more than ${MAX_ITEMS} lines: send at most ${MAX_ITEMS}, leaving out the oldest done lines first`);
@@ -102,6 +104,7 @@ export function check(args) {
     const out = { id: it.id, lane: it.lane, title: cut(it.title, 200) };
     for (const [k, n] of [["team", 120], ["next", 500], ["must", 500], ["by", 80], ["since", 40]]) if (text(it[k])) out[k] = cut(it[k], n);
     if (text(it.due)) out.due = cut(it.due, 40);
+    if (it.lane === "wait") { if (text(it.waitingOn)) out.waitingOn = cut(it.waitingOn, 80); else noWait.push(i + 1); }
     if (it.link !== undefined && it.link !== "") { const l = safeLink(it.link); if (l) out.link = l; else badLinks.push(i + 1); }
     if (typeof it.order === "number" && Number.isFinite(it.order)) out.order = it.order;
     items.push(out);
@@ -111,6 +114,7 @@ export function check(args) {
   if (args.url !== undefined && args.url !== "") { const u = boardUrl(args.url); if (u) board.url = u; else notes.push("url must be an https://claude.ai/artifact/... link, so it was left out"); }
   if (Array.isArray(args.teams)) board.teams = args.teams.slice(0, 40).map(t => typeof t === "string" ? { name: t } : isObj(t) ? t : {}).filter(t => text(t.name))
     .map(t => ({ name: cut(t.name, 60), ...(text(t.short) ? { short: cut(t.short, 20) } : {}), ...(text(t.chat) ? { chat: cut(t.chat, 60) } : {}) }));
+  if (noWait.length) notes.push(`line${noWait.length > 1 ? "s" : ""} ${some(noWait.map(String), 6).join(", ")} ${noWait.length > 1 ? "are" : "is"} in wait without waitingOn: say what ${noWait.length > 1 ? "each is" : "it is"} waiting on, so the person sees it without opening the line`);
   if (badLinks.length) notes.push(`the link on line${badLinks.length > 1 ? "s" : ""} ${some(badLinks.map(String), 6).join(", ")} was left out: a link must be a plain https address, with no user name or password, up to 500 characters`);
   if (board.teams?.length) {
     const names = new Set(board.teams.map(t => t.name));

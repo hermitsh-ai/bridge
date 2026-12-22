@@ -1,7 +1,7 @@
 // What the stand-in chat (preview.html) sends the card: a made-up board, as Claude would have sent it. "Start again"
 // shows it again a little later, so the card can mark what moved since it was last seen. It is a whole season's work
 // on a neighbourhood newsletter, as full as a board in daily use: a dozen teams and people, four lines that need you,
-// seventeen in hand, and thirty done. Its dates are weekdays, so none of it goes out of date.
+// fifteen in hand, four waiting on something, four queued, and thirty done. Its dates are weekdays, so none of it goes out of date.
 (() => {
   const t = (id, lane, team, title, next, order, more = {}) => ({ id, lane, team, title, ...(next ? { next } : {}), order, ...more });
   const board = {
@@ -31,18 +31,19 @@
       t("cafe-copies", "now", "Café", "Ask the café to keep copies by the till", "They said yes last spring.", 8),
       t("reading-list", "now", "Library", "Write the summer reading list for the children's corner", "Ten books, a line each.", 9),
       t("welcome", "now", "Priya", "Write the welcome note for new neighbours", "Short, with the meeting days.", 10),
-      t("sports-day", "now", "Tom", "Chase the school for the sports day results", "Promised by Wednesday.", 11),
       t("links", "now", "Tom", "Fix the broken links on last issue's web page", "Three left.", 12),
       t("subscribers", "now", "Mailing", "Add the new names from the sign-up sheet", "Twenty-two so far.", 13),
       t("resize", "now", "Photos", "Resize the photos for print and for the email", "At the printer's sizes.", 14),
       t("letters", "now", "Priya", "Pick two letters for the readers' corner", "Five came in.", 15),
-      t("planting-tip", "now", "Maya", "Ask the garden club for a planting tip", "They meet on Tuesday.", 16),
       t("hours", "now", "Priya", "Check the surgery's new opening hours", "Their sign and their website disagree.", 17),
+      t("sports-day", "wait", "Tom", "Put in the sports day results", "They go on page four.", 1, { waitingOn: "the school, who promised them by Wednesday" }),
+      t("planting-tip", "wait", "Maya", "Add a planting tip from the garden club", "A short box beside the interview.", 2, { waitingOn: "the garden club, who meet on Tuesday" }),
+      t("print-run", "wait", "Printer", "Print 300 copies for the library", "Tom delivers them the same day.", 3, { waitingOn: "the printer's next free day, Monday" }),
+      t("advert-terms", "wait", "Adverts", "Send advertisers the terms for the summer issue", "The back page goes to whoever has it.", 4, { waitingOn: "you, once the café's offer is settled" }),
       t("layout", "next", "Design", "Lay out the newsletter", "Once the lead story is in.", 1),
       t("proofread", "next", "Priya", "Proofread the whole issue", "After the layout.", 2),
       t("test-send", "next", "Mailing", "Send a test copy to yourself", "After the proofread.", 3),
-      t("print-run", "next", "Printer", "Print 300 copies for the library", "Once the layout is signed off.", 4),
-      t("deliver", "next", "Tom", "Deliver copies to the café, the library and the surgery", "The day they are printed.", 5),
+      t("deliver", "next", "Tom", "Deliver copies to the café, the library and the surgery", "The day they are printed.", 4),
       t("weekly-backup", "auto", "Planning", "Copy the drafts folder", "Every Sunday night", 1),
       t("reminder", "auto", "Mailing", "Remind subscribers the day before", "The day before the send", 2),
       t("photo-backup", "auto", "Photos", "Back up the photo library", "Every night", 3),

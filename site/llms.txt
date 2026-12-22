@@ -1,6 +1,6 @@
 # Bridge
 
-> One board that shows who is on what, made by the assistant and shown as a card in the chat: what needs the person first, then what is being worked on, what is next, what runs on its own and what is done. Free, with no account of its own, and the server keeps no board.
+> One board that shows who is on what, made by the assistant and shown as a card in the chat: what needs the person first, then what is being worked on, what is waiting on something, what is queued, what runs on its own and what is done. Free, with no account of its own, and the server keeps no board.
 
 Bridge is a remote MCP server (streamable HTTP, no sign-in) with one tool, `show_board`, and one MCP Apps card. It is made by hermitsh (https://hermitsh.ai). People may call it the bridge or the board.
 
@@ -35,6 +35,7 @@ Call `show_board` with the whole board as it stands now. The server keeps no boa
     { "id": "sign-in-mailer", "lane": "you", "team": "Mailing", "title": "Sign in to the mailing service",
       "must": "Open the mailing service from the mailing chat and sign in." },
     { "id": "lead-story", "lane": "now", "team": "Writing", "title": "Draft the lead story", "next": "First draft by tomorrow noon." },
+    { "id": "print", "lane": "wait", "team": "Planning", "title": "Print copies for the library", "waitingOn": "the printer's quote" },
     { "id": "layout", "lane": "next", "team": "Design", "title": "Lay out the newsletter" },
     { "id": "backup", "lane": "auto", "team": "Planning", "title": "Copy the drafts folder", "next": "Every Sunday night" },
     { "id": "survey", "lane": "done", "team": "Planning", "title": "Sum up the reader survey" }
@@ -42,7 +43,7 @@ Call `show_board` with the whole board as it stands now. The server keeps no boa
 }
 ```
 
-Lanes: `you` (waiting on the person), `now` (being worked on), `next` (queued), `auto` (runs on its own), `done`. Fill `you` only from where the step really sits, never from memory, and say exactly what they must do in `next`. Use `must` for a step only they can take somewhere you can't reach: a sign-in, a signature, a payment. `due` is when it is due ("Fri 19 Dec"). `link` is an https address for where the step sits (the message, document or pull request); the card shows its host and opens it when pressed. `since` is when a line last changed: a date ("18 Dec") for an earlier day, a time for today. `team` is a name from `teams`; the person's own work can go under a team named for them.
+Lanes: `you` (waiting on the person), `now` (being worked on), `wait` (can't start until something happens: a date, someone outside, or the person later; say which in `waitingOn`), `next` (queued: starts by itself when its turn comes), `auto` (runs on its own), `done`. If the person must act now, it is `you`, not `wait`. Fill `you` only from where the step really sits, never from memory, and say exactly what they must do in `next`. Use `must` for a step only they can take somewhere you can't reach: a sign-in, a signature, a payment. `due` is when it is due ("Fri 19 Dec"). `link` is an https address for where the step sits (the message, document or pull request); the card shows its host and opens it when pressed. `since` is when a line last changed: a date ("18 Dec") for an earlier day, a time for today. `team` is a name from `teams`; the person's own work can go under a team named for them.
 
 After the call succeeds, don't repeat the board in text: say only what the card can't, in a line or two. If the call answers with an error, nothing was shown: fix what it names and call again.
 

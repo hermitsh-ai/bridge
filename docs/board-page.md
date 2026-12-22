@@ -7,8 +7,8 @@ The plugin's board page keeps the board and your replies in your own claude.ai a
 A Claude skill that keeps one live status board for any project. The name is the bridge of a ship: the one place
 from which you can see who is on what.
 
-Every piece of work is one line in one of five lanes: what needs you, what is being worked on now, what is up next,
-what runs on its own, and what is done. Claude keeps it current whenever you are working with it. Each line opens for detail and has
+Every piece of work is one line in one of six lanes: what needs you, what is being worked on now, what is waiting on
+something, what is queued, what runs on its own, and what is done. Claude keeps it current whenever you are working with it. Each line opens for detail and has
 a box to reply; one button sends every reply you've typed to Claude, which is told to act on them and update the board.
 
 It suits work spread across several people, teams or Claude chats, where the question is always the same: what is
@@ -35,7 +35,8 @@ Bridge's board page, from its plugin. Made-up content.
 ## What you get
 
 - **Needs you**, first and in red: what is waiting on you, and exactly what to do about each.
-- **Working now**, **Up next**, **Runs on its own** and **Done**, one short line each, with who is on it.
+- **Working now**, **Waiting on**, **Queued**, **Runs on its own** and **Done**, one short line each, with who is on it.
+  A line that is waiting says on what (a date, someone outside, or you later) without being opened.
 - A reply box on every line, and one at the top for anything new. Replies are drafts until you press "Send all".
 - A chip per team to see only that team's lines.
 - Light and dark, phone and computer.
@@ -128,12 +129,16 @@ teams and lines in that shape.
 |---|---|
 | Needs you | What is waiting on you. Shown first, in red. |
 | Working now | What someone is doing right now |
-| Up next | What is queued |
+| Waiting on | What can't start until something happens: a date, someone outside, or you later. Each line says which. |
+| Queued | What starts by itself when its turn comes |
 | Runs on its own | Things on a timer. Closed at first. |
 | Done | What was finished, newest first. Closed at first. |
 
 A line can also carry a step only you can take, somewhere the board can't reach: a button in another chat, a sign-in,
 a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
+
+A board page made before the Waiting on lane keeps working. To bring it up to date, ask Claude to "bring my Bridge
+board page up to date". It keeps the same link, its lines and your replies, and what you were typing.
 
 ## Replies on the page
 

@@ -1,8 +1,8 @@
 ---
 name: board
 description: >-
-  Keep a "Bridge" status board for the person you coordinate work for. One line per piece of work, in five
-  lanes (needs you, working now, up next, runs on its own, done). Use it when they ask for the bridge, a status board, a tracker, a command
+  Keep a "Bridge" status board for the person you coordinate work for. One line per piece of work, in six
+  lanes (needs you, working now, waiting on, queued, runs on its own, done). Use it when they ask for the bridge, a status board, a tracker, a command
   centre or "who's on what" for a project, when they ask where things stand on a project that has a board, in the same turn
   as anything on a board changes, and when the board sends you replies ("Board replies"). Works for any project.
   Needs the claude.ai artifacts connector for the live board page, or the Bridge connector for a card in the
@@ -15,8 +15,9 @@ compatibility: >-
 
 # Bridge: keeping the board
 
-A board is one line per piece of work, each in one of five lanes: what needs the person (`you`), what is being worked
-on now (`now`), what is up next (`next`), what runs on its own (`auto`) and what is done (`done`). Nothing about it
+A board is one line per piece of work, each in one of six lanes: what needs the person (`you`), what is being worked
+on now (`now`), what is waiting on something (`wait`), what is queued (`next`), what runs on its own (`auto`) and
+what is done (`done`). Nothing about it
 belongs to one project: the title, the teams and every line come from data you write. A "team" is whoever does the
 work: a person, a group, or another Claude chat.
 
@@ -38,7 +39,7 @@ usually carry a connector's prefix, such as `mcp__claude-artifacts__publish_file
 | The artifacts connector (`publish_files`, `read_declaration`, `declare_capabilities`, `db_list`, `db_write`; `db_query` and `list_artifacts` help too) and a way to copy files | Keep the board as a page. |
 | The Bridge connector (`show_board`) | Show the board as a card when the person asks where things stand. |
 | Both | Keep the page, and show the card from the page's lines. |
-| Neither | Say in one sentence that the board page can't run in this session and what is missing, then write the board in chat: the five lanes as short lists, "Needs you" first, one line each. |
+| Neither | Say in one sentence that the board page can't run in this session and what is missing, then write the board in chat: the lanes as short lists, "Needs you" first, one line each. |
 
 With only the card, nothing is kept between chats: say so once, and rebuild the board from the real sources each time.
 Gather the lines as in step 1.1, give each a short id that you keep for the rest of the chat, and call `show_board`
@@ -58,7 +59,7 @@ Three things hold everywhere:
 When the person asks for a board, set it up in one go. Don't ask them to do any of these steps.
 
 1. **Gather the lines.** From the work in hand: what is waiting on the person, what is being worked on and by whom,
-   what is queued, what runs on a timer, what just finished. Read "Needs you comes from the real source" below first. What the person has just told you in this chat counts as a source.
+   what is waiting on something and on what, what is queued, what runs on a timer, what just finished. Read "Needs you comes from the real source" below first. What the person has just told you in this chat counts as a source.
    If you don't know yet what the work is, ask; don't invent lines.
 2. **Copy the page.** Make a folder in a working area of your own and copy this skill's `template.html` into it as
    `index.html`, unchanged. This skill's folder is the one this SKILL.md is in. The connector asks you to read a file
@@ -93,8 +94,8 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
    - `meta/board`: at least `label` (the project's name), `coordinator` (how the page names you in a sentence, such as
      "the planning chat"), `teams` in the order the person thinks of them, and a `storageKey` of its own (letters,
      digits, `.`, `_`, `-`). Add `headline`: the single most important thing right now.
-   - each line: `lane`, `title`, and what applies of `team`, `next`, `must`, `by`, `due`, `link` (an https address for
-     where its step sits), `order`, `updated` (now, in
+   - each line: `lane`, `title`, and what applies of `team`, `next`, `waitingOn` (on a `wait` line, what it waits
+     on), `must`, `by`, `due`, `link` (an https address for where its step sits), `order`, `updated` (now, in
      milliseconds). An id is short, lowercase and hyphenated (`pick-logo`) and never changes. Give
      every line a `team`, spelt exactly as in `teams`; a line without one is shown under the first team. For work
      that finished before you set the board up, set `doneAt` only if you know when it finished (if you know only
@@ -125,6 +126,22 @@ In a later conversation, find the board with the connector's `list_artifacts` (`
 its lines with `db_list` (collection `items`, then `meta`) before you change anything. With several boards, ask which;
 with none, say so and offer to set one up.
 
+## Which lane
+
+- `you`: the person must act now: a decision, a yes, or a step only they can take.
+- `now`: someone is working on it.
+- `wait`: it can't start until something happens: a date, someone outside, or the person later. Say which in
+  `waitingOn`, as it reads after "Waiting on" ("the printer's quote", "Mon 5 Jan", "you, after the trip"), so it shows
+  without opening the line, and put what happens then in `next`. If the person must act now, it is `you`, not `wait`.
+- `next`: queued. It starts by itself when its turn comes, with nothing outside to wait for.
+- `auto`: it happens by itself, on a schedule or as a reminder or delivery, with nobody working on it.
+- `done`: finished.
+
+When what a `wait` line waited on happens, move it on in the same turn: to `now` or `next`, or to `you` if it now
+needs the person. A page made before the `wait` lane leaves its lines out, so before you write the first `wait` line
+to a board in a conversation, check its page (step 5.1). If it is older, ask the person once whether to bring it up to
+date. Until they say yes, keep those lines in `next` and start their `next` with what they wait on.
+
 ## "Needs you" comes from the real source
 
 Fill the `you` lane only from where the step actually sits: the message, thread, document or chat that is waiting on
@@ -146,8 +163,8 @@ and after a change they should see. Send the whole board as it stands now: `labe
 `teams`, every line with its `id`, and the time as `asOf` ("10:42 AM").
 
 - If there is a board page, read these from it first (`db_list` on `items` and `meta`): the fields of `meta/board`,
-  and every line with its document id as `id`. Add the page's claude.ai link as `url`. If a line's document has `due` or `link` (an
-  https address for where its step sits), send those too. For a line that has
+  and every line with its document id as `id`. Add the page's claude.ai link as `url`. If a line's document has `due`,
+  `link` (an https address for where its step sits) or `waitingOn`, send those too. For a line that has
   `updated`, send `since` from it: a date ("18 Dec") for an earlier day, a time ("9:15 AM") for today. The card doesn't show `doneAt`.
 - If you don't know of any work to put on the board, don't call `show_board` and don't make lines up. Ask what work
   they mean.
@@ -211,10 +228,40 @@ the same claude.ai account:
 
 1. Find the board with `list_artifacts` (`query: "Bridge"`), and read `meta/board` and your team's lines with
    `db_list`. If it isn't clear which board, or which team you are, ask.
-2. Write only your own team's lines, with `merge` and `ifVersion` as above: move one from `next` to `now` when you start, set `next` to the real next step,
+2. Write only your own team's lines, with `merge` and `ifVersion` as above: move one from `next` or `wait` to `now` when you start, set `next` to the real next step, move it to `wait` with `waitingOn` when it can't go on until something happens,
    move it to `done` with `doneAt` when you finish, and set `updated`. Add a line for work the board doesn't have yet.
 3. When your work starts waiting on the person, add or move a line to `you`, with exactly what they must do and
    `must` if only they can do it in your chat.
 4. Leave `meta/board`, other teams' lines and the `inbox` to the coordinator.
 
 If you can't reach the board, tell the person in one line what changed, so they can pass it on.
+
+## 5. Bring an older board page up to date
+
+The page is the same for every board, and it changes now and then: the `wait` lane is one such change. A page
+published from an older copy of `template.html` keeps working, but it doesn't show what it doesn't know: a line in a
+lane it lacks is left out. Updating the page keeps its link, its data and its bell. Do it when the person asks, or
+when they say yes to it (see "Which lane").
+
+1. **Find it and see how old it is.** Find the board as in step 2, then `get_artifact` with its slug: keep its
+   `version` and its `read` value. Read the page's first lines with `read_artifact` (`limit: 12`). If its head has
+   `<meta name="bridge:lanes" content="you now wait next auto done">`, it is current: stop here.
+2. **Keep this browser's things.** Each browser keeps the person's unsent words, which lanes are open and the comment
+   thread under `meta/board`'s `storageKey`. Read `meta/board` with `db_list`. If it has no `storageKey`, find
+   `DEFAULT_STORE` in the old page (`read_artifact`) and `merge` that value in as `storageKey`, with `ifVersion`,
+   so nothing in the person's browser is left behind. In the same way, if `meta/board` has no `title` or `label`, the
+   old page showed its own `DEFAULTS`; set them to those words unless the person wants the page called Bridge.
+3. **Note the bell.** `read_declaration` with the slug: it should hold `db` with the rules in step 1.4, and
+   `comments`. Nothing in the data needs to change: the lanes it already uses, and every field, are read as before.
+4. **Publish the new page over the old one.** Copy this skill's `template.html` into your working area as
+   `index.html`, read it once, and call `publish_files` with the `slug`, the `version` from step 1 as
+   `base_version`, and that one file; pass `shared_live` with the `read` value when it is `users`, `org` or
+   `public`, and leave out `title` so the board keeps its name.
+5. **Check.** `read_declaration` again. If `db` or `comments` is missing, call `declare_capabilities` with the
+   capabilities in step 1.4 and the new version as `base_version`. Then `db_list` `items` and `inbox`: every line
+   and reply is still there.
+6. **Tell the person** in a line or two: the same link, now with the Waiting on lane. A page open in a browser reloads
+   once and keeps what was being typed and the line that was open. With the `storageKey` kept, nothing else is lost;
+   "Since you last looked" starts counting from this visit if the old page didn't keep it.
+
+Then move the lines that are really waiting on something from `next` to `wait`, each with its `waitingOn`.

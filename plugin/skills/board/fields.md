@@ -25,10 +25,11 @@ defaults.
 
 | Field | What it is |
 |---|---|
-| `lane` | `you`, `now`, `next`, `auto` or `done` |
+| `lane` | `you`, `now`, `wait`, `next`, `auto` or `done` |
 | `title` | The line itself, short |
 | `team` | Who is on it: one team, or several joined with `+` (`Design+Writing`) |
 | `next` | The next step, shown when the line is open |
+| `waitingOn` | On a `wait` line: what it is waiting on, as it reads after "Waiting on" ("the printer's quote", "Mon 5 Jan", "you, after the trip"). Shown under the title, without opening the line. Up to 80 characters |
 | `must` | A step only you can take, somewhere the board can't reach (see below) |
 | `by` | Who asked for it |
 | `due` | When it is due, as the person would say it ("Fri 18 Dec"). Shown on the line until it is done |
@@ -55,9 +56,12 @@ Written by the page when you send. `item` (the line's id, or empty for the box a
 |---|---|---|
 | Needs you (`you`) | What is waiting on you. Shown first, in red. | Your step |
 | Working now (`now`) | What someone is doing right now | Next |
-| Up next (`next`) | What is queued | Starts |
+| Waiting on (`wait`) | What can't start until something happens: a date, someone outside, or you later. Each line says which. | Then |
+| Queued (`next`) | What starts by itself when its turn comes | Starts |
 | Runs on its own (`auto`) | Things on a timer. Closed at first. | When |
 | Done (`done`) | What was finished, newest first. Closed at first. | |
+
+A page made before the Waiting on lane has no `bridge:lanes` line in its head, and leaves out any `wait` line: bring the page up to date first (SKILL.md, "Bring an older board page up to date").
 
 A line with `must` shows "Only you, in the ___ chat:" and the step, and carries an "in chat" flag. It is for a step
 the board can't do for you: a button in another chat, a sign-in, a signature.

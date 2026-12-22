@@ -1,6 +1,6 @@
 # Bridge
 
-One status board for any project, kept by Claude. Every piece of work is one line in one of five lanes: what needs you, what is being worked on now, what is up next, what runs on its own, and what is done. What needs you comes first, with exactly what to do.
+One status board for any project, kept by Claude. Every piece of work is one line in one of six lanes: what needs you, what is being worked on now, what is waiting on something, what is queued, what runs on its own, and what is done. What needs you comes first, with exactly what to do.
 
 ## Use it
 

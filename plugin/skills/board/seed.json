@@ -46,6 +46,14 @@
       "next": "Two dates still to confirm.",
       "order": 2
     },
+    "print-copies": {
+      "lane": "wait",
+      "team": "Planning",
+      "title": "Print copies for the library",
+      "waitingOn": "the printer's quote",
+      "next": "Book the print run once the quote is in.",
+      "order": 1
+    },
     "layout": {
       "lane": "next",
       "team": "Design",
