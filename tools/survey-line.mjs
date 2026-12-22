@@ -85,14 +85,17 @@ try {
     check(st.ticked && st.name === "Answered: Choose the cover photo" && st.send === "Send all (1)" && st.shown, `{ answered: true } ticks the line, "${st.name}", and the survey stays open`);
 
     await key("Escape", "Escape", 27);
-    const closed = await js(`return { hidden: document.getElementById("survey-veil").hidden, removed: window.__removed, focus: document.activeElement.getAttribute("data-key") };`);
+    const closed = await js(`return { hidden: document.getElementById("survey-veil").hidden, removed: window.__removed, focus: document.activeElement.getAttribute("data-key"), said: document.querySelector('[data-key="survey:pick-cover"] .sv-d').textContent };`);
     check(closed.hidden && closed.removed === 1 && closed.focus === "survey:pick-cover", "Escape closes it, removes the embed and gives the focus back");
+    check(closed.said === "Answered \u00B7 Send all tells the planning chat", "the button says it is answered, in words: " + closed.said);
 
     await js(`document.getElementById("send-all").click(); return 1;`); await sleep(900);
     const out = await js(`return { writes: window.__writes.map(w => [w.v.item, w.v.text]), rang: window.__rang, name: document.querySelector('[data-key="tick:pick-cover"]').getAttribute("aria-label") };`);
     check(JSON.stringify(out.writes) === JSON.stringify([["pick-cover", "Answers are in on the survey page for [pick-cover]."]]) && out.rang.length === 1 && out.rang[0].includes('- [pick-cover] "Choose the cover photo": Answers are in on the survey page for [pick-cover].'),
       "Send all sends exactly the survey's message, in one ring");
     check(out.name === "Answered, sent: Choose the cover photo", "afterwards the line shows it was sent: " + out.name);
+    const after = await js(`return document.querySelector('[data-key="survey:pick-cover"] .sv-d').textContent;`);
+    check(after === "Answers sent to the planning chat", "and the button says so: " + after);
 
     // A page that can't embed: the button opens the survey in its own tab, and nothing opens over the board
     await cdp("Page.navigate", { url: url + "?noembed=1" }); await sleep(1300);
