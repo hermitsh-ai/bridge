@@ -60,9 +60,11 @@ If you found this plugin in Claude's plugin directory, add it from there: on the
 `/plugin` in Claude Code.
 
 From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh-bridge`.
-Its marketplace used to be called `hermitsh`. If you added it under that name, remove it first with
-`/plugin marketplace remove hermitsh`, which also removes the plugin installed from it, then add it again as above.
-The old names no longer exist.
+Its marketplace used to be called `hermitsh`. If you added Bridge under that name, remove it first with
+`/plugin marketplace remove hermitsh`, then add it again as above. That removes every plugin installed from `hermitsh`.
+If Answers Are In's was one of them, add it again from
+[its page](https://github.com/hermitsh-ai/answers-are-in/blob/main/docs/survey-page.md). Your board stays in your
+claude.ai account. If you have only Answers Are In under that name, leave it: the two no longer clash.
 
 The plugin is the `plugin/` folder: its manifest, the skill, its own README and licence, and `.mcp.json`, which adds
 the Bridge connector so the card works in an ordinary chat.

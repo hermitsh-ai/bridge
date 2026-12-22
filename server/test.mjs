@@ -737,6 +737,10 @@ assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out u
   assert.ok(lines >= 4, "the install lines were found (" + lines + ")");
   for (const [name, text] of [["docs/board-page.md", boardPage], ["site/help.html", file("../site/help.html")]]) assert.ok(text.includes("marketplace add hermitsh-ai/bridge") && text.includes("install hermitsh-bridge@hermitsh-bridge"), name + ": the install line");
   assert.ok(boardPage.includes("`/plugin marketplace remove hermitsh`"), "board-page: the old marketplace must be removed first");
+  // The wording check's note: removing the old name takes every plugin installed from it, Answers Are In's too, which is
+  // added again from its page; someone with only Answers Are In there leaves it
+  assert.ok(flat(boardPage).includes("Its marketplace used to be called `hermitsh`. If you added Bridge under that name, remove it first with `/plugin marketplace remove hermitsh`, then add it again as above. That removes every plugin installed from `hermitsh`. If Answers Are In's was one of them, add it again from [its page](https://github.com/hermitsh-ai/answers-are-in/blob/main/docs/survey-page.md). Your board stays in your claude.ai account. If you have only Answers Are In under that name, leave it: the two no longer clash."), "board-page: the note on the old name, word for word");
+  assert.ok(flat(file("../docs/developers.md")).includes("On 22 December 2026, hermitsh tried installing `hermitsh-bridge@hermitsh-bridge` from a local folder, and it worked; it hasn't yet been tried from GitHub."), "developers: tried from a local folder, not yet from GitHub");
 }
 for (const line of ["It shows the board as it stands. The connector stores nothing from your board.", "the plugin adds its own files and the Bridge connector. No program runs.",
   "**In your browser:** the card and the page keep your unsent replies and which lines they have shown you. The card drops each once it is 30 days old, the next time a card opens; the page drops them once its board has gone 30 days unused, the next time it opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
@@ -935,16 +939,16 @@ const replaced = {
     "The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each once it is 30 days old, the next time a card opens in that browser.",
   // Nobody can know who has installed it, and a version number there goes out of date
   "As of 22 December 2026, nobody has installed `hermitsh-bridge@hermitsh` from GitHub.":
-    "As of 22 December 2026, hermitsh hasn't yet tested installing `hermitsh-bridge@hermitsh-bridge` from GitHub.",
+    "On 22 December 2026, hermitsh tried installing `hermitsh-bridge@hermitsh-bridge` from a local folder, and it worked; it hasn't yet been tried from GitHub.",
   "Success: \"Successfully added marketplace: hermitsh\"; the uninstall of the old name either works or says it isn't installed; the install exits 0; the list shows `hermitsh-bridge`, the version in `plugin/.claude-plugin/plugin.json` (0.3.1 on 22 December 2026), enabled; the details show one skill, `board`.":
     "Success: removing the marketplace's old name, `hermitsh`, either works or says it isn't there; \"Successfully added marketplace: hermitsh-bridge\"; the install exits 0; the list shows `hermitsh-bridge`, the version in `plugin/.claude-plugin/plugin.json`, enabled; the details show one skill, `board`.",
   // The marketplace is hermitsh-bridge: Claude Code holds one marketplace per name, and Answers Are In's was also hermitsh
   "From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh`.": "From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh-bridge`.",
-  "If you installed it before 22 December 2026, it was called `bridge`: remove that first with `/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`.": "If you added it under that name, remove it first with `/plugin marketplace remove hermitsh`, which also removes the plugin installed from it, then add it again as above.",
+  "If you installed it before 22 December 2026, it was called `bridge`: remove that first with `/plugin uninstall bridge@hermitsh`, then install `hermitsh-bridge@hermitsh`.": "If you added Bridge under that name, remove it first with `/plugin marketplace remove hermitsh`, then add it again as above.",
   "claude plugin uninstall bridge@hermitsh": "claude plugin marketplace remove hermitsh",
   "If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh` first.": "If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh-bridge` first.",
   "**Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh`, then `claude plugin marketplace remove hermitsh`.": "**Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh-bridge`, then `claude plugin marketplace remove hermitsh-bridge`.",
-  "The old name no longer exists.": "The old names no longer exist.",
+  "The old name no longer exists.": "If you have only Answers Are In under that name, leave it: the two no longer clash.",
 };
 const nowText = readmeUnits(everyPage.map(([, t]) => t).join("\n\n")).join("\n");
 assert.ok(keptSentences.length > 150, "the old README's sentences are listed");
