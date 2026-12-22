@@ -39,7 +39,8 @@ Bridge's board page, from its plugin. Made-up content.
   A line that is waiting says on what (a date, someone outside, or you later) without being opened.
 - A line that needs a choice made with pictures can carry a survey: "Answer the survey" opens it over the board, or in
   its own tab where the page can't embed. Once you send your answers there, the line's tick is set for you; in its own
-  tab, tick it yourself. Send all then tells Claude to read them.
+  tab, tick it yourself. Send all then tells Claude to read them. Over the board, "Back to the board" or the × above
+  the survey closes it.
 - A tick beside every line that isn't finished, to say you did it without typing or opening the line.
 - A reply box on every line, and one at the top for anything new. Replies and ticks are drafts until you press
   "Send all".

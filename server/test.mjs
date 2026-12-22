@@ -709,7 +709,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.2", sha256: "176c32d99d2df4e1b6f49a3e37f2939245b6603a868db9c5fad12cb8a51672f0" };
+const PLUGIN_LOCK = { version: "0.4.2", sha256: "adea131df3e64f63c810fe909140354c3ec670580cdb7606a2d06332df2684e4" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1065,8 +1065,11 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.ok(pageBetween("  function rowNode(it, lane) {", "  // ── board one line open ──").includes('(answered ? (sentTick ? "Answered, sent: " : "Answered: ")'), "the survey line's tick is named Answered");
   // The pop-up: the embed is asked for the survey link only; what it emits is untrusted, and only { answered: true } ticks
   const open = pageBetween("  function openSurvey(", "  function closeSurvey(");
-  assert.ok(open.includes('embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url } })') && open.includes("d.answered === true"), "the survey opens as an embed of its own link");
-  assert.ok(pageBetween("  function surveyButton(", "  function openSurvey(").includes('a.target = "_blank"; a.rel = "noopener noreferrer";'), "where the page can't embed, the survey opens in its own tab");
+  assert.ok(open.includes('embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url } })') && open.includes("d.answered === true") && open.includes("else if (d.close === true) closeSurvey();"), "the survey opens as an embed of its own link");
+  // A link only where the survey opens in its own tab: on claude.ai a pressed link opened a tab over the board too
+  assert.ok(pageBetween("  function surveyButton(", "  function openSurvey(").includes('over = canEmbed(), a = el(over ? "button" : "a", "sv");') && pageBetween("  function surveyButton(", "  function openSurvey(").includes('else { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }'), "over the board a button; where the page can't embed, a link that opens in its own tab");
+  // The way back stays in view: only the survey scrolls, under a header with Close and, once answered, Back to the board
+  assert.ok(/\.pop \{[^}]*overflow: hidden;/.test(pageSource) && /\.pop-body \{[^}]*overflow: auto;/.test(pageSource) && pageSource.includes('id="survey-back">Back to the board</button>'), "the survey's header stays in place");
   // The page says it can show a survey, in its first lines, for Claude to see
   assert.ok(pageSource.split("\n").slice(0, 12).join("\n").includes('<meta name="bridge:features" content="tick survey">'), "bridge:features in the page's first 12 lines");
   const skillT = file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ");

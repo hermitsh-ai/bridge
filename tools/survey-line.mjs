@@ -5,7 +5,12 @@
 //    embed of that link and nothing else, with the keyboard's focus on its close button;
 //  - what the survey emits is untrusted: anything but { answered: true } changes nothing; { answered: true } ticks that
 //    line, named "Answered", and Send all then sends exactly "Answers are in on the survey page for [id]."
-//  - Escape closes it, removes the embed and gives the focus back;
+//  - pressing it opens no tab: on claude.ai a pressed link opened one even though the page had dealt with the press, and
+//    the stand-in here does the same, so where the survey opens over the board the button is not a link;
+//  - the way back is always in view: the header stays while a long survey scrolls, "Back to the board" appears in it once
+//    the survey is answered, and Escape closes the survey from the board and, passed on by the survey as { close: true },
+//    from inside it (a real page of another site here, so the board can't hear its keys, as on claude.ai);
+//  - closing removes the embed and gives the focus back; after Send all, nothing below the button moves;
 //  - where the page can't embed, the button opens the survey in its own tab; a link that isn't a claude.ai artifact shows
 //    no survey at all;
 //  - a survey shown in the chat (survey: true) is asked for with one press, which sends just that line's fixed words,
@@ -24,10 +29,16 @@ const items = [
   { id: "c", lane: "now", title: "Draft the lead story", team: "Writing" }
 ];
 const meta = { label: "Spring newsletter", coordinator: "the planning chat", storageKey: "survey-check", teams: ["Design", "Writing"] };
+// The survey as the board gets it: a long page of another site, which passes on two things and nothing else
+const SURVEY_PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;height:2400px;position:relative;font:16px sans-serif"><input id="note" style="position:absolute;top:20px;left:20px;width:200px;height:40px">
+<button id="done" style="position:absolute;top:2300px;left:20px;width:200px;height:44px">That's all</button>
+<script>const say = m => parent.postMessage(m, "*"); done.onclick = () => say({ answered: true }); addEventListener("keydown", e => { if (e.key === "Escape") say({ close: true }); });</script>`;
 const server = createServer((q, r) => {
+  if (new URL(q.url, "http://x").pathname === "/survey") { r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return r.end(SURVEY_PAGE); }
   if (new URL(q.url, "http://x").pathname !== "/board") { r.writeHead(404); return r.end(); }
   const data = v => JSON.stringify(v).replace(/</g, "\\u003c");
   const mock = `<script>window.__errors = []; addEventListener("error", function (e) { window.__errors.push(String(e.message)); });
+  window.__tabs = []; addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[href]"); if (a) { window.__tabs.push(a.href); e.preventDefault(); } }, true);
   window.__writes = []; window.__rang = []; window.__calls = []; window.__removed = 0; window.__emit = null;
   (function () {
     var docs = ${data(items)}.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; });
@@ -43,6 +54,9 @@ const server = createServer((q, r) => {
       sendToClaude: async function (m) { window.__rang.push(m.text); return { threadId: "t1" }; } };
     // The embed as a page sees it: render records what it was asked to show, and hands back a handle
     var embed = { render: function (el, call) { window.__calls.push(call);
+      var frame = document.createElement("iframe"); frame.style.cssText = "display:block;width:100%;height:2400px;border:0"; frame.src = "http://localhost:" + location.port + "/survey";
+      el.textContent = ""; el.appendChild(frame);
+      addEventListener("message", function (e) { if (e.source === frame.contentWindow && window.__emit) window.__emit(e.data); });
       return Promise.resolve({ status: "live", remove: function () { window.__removed++; }, onStatus: function () {}, update: function () {}, onMessage: function (fn) { window.__emit = fn; } }); } };
     var noEmbed = /noembed/.test(location.search);
     window.claude = { use: async function (n) { return n === "db" ? db : n === "comments" ? comments : n === "embed" ? (noEmbed ? null : embed) : null; } };
@@ -71,28 +85,50 @@ try {
     await cdp("Page.navigate", { url }); await sleep(1300);
 
     const face = await js(`const s = document.querySelector('[data-key="row:pick-cover"]'), b = document.querySelector('[data-key="survey:pick-cover"]');
-      return { tag: s.querySelector(".tag").textContent, btn: b ? b.textContent : "", href: b ? b.href : "", target: b ? b.target : "", sly: !!document.querySelector('[data-key="survey:sly"]'), slyTag: document.querySelector('[data-key="row:sly"] .tag').textContent };`);
-    check(/survey/.test(face.tag) && face.btn.includes("Answer the survey") && face.btn.includes("Opens over the board") && face.href === SURVEY && face.target === "_blank", `the line says survey and has "Answer the survey", opening over the board`);
+      return { tag: s.querySelector(".tag").textContent, btn: b ? b.textContent : "", el: b ? b.tagName : "", sly: !!document.querySelector('[data-key="survey:sly"]'), slyTag: document.querySelector('[data-key="row:sly"] .tag').textContent };`);
+    check(/survey/.test(face.tag) && face.btn.includes("Answer the survey") && face.btn.includes("Opens over the board") && face.el === "BUTTON", `the line says survey and has "Answer the survey", a button, opening over the board`);
     check(!face.sly && !/survey/.test(face.slyTag), "a link that isn't a claude.ai artifact shows no survey");
 
     await js(`document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(400);
-    const open = await js(`return { shown: !document.getElementById("survey-veil").hidden, calls: window.__calls, title: document.getElementById("survey-title").textContent, focus: document.activeElement.id };`);
+    const open = await js(`return { shown: !document.getElementById("survey-veil").hidden, calls: window.__calls, title: document.getElementById("survey-title").textContent, focus: document.activeElement.id, tabs: window.__tabs.length, back: !document.getElementById("survey-done").hidden };`);
+    check(open.tabs === 0 && !open.back, "pressing it opens no tab, and it doesn't say answered yet");
     check(open.shown && open.calls.length === 1 && JSON.stringify(open.calls[0]) === JSON.stringify({ server: "Artifacts", tool: "render_artifact", input: { slug: SURVEY } }) && open.title === "Choose the cover photo" && open.focus === "survey-close",
       "it opens over the board, as an embed of its own link only, focus on Close");
 
-    await js(`window.__emit({ answered: "yes" }); window.__emit({ data: { answered: 1 } }); window.__emit("answered"); window.__emit(null); return 1;`); await sleep(300);
+    // Inside the survey, as a person: a press in its box, then Escape, which only the survey hears
+    const at = async (e, x, y) => { const p = await js(`const r = document.querySelector("#survey-body iframe").getBoundingClientRect(); return { x: r.left, y: r.top };`); for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x: p.x + x, y: p.y + y, button: "left", clickCount: 1 }); await sleep(250); return e; };
+    await at(0, 60, 40);
+    const inside = await js(`window.__keys = 0; document.addEventListener("keydown", () => window.__keys++, true); return document.activeElement.tagName;`);
+    // Not waited for: the survey goes away with the press, and a frame that has gone never answers for it
+    cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }).catch(() => {}); await sleep(500);
+    const esc = await js(`return { hidden: document.getElementById("survey-veil").hidden, heard: window.__keys, removed: window.__removed, focus: document.activeElement.getAttribute("data-key"), ticked: document.querySelector('[data-key="tick:pick-cover"]').checked, sent: window.__writes.length };`);
+    check(inside === "IFRAME" && esc.heard === 0 && esc.hidden && esc.removed === 1 && esc.focus === "survey:pick-cover" && !esc.ticked && esc.sent === 0, "Escape pressed inside the survey closes it, ticks nothing and gives the focus back");
+    await js(`document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(500);
+
+    await js(`window.__emit({ answered: "yes" }); window.__emit({ close: "yes" }); window.__emit({ data: { close: 1 } }); window.__emit({ data: { answered: 1 } }); window.__emit("answered"); window.__emit(null); return 1;`); await sleep(300);
     let st = await js(`const t = document.querySelector('[data-key="tick:pick-cover"]'); return { ticked: t.checked, send: document.getElementById("send-all").textContent };`);
-    check(!st.ticked && st.send === "Send all (0)", "anything but { answered: true } changes nothing");
-    await js(`window.__emit({ answered: true }); return 1;`); await sleep(400);
+    check(!st.ticked && st.send === "Send all (0)", "anything but { answered: true } and { close: true } changes nothing");
+    // To the end of the survey, as a person: the header stays, and so does the way back
+    await js(`document.getElementById("survey-body").scrollTop = 1e6; return 1;`); await sleep(300);
+    const seen = id => js(`const e = document.getElementById("${id}"), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t === e && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;`);
+    check((await js(`return document.getElementById("survey-body").scrollTop;`)) > 1000 && await seen("survey-close"), "at the end of a long survey, its close button is still in view");
+    await at(0, 60, 2320); await sleep(200);
+    const back = await js(`return { said: document.getElementById("survey-said").textContent, focus: document.activeElement.id, wide: document.querySelector(".pop").scrollWidth <= document.querySelector(".pop").clientWidth };`);
+    check(back.said === "Answered \u00B7 Send all tells the planning chat" && back.focus === "survey-back" && back.wide && await seen("survey-back"), "answered, the header says what's next and offers Back to the board: " + back.said);
     st = await js(`const t = document.querySelector('[data-key="tick:pick-cover"]'); return { ticked: t.checked, name: t.getAttribute("aria-label"), send: document.getElementById("send-all").textContent, shown: !document.getElementById("survey-veil").hidden };`);
     check(st.ticked && st.name === "Answered: Choose the cover photo" && st.send === "Send all (1)" && st.shown, `{ answered: true } ticks the line, "${st.name}", and the survey stays open`);
 
     await key("Escape", "Escape", 27);
     const closed = await js(`return { hidden: document.getElementById("survey-veil").hidden, removed: window.__removed, focus: document.activeElement.getAttribute("data-key"), said: document.querySelector('[data-key="survey:pick-cover"] .sv-d').textContent };`);
-    check(closed.hidden && closed.removed === 1 && closed.focus === "survey:pick-cover", "Escape closes it, removes the embed and gives the focus back");
+    check(closed.hidden && closed.removed === 2 && closed.focus === "survey:pick-cover", "after That's all, Escape closes it, removes the embed and gives the focus back");
     check(closed.said === "Answered \u00B7 Send all tells the planning chat", "the button says it is answered, in words: " + closed.said);
 
+    // Send all: the button says it was sent, nothing under it moves, and then it is Send all (0) again
+    const spot = () => js(`return document.getElementById("lanes").getBoundingClientRect().top + scrollY;`);
+    const before = await spot();
     await js(`document.getElementById("send-all").click(); return 1;`); await sleep(900);
+    const told = await js(`return { btn: document.getElementById("send-all").textContent, note: document.getElementById("sent-note").textContent };`);
+    check(told.btn === "Sent 1 reply" && told.note === "Sent 1 reply." && await spot() === before, "the button says it was sent, and nothing below it moves");
     const out = await js(`return { writes: window.__writes.map(w => [w.v.item, w.v.text]), rang: window.__rang, name: document.querySelector('[data-key="tick:pick-cover"]').getAttribute("aria-label") };`);
     check(JSON.stringify(out.writes) === JSON.stringify([["pick-cover", "Answers are in on the survey page for [pick-cover]."]]) && out.rang.length === 1 && out.rang[0].includes('- [pick-cover] "Choose the cover photo": Answers are in on the survey page for [pick-cover].'),
       "Send all sends exactly the survey's message, in one ring");
@@ -100,11 +136,14 @@ try {
     const after = await js(`return document.querySelector('[data-key="survey:pick-cover"] .sv-d').textContent;`);
     check(after === "Told the planning chat you\u2019ve answered", "and the button says so: " + after);
 
+    let idle = ""; for (let i = 0; i < 30 && idle !== "Send all (0)"; i++) { await sleep(250); idle = await js(`return document.getElementById("send-all").textContent;`); }
+    check(idle === "Send all (0)" && await spot() === before, "a few seconds later it is Send all (0) again");
+
     // The survey says it is answered each time its last button is pressed: after the message has gone, that is no news
     await js(`document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(400);
     await js(`window.__emit({ answered: true }); window.__emit({ answered: true }); return 1;`); await sleep(300);
-    const again = await js(`const r = { send: document.getElementById("send-all").textContent, title: document.querySelector("#survey-body > div").title }; document.getElementById("survey-close").click(); return r;`); await sleep(200);
-    check(again.send === "Send all (0)" && again.title === "Survey for Choose the cover photo", "answered again after it was sent: nothing more to send");
+    const again = await js(`const r = { send: document.getElementById("send-all").textContent, said: document.getElementById("survey-said").textContent, title: document.querySelector("#survey-body > div").title }; document.getElementById("survey-back").click(); r.hidden = document.getElementById("survey-veil").hidden; return r;`); await sleep(200);
+    check(again.send === "Send all (0)" && again.said === "Told the planning chat you\u2019ve answered" && again.hidden && again.title === "Survey for Choose the cover photo", "answered again after it was sent: nothing more to send, and Back to the board closes it");
 
     // A survey shown in the chat: one press asks the chat that keeps the board for it, and nothing else goes
     await js(`document.querySelector('[data-key="row:venue"] summary, [data-key="row:venue"]').click(); return 1;`); await sleep(300);
@@ -112,14 +151,14 @@ try {
     check(/survey/.test(inChat.tag) && inChat.b === "BUTTON Answer the surveyAsks the planning chat to show it", "a survey in the chat: " + inChat.b);
     await js(`document.querySelector('[data-key="survey:venue"]').click(); return 1;`); await sleep(900);
     const asked = await js(`return { last: window.__writes.slice(1).map(w => [w.v.item, w.v.text]), rang: window.__rang.length, said: document.querySelector('[data-key="survey:venue"] .sv-d').textContent, send: document.getElementById("send-all").textContent };`);
-    check(JSON.stringify(asked.last) === JSON.stringify([["venue", 'Show the survey for [venue] "Pick the hall".']]) && asked.rang === 2 && asked.send === "Send all (0)", "one press sends just its fixed words, in one ring");
+    check(JSON.stringify(asked.last) === JSON.stringify([["venue", 'Show the survey for [venue] "Pick the hall".']]) && asked.rang === 2 && asked.send === "Sent 1 reply", "one press sends just its fixed words, in one ring");
     check(asked.said === "Asked the planning chat to show it", "and the button says so: " + asked.said);
 
     // A page that can't embed: the button opens the survey in its own tab, and nothing opens over the board
     await cdp("Page.navigate", { url: url + "?noembed=1" }); await sleep(1300);
-    const plain = await js(`const b = document.querySelector('[data-key="survey:pick-cover"]'); b.addEventListener("click", e => { window.__prevented = e.defaultPrevented; e.preventDefault(); }); b.click();
-      await new Promise(r => setTimeout(r, 200)); return { text: b.textContent, target: b.target, prevented: window.__prevented, shown: !document.getElementById("survey-veil").hidden };`);
-    check(plain.text.includes("Opens in its own tab") && plain.target === "_blank" && plain.prevented === false && !plain.shown, "where the page can't embed, it opens in its own tab");
+    const plain = await js(`const b = document.querySelector('[data-key="survey:pick-cover"]'); b.click();
+      await new Promise(r => setTimeout(r, 200)); return { text: b.textContent, el: b.tagName, target: b.target, tabs: window.__tabs, shown: !document.getElementById("survey-veil").hidden };`);
+    check(plain.text.includes("Opens in its own tab") && plain.el === "A" && plain.target === "_blank" && JSON.stringify(plain.tabs) === JSON.stringify([SURVEY]) && !plain.shown, "where the page can't embed, it opens in its own tab");
     check((await js("return window.__errors.length;")) === 0, "no script errors on the page");
   }
 } finally { await web.close(); server.close(); }

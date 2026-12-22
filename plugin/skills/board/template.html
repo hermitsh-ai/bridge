@@ -63,6 +63,7 @@ h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-trans
 .reply textarea { resize: vertical; min-height: 1.9375rem; height: 1.9375rem; }
 .btn { font: 500 0.625rem/1 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--bg); background: var(--ink); border: 1px solid var(--ink); border-radius: 0; padding: 0.5625rem 0.625rem; cursor: pointer; }
 .btn:disabled { opacity: 0.45; cursor: default; }
+.btn.is-sent:disabled { opacity: 1; color: var(--ink); background: transparent; }
 #send-all { white-space: nowrap; }
 .btn:focus-visible, .chip:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .said { margin: 0; font-size: 0.875rem; line-height: 1.3; color: var(--soft); }
@@ -81,11 +82,15 @@ button.sv { width: 100%; background: none; font: inherit; text-align: left; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .veil { background: rgba(0, 0, 0, 0.75); } }
 :root[data-theme="dark"] .veil { background: rgba(0, 0, 0, 0.75); }
 .veil[hidden] { display: none; }
-.pop { width: min(44rem, 100%); max-height: 94vh; overflow: auto; background: var(--bg); border: 1px solid var(--ink); }
-.pop-h { display: flex; align-items: center; gap: 0.5rem; padding: 0 0 0 0.75rem; border-bottom: 1px solid var(--ghost); font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
+.pop { display: flex; flex-direction: column; width: min(44rem, 100%); max-height: 94vh; overflow: hidden; background: var(--bg); border: 1px solid var(--ink); }
+.pop-h { flex: none; display: flex; align-items: center; gap: 0.5rem; padding: 0 0 0 0.75rem; border-bottom: 1px solid var(--ghost); font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
 .pop-h b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 500; }
 .pop-x { margin-left: auto; flex: none; width: 2.75rem; height: 2.75rem; background: none; border: 0; font-size: 1.25rem; color: var(--ink); cursor: pointer; }
-.pop-body { min-height: 12rem; padding: 0.5rem; }   /* the embed inside takes its height from the survey */
+.pop-done { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--ghost); font-size: 0.875rem; line-height: 1.3; }
+.pop-done[hidden] { display: none; }
+.pop-done .btn { flex: none; min-height: 2.75rem; }
+.pop-body { min-height: 12rem; padding: 0.5rem; overflow: auto; overscroll-behavior: contain; }   /* only this scrolls; the embed inside takes its height from the survey */
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .said.top { font: 400 0.6875rem/1.35 var(--label); }
 
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; padding: 0.3125rem 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ghost); font: 400 0.6875rem/1.3 var(--label); font-variant-numeric: tabular-nums; }
@@ -193,6 +198,7 @@ summary::-webkit-details-marker { display: none; }
     <button class="btn" id="send-all" type="button" disabled>Send all (0)</button>
   </form>
   <p class="yes-first">Claude is told to ask in the chat that keeps this board before it sends, spends, publishes, deletes or signs anything.</p>
+  <p class="unseen" id="sent-note" role="status"></p>
   <div id="asks" role="status" hidden></div>
 
   <div class="bar" id="bar" hidden></div>
@@ -201,7 +207,7 @@ summary::-webkit-details-marker { display: none; }
   <main class="lanes" id="lanes"></main>
 
   <p class="state" id="state" role="status">Loading the board…</p>
-  <div class="veil" id="survey-veil" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="survey-title"><div class="pop-h"><span>Survey for</span><b id="survey-title"></b><button type="button" class="pop-x" id="survey-close" aria-label="Close the survey">&times;</button></div><div class="pop-body" id="survey-body"></div></div></div>
+  <div class="veil" id="survey-veil" hidden><div class="pop" role="dialog" aria-modal="true" aria-labelledby="survey-title"><div class="pop-h"><span>Survey for</span><b id="survey-title"></b><button type="button" class="pop-x" id="survey-close" aria-label="Close the survey">&times;</button></div><div class="pop-done" id="survey-done" hidden><span id="survey-said" role="status"></span><button type="button" class="btn" id="survey-back">Back to the board</button></div><div class="pop-body" id="survey-body"></div></div></div>
   <p class="foot">Bridge, from <a href="https://hermitsh.ai" rel="noreferrer">hermitsh</a> · <a href="https://hermitsh.ai/terms" rel="noreferrer">Terms</a>. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
 </div>
 
@@ -463,6 +469,9 @@ summary::-webkit-details-marker { display: none; }
   function surveyAsked(it) { return repliesFor(it.id).some(function (r) { return r.status !== "done" && str(r.text) === surveyAsk(it); }); }
   var embedNs;                 // undefined until asked; null where the page can't embed
   var surveyOpen = null;       // { id, handle } while a survey is open over the board
+  function canEmbed() { return !!embedNs && typeof embedNs.render === "function"; }
+  // Once answered, what happens next, in words as well as by the tick: on the line's button and in the open survey's header
+  function surveySaid(it) { return tickSent(it) ? "Told " + coordinator() + " you\u2019ve answered" : tickFor(it) ? "Answered \u00B7 Send all tells " + coordinator() : ""; }
   function surveyButton(it, url) {
     if (!url) {
       // Shown in the chat that keeps the board: the press asks that chat for it, and the person answers there
@@ -474,22 +483,21 @@ summary::-webkit-details-marker { display: none; }
       b.addEventListener("click", function () { askSurvey(it); });
       return b;
     }
-    var a = el("a", "sv");
-    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    // A link only where the survey opens in its own tab. Over the board it is a button: pressed on claude.ai, a link opened
+    // a tab as well, though the page had already dealt with the press.
+    var over = canEmbed(), a = el(over ? "button" : "a", "sv");
+    if (over) { a.type = "button"; a.setAttribute("aria-haspopup", "dialog"); }
+    else { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
     a.setAttribute("data-key", "survey:" + it.id);
     a.appendChild(el("span", "sv-t", "Answer the survey"));
-    // Once answered, the small line says what happens next, in words as well as by the tick
-    var said = tickSent(it) ? "Told " + coordinator() + " you\u2019ve answered"
-      : tickFor(it) ? "Answered \u00B7 Send all tells " + coordinator()
-      : embedNs ? "Opens over the board" : "Opens in its own tab";
-    a.appendChild(el("span", "sv-d", said));
-    a.appendChild(el("span", "sv-go", "\u2197"));
-    a.addEventListener("click", function (ev) { if (embedNs && openSurvey(it)) ev.preventDefault(); });
+    a.appendChild(el("span", "sv-d", surveySaid(it) || (over ? "Opens over the board" : "Opens in its own tab")));
+    if (over) a.addEventListener("click", function () { openSurvey(it); });
+    else a.appendChild(el("span", "sv-go", "\u2197"));
     return a;
   }
   function openSurvey(it) {
     var url = surveyUrl(it.survey);
-    if (!url || !embedNs || typeof embedNs.render !== "function") return false;
+    if (!url || !canEmbed()) return;
     closeSurvey(true);
     var body = $("survey-body"), host = el("div");
     var alt = el("a", "", "Open the survey in its own tab");   // shown where the embed doesn't run
@@ -499,21 +507,32 @@ summary::-webkit-details-marker { display: none; }
     body.textContent = "";
     body.appendChild(host);
     $("survey-title").textContent = str(it.title);
+    $("survey-done").hidden = true;
+    if (surveySaid(it)) surveyBack(it.id);
     $("survey-veil").hidden = false;
     var mine = surveyOpen = { id: it.id, handle: null };
     try {
       Promise.resolve(embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url } })).then(function (h) {
         if (surveyOpen !== mine) { try { if (h && h.remove) h.remove(); } catch (e) {} return; }
         mine.handle = h;
-        // What the survey emits is untrusted: only an exact { answered: true } ticks the line, and only that line.
+        // What the survey emits is untrusted, and only two things count, from the survey that is open: { answered: true }
+        // ticks its own line and no other, and { close: true } closes it (Escape pressed inside the survey, which this
+        // page can't hear). Neither sends anything.
         if (h && typeof h.onMessage === "function") h.onMessage(function (m) {
-          var d = m && typeof m === "object" && m.answered === true ? m : m && typeof m === "object" ? m.data : null;
-          if (surveyOpen === mine && d && typeof d === "object" && d.answered === true) surveyAnswered(it.id);
+          var d = m && typeof m === "object" ? (m.answered === true || m.close === true ? m : m.data) : null;
+          if (surveyOpen !== mine || !d || typeof d !== "object") return;
+          if (d.answered === true) { surveyAnswered(it.id); surveyBack(it.id); $("survey-back").focus(); }
+          else if (d.close === true) closeSurvey();
         });
       }, function () {});
     } catch (e) {}
     $("survey-close").focus();
-    return true;
+  }
+  // Under the survey's header, which stays in place: what happens next, and the way back
+  function surveyBack(id) {
+    var it = items.filter(function (x) { return x.id === id; })[0];
+    $("survey-done").hidden = false;
+    $("survey-said").textContent = (it && surveySaid(it)) || "Answered";
   }
   function closeSurvey(quiet) {
     var was = surveyOpen;
@@ -612,12 +631,21 @@ summary::-webkit-details-marker { display: none; }
     return out;
   }
 
+  // After a send that worked, the button itself says so for a few seconds: a line of its own would push every lane down.
+  var sentNote = "", sentTimer = 0;
+  function noteSent(text) {
+    clearTimeout(sentTimer);
+    sentNote = text;
+    $("sent-note").textContent = text;   // for a screen reader
+    if (text) sentTimer = setTimeout(function () { noteSent(""); refreshSendAll(); }, 6000);
+  }
   function refreshSendAll() {
     var b = $("send-all");
     if (!b) return;
     var n = pending().length;
-    b.textContent = busy ? "Sending" : "Send all (" + n + ")";
+    b.textContent = busy ? "Sending" : !n && sentNote ? sentNote.replace(/\.$/, "") : "Send all (" + n + ")";
     b.disabled = busy || n === 0;
+    b.classList.toggle("is-sent", !busy && !n && !!sentNote);
   }
 
   // ── ring ──
@@ -689,7 +717,7 @@ summary::-webkit-details-marker { display: none; }
       renderAsks();
       return;
     }
-    busy = true; status = null;
+    busy = true; status = null; noteSent("");
     refreshSendAll(); renderAsks();
     var now = Date.now(), stamp = now.toString(36);
     var batch = "b" + stamp + Math.random().toString(36).slice(2, 6);
@@ -715,6 +743,7 @@ summary::-webkit-details-marker { display: none; }
     var rang = saved.length ? await within(ring(ringText(batch, saved), $("ask-form"))) : false;
     busy = false;
     status = statusFor(saved.length, rang, failed);
+    if (!status.bad) { noteSent(status.text); status = null; }
     if (gotData) render(); else { renderAsks(); refreshSendAll(); }
   }
 
@@ -1112,6 +1141,7 @@ summary::-webkit-details-marker { display: none; }
   } catch (e) {}
 
   $("survey-close").addEventListener("click", function () { closeSurvey(); });
+  $("survey-back").addEventListener("click", function () { closeSurvey(); });
   $("survey-veil").addEventListener("click", function (ev) { if (ev.target === $("survey-veil")) closeSurvey(); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && surveyOpen) closeSurvey(); });
   (async function () {

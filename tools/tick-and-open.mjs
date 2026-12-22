@@ -143,7 +143,7 @@ try {
     check(out.rang.length === 1 && ring.includes('- [a] "Sign the lease": Done. Signed it this morning') && ring.includes('- [b] "Choose the paint": Done.') && ring.includes('- [c] "Pack the kitchen": Done.') && ring.endsWith("Say it is saved and the board's chat will pick it up."), "one ring, a line per reply");
     s = await state();
     const shown = await js(`return { said: [...document.querySelectorAll("details.row[open] .said")].map(p => p.textContent), name: document.querySelector('[data-key="tick:a"]').getAttribute("aria-label") };`);
-    check(s.sent.join() === "a,b,c" && s.send === "Send all (0)" && shown.name === "Done, sent: Sign the lease", `afterwards the ticks show as sent ("${shown.name}")`);
+    check(s.sent.join() === "a,b,c" && s.send === "Sent 3 replies" && shown.name === "Done, sent: Sign the lease", `afterwards the button says "Sent 3 replies" and the ticks show as sent ("${shown.name}")`);
     check(shown.said.length > 0 && shown.said.every(t => /^Sent /.test(t) && !t.includes("Signed it this morning")), `the open line says it was sent, not your words back: "${shown.said[0]}"`);
     // The box at the top: its latest message gets one small line, sent and then answered, and the answer goes after one visit
     await js(`const i = document.getElementById("ask"); i.focus(); return 1;`);
