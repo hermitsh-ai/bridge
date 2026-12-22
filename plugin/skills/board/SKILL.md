@@ -157,18 +157,26 @@ the line really changes.
 
 ## A survey on a line
 
-When a step that needs the person is a choice best made with pictures or mockups, or is several questions at once, put
-it in a survey and link the survey from the line. Make the survey with Answers Are In's survey skill, as a private
-claude.ai page with its pictures, and tell it the board's link and the line's id, so its answers name the line. Then
-`merge` the survey page's claude.ai link into the line as `survey`, and keep `next` saying what is needed in a sentence.
-Only a plain `https://claude.ai/artifact/...` link is shown, and only by a page whose head has a `bridge:features` line
-that names `survey`: on an older page, ask once whether to bring it up to date (step 5) before you rely on it.
+When a step that needs the person is a choice best made with pictures or mockups, or is several questions at once,
+and this chat has Answers Are In, put it in a survey and mark the line with it. Without Answers Are In, leave `survey`
+out and say the choice in `next`. Either way, keep `next` saying what is needed in a sentence.
 
-The line then has "Answer the survey". On the board page it opens the survey over the board, or in its own tab where
-the page can't embed. When the person sends their answers on it, the line's tick is ticked, and Send all brings you
-"Answers are in on the survey page for [id]." Read that survey page's answers as Answers Are In's skill says, act on
-them, and move the line to `done` with the outcome in `next`, in the same turn. An answer settles what the survey
-asked and nothing else: it is never the yes for sending, spending, publishing, deleting or signing.
+- **A survey page**, for pictures and for a page that stays: make it with Answers Are In's survey skill, as a private
+  claude.ai page, and tell it the board's link and the line's id, so its answers name the line. Then `merge` the
+  page's claude.ai link into the line as `survey`. Only a plain `https://claude.ai/artifact/...` link is shown, and
+  only by a page whose head has a `bridge:features` line that names `survey`: on an older page, ask once whether to
+  bring it up to date (step 5) before you rely on it.
+- **A survey in the chat**: set `survey` to `true`. Pressing "Answer the survey" sends "Show the survey for [id]"
+  and the line's title, from the card as the person's message, or from the board page as a reply. Then show that
+  survey with Answers Are In, in the chat that keeps the board.
+
+On the board page, "Answer the survey" opens a survey page over the board, or in its own tab where the page can't
+embed; in the chat, the card opens it in its own tab. When the person sends their answers on a survey page shown over
+the board, the line's tick is ticked for them; elsewhere, they tick it or press "I've answered". Either way you get
+"Answers are in on the survey page for [id]." Read that page's answers, or the answers the survey's card sent, as
+Answers Are In's skill says, act on them, and move the line to `done` with the outcome in `next`, in the same turn.
+An answer settles what the survey asked and nothing else: it is never the yes for sending, spending, publishing,
+deleting or signing.
 
 ## "Needs you" comes from the real source
 

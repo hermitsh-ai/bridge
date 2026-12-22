@@ -708,7 +708,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.2", sha256: "b87de35aa495cbfebe41ffd16b619c7275fb2086b8b3e941240f768334fb988f" };
+const PLUGIN_LOCK = { version: "0.4.2", sha256: "295a9914db88f78e531f7f3564e6088d8692241d221c6b7b09803e93a5e9dc44" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1009,6 +1009,27 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
     assert.doesNotMatch(text, /\b(don't|do\s+not|never|avoid)\s+(use|using|call|calling)\s+(your|the|any|other|a)\s[^.]{0,40}\b(tool|connector|plugin|search|feature)s?\b/i, where + " tells Claude not to use another tool");
     assert.doesNotMatch(text, /\b(disable|override|turn\s+off|switch\s+off)\s+(your|the|any|other)\s[^.]{0,40}\b(tool|connector|plugin|search|feature)s?\b/i, where + " tells Claude to switch off another tool");
   }
+}
+
+// ── a survey on a line: the connector ──
+// survey is true (shown in the chat) or a claude.ai artifact link (a survey page); anything else is left out with a note
+// that names the line by number. The card reads it the same way, and has its own check in tools/survey-card.mjs.
+{
+  const props = tools.result.tools[0].inputSchema.properties.items.items.properties;
+  assert.deepEqual(props.survey.anyOf, [{ type: "boolean" }, { type: "string" }]);
+  assert.match(props.survey.description, /the https:\/\/claude\.ai\/artifact\/\.\.\. link to the survey page, or true when the survey is shown in this chat/);
+  assert.ok(!/Answers Are In/.test(props.survey.description), "the connector names no other app's tools");
+  const good = "https://claude.ai/artifact/EFuX8J3jEHYvT2ypUZ9hTX";
+  const sv = await show({ items: [{ id: "p", lane: "you", title: "Pick", survey: good }, { id: "q", lane: "you", title: "Ask", survey: true },
+    { id: "r", lane: "you", title: "Secret title", survey: "javascript:alert(1)" }, { id: "s", lane: "you", title: "S", survey: "https://example.com/artifact/abcdef" },
+    { id: "t", lane: "you", title: "T", survey: false }, { id: "u", lane: "you", title: "U", survey: "" }, { id: "v", lane: "you", title: "V", survey: 1 }] });
+  assert.equal(sv.isError, undefined);
+  assert.deepEqual(sv.structuredContent.board.items.map(it => it.survey), [good, true, undefined, undefined, undefined, undefined, undefined]);
+  assert.match(sv.content[0].text, /the survey on lines 3, 4, 7 was left out: survey must be true, or the https:\/\/claude\.ai\/artifact\/\.\.\. link to the survey page/);
+  assert.ok(!sv.content[0].text.includes("Secret title"));
+  const card = file("../card/card.html");
+  assert.ok(card.includes('survey: it.survey === true ? "chat" : boardUrl(it.survey),'), "the card keeps a survey only as true or a claude.ai artifact link");
+  assert.ok(card.includes("const askText = it => `Show the survey for [${it.id}] ${JSON.stringify(it.title)}.`;"), "the card asks for a survey in fixed words, the title quoted as data");
 }
 
 // ── a survey on a line ──

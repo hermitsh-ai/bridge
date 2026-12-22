@@ -4,7 +4,7 @@
 
 import { isObj, text, cut, safeId, some, serve } from "./rpc.js";
 
-export const CARD_VERSION = "0.4.0";
+export const CARD_VERSION = "0.5.0";
 export const CARD_URI = `ui://bridge/card-${CARD_VERSION}.html`;
 // In the order the card shows them. "wait" came later: a board without it is as valid as ever.
 const LANES = ["you", "now", "wait", "next", "auto", "done"];
@@ -53,6 +53,7 @@ const SHOW = {
         due: { type: "string", description: "When it is due, as the person would say it: \"Fri 18 Dec\", \"tomorrow noon\". Shown on the line until it is done." },
         link: { type: "string", description: "An https address for where the step sits: the message, document, page or pull request. The card shows its host and opens it when pressed. No user name or password in it; up to 500 characters once written out with its non-ASCII characters percent-encoded." },
         since: { type: "string", description: "When the line last changed, as it reads after \"Since\": a date (\"18 Dec\") for an earlier day, a time (\"9:15 AM\") for today. On a you, now or wait line, a date shows on the line as \"no change since 18 Dec\". Optional." },
+        survey: { anyOf: [{ type: "boolean" }, { type: "string" }], description: "A question for the person that is best answered on a survey, such as a choice between pictures: the https://claude.ai/artifact/... link to the survey page, or true when the survey is shown in this chat. The line says \"survey\" and has \"Answer the survey\": with a link it opens the page; with true it sends, as the person's message, \"Show the survey for [id]\" and the line's title. A reply that starts \"Answers are in on the survey page for [id].\" means they have answered on that page. Leave it out when there is no survey." },
         order: { type: "number", description: "Its place in its lane, lowest first. Without it, lines keep the order they are sent in." }
       } } }
     }
@@ -90,7 +91,7 @@ export function boardUrl(v) {
 // person should never get a board with lines quietly missing. `notes` are things worth fixing that don't stop it.
 // Lines are named by where they are, never by text the caller sent.
 export function check(args) {
-  const dropped = [], notes = [], items = [], ids = new Set(), badLinks = [], noWait = [];
+  const dropped = [], notes = [], items = [], ids = new Set(), badLinks = [], badSurveys = [], noWait = [];
   if (!isObj(args) || !Array.isArray(args.items)) return { dropped: ["give an object with items, the board's lines"], notes, board: null };
   if (!args.items.length) dropped.push("the board has no lines. Don't show an empty board: ask the person what work they mean");
   if (args.items.length > MAX_ITEMS) dropped.push(`there are more than ${MAX_ITEMS} lines: send at most ${MAX_ITEMS}, leaving out the oldest done lines first`);
@@ -106,6 +107,8 @@ export function check(args) {
     if (text(it.due)) out.due = cut(it.due, 40);
     if (it.lane === "wait") { if (text(it.waitingOn)) out.waitingOn = cut(it.waitingOn, 80); else noWait.push(i + 1); }
     if (it.link !== undefined && it.link !== "") { const l = safeLink(it.link); if (l) out.link = l; else badLinks.push(i + 1); }
+    if (it.survey === true) out.survey = true;
+    else if (it.survey !== undefined && it.survey !== false && it.survey !== "") { const u = boardUrl(it.survey); if (u) out.survey = u; else badSurveys.push(i + 1); }
     if (typeof it.order === "number" && Number.isFinite(it.order)) out.order = it.order;
     items.push(out);
   }
@@ -115,6 +118,7 @@ export function check(args) {
   if (Array.isArray(args.teams)) board.teams = args.teams.slice(0, 40).map(t => typeof t === "string" ? { name: t } : isObj(t) ? t : {}).filter(t => text(t.name))
     .map(t => ({ name: cut(t.name, 60), ...(text(t.short) ? { short: cut(t.short, 20) } : {}), ...(text(t.chat) ? { chat: cut(t.chat, 60) } : {}) }));
   if (noWait.length) notes.push(`line${noWait.length > 1 ? "s" : ""} ${some(noWait.map(String), 6).join(", ")} ${noWait.length > 1 ? "are" : "is"} in wait without waitingOn: say what ${noWait.length > 1 ? "each is" : "it is"} waiting on, so the person sees it without opening the line`);
+  if (badSurveys.length) notes.push(`the survey on line${badSurveys.length > 1 ? "s" : ""} ${some(badSurveys.map(String), 6).join(", ")} was left out: survey must be true, or the https://claude.ai/artifact/... link to the survey page`);
   if (badLinks.length) notes.push(`the link on line${badLinks.length > 1 ? "s" : ""} ${some(badLinks.map(String), 6).join(", ")} was left out: a link must be a plain https address, with no user name or password, up to 500 characters`);
   if (board.teams?.length) {
     const names = new Set(board.teams.map(t => t.name));
