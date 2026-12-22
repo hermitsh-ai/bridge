@@ -372,6 +372,15 @@ assert.ok(file("../README.md").includes("is the one place your words are kept:")
 assert.ok(file("../README.md").includes("The plugin also adds hermitsh's Bridge connector, described below. (`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)"), "README: the connector is not optional");
 assert.ok(!file("../README.md").includes("are the optional connector described below"), "README: old line gone");
 
+// Terms, live at hermitsh.ai/terms: beside Privacy in every footer, on the preview's note, the board page and both READMEs
+const TERMS = '<a href="https://hermitsh.ai/terms">Terms</a>';
+for (const [name, html] of [["landing", front], ["privacy", privacyPage], ["feedback", file("../site/feedback.html")]]) assert.ok(/<footer>[\s\S]*<a href="https:\/\/hermitsh\.ai\/terms">Terms<\/a>[\s\S]*<\/footer>/.test(html), name + " footer links Terms");
+assert.ok(front.includes('<a href="/privacy">Privacy</a> · ' + TERMS), "landing: Terms beside Privacy");
+assert.ok(file("../site/feedback.html").includes('<a href="/privacy">Privacy</a> · ' + TERMS), "feedback: Terms beside Privacy");
+assert.ok(file("../card/preview.html").includes(TERMS), "preview note");
+assert.ok(file("../plugin/skills/board/template.html").includes('<a href="https://hermitsh.ai/terms" rel="noreferrer">Terms</a>'), "board page foot");
+for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).includes("https://hermitsh.ai/terms"), f + " names the terms");
+
 // "No address" and "nothing about who" are said of the counts only, next to where an address does exist
 assert.ok(privacyPage.includes("The counts hold nothing else: no address, no browser, no text from a board. Cloudflare&rsquo;s own request log, below, does hold addresses."));
 assert.ok(front.includes("The counts hold nothing about who you are; Cloudflare&rsquo;s request log, above, does."));

@@ -272,7 +272,9 @@ What a failure means:
 The `version` in `plugin/.claude-plugin/plugin.json` pins what people get: raise it with every release that changes
 `plugin/`, or installed copies keep the old one.
 
-## Licence
+## Terms and licence
+
+The terms of use for hermitsh's apps, Bridge included: https://hermitsh.ai/terms. Privacy: https://bridge.hermitsh.ai/privacy.
 
 MIT, copyright (c) 2026 Woods LLC. See [LICENSE](LICENSE).
 

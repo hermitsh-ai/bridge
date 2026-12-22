@@ -26,6 +26,6 @@ A reply is never the yes for sending, spending, publishing or deleting. Claude a
 
 ## Who makes it
 
-Made by Woods LLC (hermitsh). Free, MIT licence. Help: support@hermitsh.ai or https://github.com/hermitsh-ai/bridge/issues
+Made by Woods LLC (hermitsh). Free, MIT licence. Terms: https://hermitsh.ai/terms. Privacy: https://bridge.hermitsh.ai/privacy. Help: support@hermitsh.ai or https://github.com/hermitsh-ai/bridge/issues
 
 An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.
