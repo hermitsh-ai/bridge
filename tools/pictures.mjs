@@ -19,9 +19,10 @@
 // and edge drawn by the browser around the cut, and clear outside them. PNGs are cut to 256 colours and the GIF is
 // encoded here (both from Answers Are In's tools/pictures.mjs, with transparency added), so nothing needs installing.
 // Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,board,loop,site,main,og picks parts (all by default):
-// the whole run takes several minutes, most of it the browser drawing at 3.43 density. ORG_OUT, if set, is where the picture for the
-// hermitsh organisation page goes (1200 x 676, with a clear margin), and PHONE_OUT where the main picture goes as a phone
-// shows it, one column; neither is part of this repository.
+// the whole run takes several minutes, most of it the browser drawing at 3.43 density. With ONLY=main, three more can be
+// asked for, none of them part of this repository: ORG_OUT=<file>, the whole board for the hermitsh organisation page
+// (900 x 507); PHONE_OUT=<folder>, the board as a phone shows it, one column; LOOP_OUT=<folder>, the loop whose first frame
+// is the whole board.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
@@ -325,13 +326,13 @@ async function main() {
     // two a lane further back. It is served for this run only, so the marks are true of what the picture shows.
     if (want("main")) {
       const demo = {}; new Function("window", readFileSync(new URL("card/preview-data.js", ROOT), "utf8"))(demo);
-      const board = demo.PREVIEW.toolInput;
+      const board = demo.PREVIEW.toolInput; demo.PREVIEW.reset(); const later = demo.PREVIEW.toolInput;
       const earlier = { ...board, asOf: "8:05 AM", items: board.items.filter(it => it.id !== "garden-map" && it.id !== "print-run")
         .map(it => it.id === "interview" || it.id === "reader-photos" ? { ...it, lane: "next" } : it) };
-      const history = `(() => { const boards = ${JSON.stringify([earlier, board]).replace(/</g, "\\u003c")}; let shown = 0;
+      const history = `(() => { const boards = ${JSON.stringify([earlier, board, later]).replace(/</g, "\\u003c")}; let shown = 0;
         window.PREVIEW = { name: "Bridge", before: [["me", "Where are we on the newsletter?"], ["ai", "Two things are waiting on you; everything else is moving."]],
-          get toolInput() { return boards[Math.min(shown, 1)]; }, get toolResult() { return { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: boards[Math.min(shown, 1)] } }; },
-          reset: () => { shown++; }, onMessage: () => "" }; })();`;
+          get toolInput() { return boards[Math.min(shown, 2)]; }, get toolResult() { return { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: boards[Math.min(shown, 2)] } }; },
+          reset: () => { shown++; }, onMessage: () => "(Claude would answer here.)" }; })();`;
       const story = await connector(ROOT, { previewData: history });
       const wholeBoard = async (w, h, scale, dark) => {
         await view(w, h, scale);
@@ -349,11 +350,24 @@ async function main() {
         const dark = theme === "dark";
         // At 1280 by 800 the whole board is on one screen, in three columns: for the README, twice the pixels
         await wholeBoard(1280, 800, 2, dark);
+        // The whole board: its last line inside the picture, and nothing cut short with "…"
+        const fit = await js(`const d = document.querySelector("iframe").contentDocument, app = d.getElementById("app");
+          const shown = [...app.querySelectorAll("*")].filter(e => !e.children.length && e.getClientRects().length && (e.textContent.trim() || e.matches("input, textarea, button")));
+          return { tall: Math.ceil(Math.max(...shown.map(e => e.getBoundingClientRect().bottom))), cut: [...d.querySelectorAll(".title, .tag, .lane-h .peek, .stamp, .bar .label")].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) };`);
+        if (fit.tall > 800 || fit.cut.length) throw new Error(`The main picture would not show the whole board: ${fit.tall} tall; cut: ${fit.cut.join(" | ")}`);
         save(new URL(`board-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: 1280, height: 800 })));
         // The site's copies: 1,040 pixels wide, and twice that for fine screens, as the page shows it at up to 1,024
         for (const [name, width] of [["", 1040], ["-2x", 2080]]) {
           await wholeBoard(1280, 800, width / 1280, dark);
           save(new URL(`site/img/board-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: 1280, height: 800 })));
+        }
+        // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same whole board, 811 by
+        // 507, centred in its 900 by 507 frame with clear sides, never cut
+        if (process.env.ORG_OUT && !dark) {
+          await wholeBoard(1280, 800, 811 / 1280, dark);
+          const b = await shot({ x: 0, y: 0, width: 1280, height: 800 }), out = { width: 900, height: 507, rgba: Buffer.alloc(900 * 507 * 4) };
+          for (let y = 0; y < Math.min(b.height, 507); y++) b.rgba.copy(out.rgba, (y * 900 + 44) * 4, y * b.width * 4, (y * b.width + Math.min(b.width, 811)) * 4);
+          save(pathToFileURL(process.env.ORG_OUT), small(out), "not in this repository");
         }
         // On a phone the card shows the same board as one column. Made at its full height only when asked, into a folder
         // outside this repository: PHONE_OUT=<folder>
@@ -363,6 +377,31 @@ async function main() {
           await wholeBoard(390, tall, 2, dark);
           save(pathToFileURL(join(process.env.PHONE_OUT, `board-phone-${theme}.png`)), small(await shot({ x: 0, y: 0, width: 390, height: tall })), "not in this repository");
         }
+      }
+      // The loop whose first frame is the whole board, at 1280 by 800 and density 1: the board held; a reply typed on its
+      // first line; Send, after which the chat app leaves full screen, so the reply is seen arriving in the chat under the
+      // card's status line; then the board shown again later, full screen, saying what moved. Made only when asked, into
+      // a folder outside this repository until it has a place: LOOP_OUT=<folder>
+      for (const theme of process.env.LOOP_OUT ? ["light", "dark"] : []) {
+        const frames = [], frame = async ms => frames.push({ ...await shot({ x: 0, y: await js("return scrollY;"), width: 1280, height: 800 }), ms });
+        await wholeBoard(1280, 800, 1, theme === "dark");
+        await js(`const st = document.createElement("style"); st.textContent = ".tools, .demo, .log { display: none !important; }"; document.head.appendChild(st); return 1;`);
+        await frame(2500);
+        const type = text => js(`${inCard} const i = d.querySelector('[data-draft="pick-logo"]'); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event("input", { bubbles: true })); return 1;`);
+        await type("The second one"); await sleep(150); await frame(250);
+        await type("The second one, with the darker red."); await sleep(150); await frame(1200);
+        await js(`${inCard} d.querySelector('[data-act="send"]').click(); return 1;`); await sleep(1200);
+        await js(`document.querySelectorAll(".msg.ai").forEach(m => { if (m.textContent.trim().startsWith("(")) m.remove(); }); return 1;`);
+        // From just above the line that still needs you, so no line is cut, down past the reply in the chat
+        await js(`${inCard} const r = d.querySelector('[data-act="row"][data-id="sign-in-mailer"]').getBoundingClientRect(); scrollTo(0, Math.floor(ifr.getBoundingClientRect().top + scrollY + r.top - 10)); return 1;`); await sleep(400);
+        await frame(2000);
+        await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
+        await js(`document.querySelector("iframe").contentDocument.querySelector('[data-act="full"]').click(); return 1;`); await sleep(1200);
+        await frame(3000);
+        const gif = encodeGIF(frames), url = pathToFileURL(join(process.env.LOOP_OUT, `board-loop-${theme}.gif`));
+        writeFileSync(url, gif);
+        made.push([fileURLToPath(url), gif.length, 1280, 800, `${frames.length} frames, ${frames.reduce((a, f) => a + f.ms, 0) / 1000} s, loops, not in this repository`]);
+        frames.forEach((f, i) => writeFileSync(pathToFileURL(join(process.env.LOOP_OUT, `board-loop-${theme}-${i + 1}.png`)), small(f)));
       }
       story.server.close();
     }
@@ -375,17 +414,6 @@ async function main() {
     save(new URL("site/img/og-board.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
     }
 
-    // For the organisation page: 1200 x 676, the card's top with its name, its own corners, and a clear margin of 8
-    if (process.env.ORG_OUT) {
-      const w = 1184, h = 660, fw = await (async () => { await view(WIDTH, 1200, 1); await fresh(false); return js(`return document.querySelector(".frame").getBoundingClientRect().width;`); })();
-      await view(WIDTH, 1200, w / fw);
-      await fresh(false);
-      const img = await piece(`return [0, ${(h / (w / fw)) - 2}];`);
-      const out = { width: w + 16, height: h + 16, rgba: Buffer.alloc((w + 16) * (h + 16) * 4) };
-      for (let y = 0; y < Math.min(img.height, h); y++) img.rgba.copy(out.rgba, ((y + 8) * out.width + 8) * 4, y * img.width * 4, (y * img.width + Math.min(img.width, w)) * 4);
-      const url = pathToFileURL(process.env.ORG_OUT);
-      save(url, small(out), "not in this repository");
-    }
   } finally {
     if (web) await web.close();
     board?.server.close(); site?.server.close();

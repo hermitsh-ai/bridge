@@ -598,8 +598,8 @@ for (const page of ["docs/what-it-keeps.md", "docs/board-page.md", "docs/help.md
 const RAW = "https://raw.githubusercontent.com/hermitsh-ai/bridge/main/";
 for (const m of readmeNow.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.ok(m[1].startsWith(RAW + "docs/img/"), "README: a picture address that is not a full one: " + m[1]);
 const PICTURES = {
-  "board-dark.png": "d0531f0e61e2202d1a88d2a45a90137e8cfbd2f12be8354fb99c815c17f8929a",
-  "board-light.png": "5efb85a119c10472261c3eff672f83ed66fe48686a5d1d316acac56f96f867bc",
+  "board-dark.png": "b007a2c413577b573e158f14fa34c1419afb0636c0989b7667decbb9a8798933",
+  "board-light.png": "26f9501d1e4ac85d011e975b6fff2e61edc17d3940e033b5fdb8bebc0d438f89",
   "board-page.png": "91ee3c5cd84071636e48dd08ef29db14364cc2e39f9ea7573e75b019d05736c7",
   "hero-dark.png": "4d74da6a65be5dac544d958d78b51fc7de5412cca18d046325b780cd0dad9d62",
   "hero-light.png": "67061831876aebc0af0e81c4a5872440ff8bdc5ed36d3897d5ec41ac7383d316",
@@ -613,11 +613,11 @@ const PICTURES = {
   "using-the-card-light.gif": "cd1335bf65e10f671c5f547467c72f20331ef3c63726108c8918cd0f3c0f1b34"
 };
 const SITE_PICTURES = {
-  "board-dark-2x.png": "ca74f05b8a20c06851f386dad36943e807511d4c595133fefacaa2427895720c",
-  "board-dark.png": "291c3515995be1dfdf8ef7b3afafac570ce17345cf3f0bd96921c999a4af028b",
-  "board-light-2x.png": "4dd9a9bba15cc14887255b521f78d5ca4032f816cbfea484fd0832788f76d1ac",
-  "board-light.png": "5708112ed0c2e32fdcf75caf1a8727e5c6870483e7b1e3bfb60ae7302a0b8d2c",
-  "og-board.png": "bec50c7e725b34396e5e87f470606e2ea19025c2d274ba4a3f7712b77cc94ee8",
+  "board-dark-2x.png": "8b8c4cec41f647d3ad5118b16e273c1bfdd7dad6bddc78f3c6fdb271ecfa1961",
+  "board-dark.png": "5f4338deb53ad3f507869eee3c83e712c7f4a3afd1babe03b0f48c96f1143c47",
+  "board-light-2x.png": "03f3519355f7881a0fdec64f42762e747260378401870d5e89125abdbaf3db8d",
+  "board-light.png": "5227e57553b19db8f8945d5311e3169f0443d7206da6cd1e803a1c64f78d74c2",
+  "og-board.png": "fa0632fffe35d1dd11a2de608a99b8738f1aa407c0c9d09f3abfb6e96582b452",
   "card-dark.png": "c194da790d85af747ee61491cf388cb2501338193efba32d765aa1f6bedc96c2",
   "card-light.png": "54b937b07119432aaa3f5e0d077f5b9aab03b9ecd2af29c4816797172f9adb7d",
   "loop-dark.gif": "f2e66555e07d68ab7ad15dd671b98eff8db158ef97ac87b13549ea4d4efec17e",
@@ -847,12 +847,12 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   assert.ok(words <= 200, "the landing page has " + words + " words; the standard allows 200");
   // Under the button, the three sentences, exactly
   assert.ok(page.includes('<a class="btn primary" href="/add" target="_blank" rel="noopener">Add to Claude</a>\n<p class="under">Free, and you need a Claude account. A free Claude plan has room for one connector you add yourself. New and in beta.</p>'), "landing: the button and the three sentences under it");
-  // The whole board, first: the site's own picture, its size set, opening full size in the page's colours, said to be
-  // made up, with the demo a tap away
-  assert.ok(page.includes('<figure class="board edge"><a href="/img/board-light-2x.png" data-full><picture><source media="(prefers-color-scheme: dark)" srcset="/img/board-dark.png 1040w, /img/board-dark-2x.png 2080w"') && page.includes('<img src="/img/board-light.png" srcset="/img/board-light.png 1040w, /img/board-light-2x.png 2080w"') && page.includes('width="1040" height="650" alt="A whole Bridge board'), "landing: the whole board");
+  // The whole board, first: the site's own picture, its size set, said to be made up, and a tap opens the same board in
+  // the demo, full screen
+  assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/board-dark.png 1040w, /img/board-dark-2x.png 2080w"') && page.includes('<img src="/img/board-light.png" srcset="/img/board-light.png 1040w, /img/board-light-2x.png 2080w"') && page.includes('width="1040" height="650" alt="A whole Bridge board'), "landing: the whole board");
   assert.ok(page.indexOf('class="board edge"') < page.indexOf("<ol>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="board edge"'), "landing: the board comes after the button and before the steps");
-  assert.ok(page.includes('<figcaption>Made-up content. <a href="/img/board-light-2x.png" data-full>See it full size</a>, or <a href="/preview">try the board here first</a>.</figcaption>'), "landing: the board's caption");
-  assert.ok(page.includes('a.href = a.getAttribute("href").replace("-light-", "-dark-")'), "landing: full size in dark when the page is dark");
+  assert.ok(page.includes('<figcaption>Made-up content. <a href="/preview#full">Try this board here first</a>.</figcaption>'), "landing: the board's caption");
+  assert.ok(file("../card/preview.html").includes('if (first && location.hash === "#full") frame.classList.add("full");'), "/preview#full opens the board full screen");
   // The loop: a still until it is on screen, the README's words for it, made-up content said beside Pause, and still for less motion or data
   assert.ok(page.includes('data-moving="gif"') && page.includes('srcset="/img/loop-still-dark.png"><img loading="lazy" src="/img/loop-still-light.png" width="1008" height="1118"'), "landing: the loop starts as a still");
   assert.ok(page.includes('alt="A reply is typed on the card\'s first line and sent, it arrives in the chat as one message, and the board shown again says what moved."') && file("../README.md").includes("A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved."), "landing: the loop has the README's words");

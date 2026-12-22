@@ -22,12 +22,15 @@ picture script at a time, and one run of each.
 The main picture is the whole board, in the card's full-screen view at 1280 by 800, at twice the pixels. It is the same
 made-up board as `/preview`, shown first as it was at 8:05 that morning and then as it is at 10:42, so what it says
 moved since you last saw it is true of what the picture shows: two lines are new and two came forward from Up next.
-Both lines that need you are open; Done is folded, as the card shows it. `node tools/pictures.mjs` with `ONLY=main`
-makes it, and with `PHONE_OUT` set, the same board as a phone shows it, one column, outside this repository.
+Both lines that need you are open; Done is folded, as the card shows it. The script stops if any line would be cut
+short with "…" or the board would run past the picture's edge. `node tools/pictures.mjs` with `ONLY=main` makes it.
+Three more are made only when asked, outside this repository: `ORG_OUT=<file>`, the same board for the hermitsh
+organisation page (900 x 507); `PHONE_OUT=<folder>`, the board as a phone shows it, one column; and `LOOP_OUT=<folder>`,
+a loop whose first frame is the whole board.
 
 | File | Pixels | Size | Where | Alt text |
 | --- | --- | --- | --- | --- |
-| `board-light.png`, `board-dark.png` | 2560 x 1600 | 107, 110 KB | README, first | A whole Bridge board, full screen, for a made-up spring newsletter. Two things need you: pick a logo, due Friday 14 May, and sign in to the mailing service, which only you can do. Six things are being worked on by Maya, Sam, Design and Planning, four are up next, two run on their own and four are done. Since you last saw it: 2 new, 2 moved. |
+| `board-light.png`, `board-dark.png` | 2560 x 1600 | 113, 115 KB | README, first | A whole Bridge board, full screen, for a made-up spring newsletter. Two things need you: pick a logo, due Friday 14 May, and sign in to the mailing service, which only you can do. Eight things are being worked on by Maya, Sam, Design and Planning, four are up next, two run on their own and three are done. Since you last saw it: 2 new, 2 moved. |
 | `hero-light.png`, `hero-dark.png` | 1652 x 1070 | 47, 48 KB | none: the README's first picture before the whole board | A Bridge card for a made-up spring newsletter. It says two things need you, and the first is open: pick a logo, due Friday 14 May, with the step to take. |
 | `using-the-card-2-light.gif`, `using-the-card-2-dark.gif` | 1008 x 1118 | 295, 300 KB | README, at 480 wide | A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved. |
 | `using-the-card-light.gif`, `using-the-card-dark.gif` | 1008 x 1118 | 297, 300 KB | none | The loop before: its last frame's chat line still said two things were waiting. Kept for one release, for pages that cached its address. |
@@ -46,7 +49,7 @@ The loop has five frames over 5.55 seconds, holds the last for two seconds, and 
 the card complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
 only `.gif` for moving pictures, and lets a reader stop them or follow the computer's reduced-motion setting.
 
-The link-preview card is `site/img/og-board.png` (1280 x 640, 136 KB), made from `tools/social.html` with `ONLY=og`,
+The link-preview card is `site/img/og-board.png` (1280 x 640, 142 KB), made from `tools/social.html` with `ONLY=og`,
 after the main picture. The Worker serves it at `/img/og-board.png`, and the landing page names it as its `og:image`.
 The same file is meant for the repository's social preview, which is set by hand on GitHub's settings page. Its alt
 text: Bridge. See what's waiting on you, and who's on the rest. Beside the words, a whole board with made-up content.

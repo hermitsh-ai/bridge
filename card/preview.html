@@ -60,12 +60,16 @@ body.phone .chat { max-width: 24.5rem; }
   let call = 0;
   const context = () => ({ toolInfo: { id: "preview-" + call }, theme, displayMode: frame.classList.contains("full") ? "fullscreen" : "inline", availableDisplayModes: ["inline", "fullscreen"], containerDimensions: { height: innerHeight, width: iframe.clientWidth }, safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 } });
 
+  let first = true;
   function start() {
     call = Date.now();          // each run is a new tool call, so the card starts fresh
     chat.innerHTML = "";
     logEl.textContent = "";
     P.before.forEach(([who, text]) => add(who, text));
     frame = document.createElement("div"); frame.className = "frame";
+    // /preview#full opens the first board full screen, as a tap on the landing page's picture of it expects
+    if (first && location.hash === "#full") frame.classList.add("full");
+    first = false;
     iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html";
     frame.appendChild(iframe); chat.appendChild(frame);
     if (P.after) add("ai", P.after);

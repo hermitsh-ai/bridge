@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-dark.png">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-light.png" alt="A whole Bridge board, full screen, for a made-up spring newsletter. Two things need you: pick a logo, due Friday 14 May, and sign in to the mailing service, which only you can do. Six things are being worked on by Maya, Sam, Design and Planning, four are up next, two run on their own and four are done. Since you last saw it: 2 new, 2 moved." width="100%">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-light.png" alt="A whole Bridge board, full screen, for a made-up spring newsletter. Two things need you: pick a logo, due Friday 14 May, and sign in to the mailing service, which only you can do. Eight things are being worked on by Maya, Sam, Design and Planning, four are up next, two run on their own and three are done. Since you last saw it: 2 new, 2 moved." width="100%">
 </picture>
 
 **[Add to Claude](https://bridge.hermitsh.ai/add)** · [Try the board first](https://bridge.hermitsh.ai/preview)
