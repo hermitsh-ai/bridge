@@ -511,8 +511,9 @@ summary::-webkit-details-marker { display: none; }
     if (surveySaid(it)) surveyBack(it.id);
     $("survey-veil").hidden = false;
     var mine = surveyOpen = { id: it.id, handle: null };
+    // The survey is told one thing, that it is on a board: its last words then leave telling Claude to Send all
     try {
-      Promise.resolve(embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url } })).then(function (h) {
+      Promise.resolve(embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url, input: { board: true } } })).then(function (h) {
         if (surveyOpen !== mine) { try { if (h && h.remove) h.remove(); } catch (e) {} return; }
         mine.handle = h;
         // What the survey emits is untrusted, and only two things count, from the survey that is open: { answered: true }

@@ -709,7 +709,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.2", sha256: "adea131df3e64f63c810fe909140354c3ec670580cdb7606a2d06332df2684e4" };
+const PLUGIN_LOCK = { version: "0.4.2", sha256: "1b8ee9c815455d030b9ba5b71524df3cdba708198f89575e01bbf114beb58753" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1065,7 +1065,7 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.ok(pageBetween("  function rowNode(it, lane) {", "  // ── board one line open ──").includes('(answered ? (sentTick ? "Answered, sent: " : "Answered: ")'), "the survey line's tick is named Answered");
   // The pop-up: the embed is asked for the survey link only; what it emits is untrusted, and only { answered: true } ticks
   const open = pageBetween("  function openSurvey(", "  function closeSurvey(");
-  assert.ok(open.includes('embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url } })') && open.includes("d.answered === true") && open.includes("else if (d.close === true) closeSurvey();"), "the survey opens as an embed of its own link");
+  assert.ok(open.includes('embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url, input: { board: true } } })') && open.includes("d.answered === true") && open.includes("else if (d.close === true) closeSurvey();"), "the survey opens as an embed of its own link");
   // A link only where the survey opens in its own tab: on claude.ai a pressed link opened a tab over the board too
   assert.ok(pageBetween("  function surveyButton(", "  function openSurvey(").includes('over = canEmbed(), a = el(over ? "button" : "a", "sv");') && pageBetween("  function surveyButton(", "  function openSurvey(").includes('else { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }'), "over the board a button; where the page can't embed, a link that opens in its own tab");
   // The way back stays in view: only the survey scrolls, under a header with Close and, once answered, Back to the board

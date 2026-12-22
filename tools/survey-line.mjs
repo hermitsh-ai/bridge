@@ -2,7 +2,7 @@
 // width with touch and at a computer's. It serves the page from its template with a stand-in database, comments and
 // embed, and starts a headless Edge or Chrome (tools/headless.mjs, which stops only what it started):
 //  - a line with a survey link says "survey" and has "Answer the survey", which opens the survey over the board as an
-//    embed of that link and nothing else, with the keyboard's focus on its close button;
+//    embed of that link and nothing else, told only that it is on a board, with the keyboard's focus on its close button;
 //  - what the survey emits is untrusted: anything but { answered: true } changes nothing; { answered: true } ticks that
 //    line, named "Answered", and Send all then sends exactly "Answers are in on the survey page for [id]."
 //  - pressing it opens no tab: on claude.ai a pressed link opened one even though the page had dealt with the press, and
@@ -92,8 +92,8 @@ try {
     await js(`document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(400);
     const open = await js(`return { shown: !document.getElementById("survey-veil").hidden, calls: window.__calls, title: document.getElementById("survey-title").textContent, focus: document.activeElement.id, tabs: window.__tabs.length, back: !document.getElementById("survey-done").hidden };`);
     check(open.tabs === 0 && !open.back, "pressing it opens no tab, and it doesn't say answered yet");
-    check(open.shown && open.calls.length === 1 && JSON.stringify(open.calls[0]) === JSON.stringify({ server: "Artifacts", tool: "render_artifact", input: { slug: SURVEY } }) && open.title === "Choose the cover photo" && open.focus === "survey-close",
-      "it opens over the board, as an embed of its own link only, focus on Close");
+    check(open.shown && open.calls.length === 1 && JSON.stringify(open.calls[0]) === JSON.stringify({ server: "Artifacts", tool: "render_artifact", input: { slug: SURVEY, input: { board: true } } }) && open.title === "Choose the cover photo" && open.focus === "survey-close",
+      "it opens over the board, as an embed of its own link only, told just that it is on a board, focus on Close");
 
     // Inside the survey, as a person: a press in its box, then Escape, which only the survey hears
     const at = async (e, x, y) => { const p = await js(`const r = document.querySelector("#survey-body iframe").getBoundingClientRect(); return { x: r.left, y: r.top };`); for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x: p.x + x, y: p.y + y, button: "left", clickCount: 1 }); await sleep(250); return e; };
