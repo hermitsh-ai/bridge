@@ -1,5 +1,6 @@
 // node server/test.mjs — speaks MCP to the connector without deploying it.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { handle, boardUrl, safeLink, CARD_URI, FIRST_PROMPT } from "./mcp.js";
 
@@ -380,6 +381,26 @@ assert.ok(file("../site/feedback.html").includes('<a href="/privacy">Privacy</a>
 assert.ok(file("../card/preview.html").includes(TERMS), "preview note");
 assert.ok(file("../plugin/skills/board/template.html").includes('<a href="https://hermitsh.ai/terms" rel="noreferrer">Terms</a>'), "board page foot");
 for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).includes("https://hermitsh.ai/terms"), f + " names the terms");
+
+// The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
+// version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
+const PLUGIN_LOCK = { version: "0.3.1", sha256: "099c29d19e38a81c10b76cd1cac1b0c1fbcefc49c846ae15f69503d909096ab2" };
+const pluginRoot = new URL("../plugin/", import.meta.url);
+const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
+  e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
+const pluginHash = () => {
+  const h = createHash("sha256");
+  for (const f of pluginFiles("")) {
+    let t = readFileSync(new URL(f, pluginRoot), "utf8").replace(/\r\n/g, "\n");
+    if (f === ".claude-plugin/plugin.json") t = t.replace(/"version":\s*"[^"]*"/, '"version": ""');
+    h.update(f + "\0" + t + "\0");
+  }
+  return h.digest("hex");
+};
+const pluginVersion = JSON.parse(readFileSync(new URL(".claude-plugin/plugin.json", pluginRoot), "utf8")).version;
+const nowHash = pluginHash();
+assert.equal(pluginVersion, PLUGIN_LOCK.version, `plugin.json says ${pluginVersion}; set PLUGIN_LOCK to { version: "${pluginVersion}", sha256: "${nowHash}" }`);
+assert.equal(nowHash, PLUGIN_LOCK.sha256, `plugin/ changed since ${PLUGIN_LOCK.version}: raise the version in plugin/.claude-plugin/plugin.json, then set PLUGIN_LOCK to that version and sha256 "${nowHash}"`);
 
 // "No address" and "nothing about who" are said of the counts only, next to where an address does exist
 assert.ok(privacyPage.includes("The counts hold nothing else: no address, no browser, no text from a board. Cloudflare&rsquo;s own request log, below, does hold addresses."));

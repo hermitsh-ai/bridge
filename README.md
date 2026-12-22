@@ -245,7 +245,8 @@ exact wording of the output may differ between versions.
    ```
 
    Success: "Successfully added marketplace: hermitsh"; the uninstall of the old name either works or says it isn't
-   installed; the install exits 0; the list shows `hermitsh-bridge`, version 0.3.0, enabled; the details show one
+   installed; the install exits 0; the list shows `hermitsh-bridge`, the version in
+   `plugin/.claude-plugin/plugin.json` (0.3.1 on 22 December 2026), enabled; the details show one
    skill, `board`. If the marketplace was added on this computer before, run `claude plugin marketplace update hermitsh`
    first.
 
@@ -270,7 +271,8 @@ What a failure means:
   `/plugin errors`.
 
 The `version` in `plugin/.claude-plugin/plugin.json` pins what people get: raise it with every release that changes
-`plugin/`, or installed copies keep the old one.
+`plugin/`, or installed copies keep the old one. `node server/test.mjs` fails if anything in `plugin/` changes while the
+version stays the same: raise the version, then set `PLUGIN_LOCK` in the test to the version and the hash it prints.
 
 ## Terms and licence
 
