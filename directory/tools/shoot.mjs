@@ -1,7 +1,7 @@
 // Makes the directory screenshots again: serves the connector from this process and starts a headless Edge or Chrome
 // (tools/headless.mjs, which also makes sure it stops and touches no other process), then drives /preview?bench (the stand-in chat) over the
 // DevTools protocol in three states, cropped to the card, at twice the pixel density. The first picture of the listing is
-// the card full screen (docs/img/main-light.png), made by tools/pictures.mjs. The site serves all four at /img/directory/.
+// the card full screen (docs/img/main-2-light.png), made by tools/pictures.mjs. The site serves all four at /img/directory/.
 //   node directory/tools/shoot.mjs directory/screenshots
 // Set BROWSER to the browser's path if Edge or Chrome is somewhere else.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -41,13 +41,13 @@ try {
   // 2. Shown again later: what moved since you last saw it
   await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
   await js(`${card} d.querySelector('[data-act="row"][data-id="pick-logo"]') || true; const now = d.querySelector('[data-act="lane"][data-id="now"]'); if (now && now.getAttribute("aria-expanded") !== "true") now.click(); return 1;`); await sleep(400);
-  await shot("2-what-moved.png");
+  await shot("2-what-moved-2.png");
   // 4. Dark: a reply typed on the line that needs you, open as the card first shows it
   await js(`Object.keys(localStorage).filter(k => k.startsWith("bridge-seen")).forEach(k => localStorage.removeItem(k)); return 1;`);
   await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
   await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(600);
   await js(`${card} const i = d.querySelector('[data-draft="pick-logo"]'); i.focus(); i.value = "The second one, with the darker red."; i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); return 1;`);
-  await shot("4-dark-reply.png");
+  await shot("4-dark-reply-2.png");
   // 5. After Send: two replies handed to the chat, the logo's typed and the sign-in marked done. One line opens at a time,
   // so the sign-in line is opened after the logo's reply is typed; the reply stays
   await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(600);
@@ -55,7 +55,7 @@ try {
   await js(`${card} d.querySelector('[data-act="row"][data-id="sign-in-mailer"]').click(); return 1;`); await sleep(300);
   await js(`${card} d.querySelector('[data-act="done"][data-id="sign-in-mailer"]').click(); return 1;`); await sleep(300);
   await js(`${card} d.querySelector('[data-act="send"]').click(); return 1;`); await sleep(1500);
-  await shot("5-sent.png");
+  await shot("5-sent-2.png");
 } finally {
   if (web) await web.close();
   site?.server.close();

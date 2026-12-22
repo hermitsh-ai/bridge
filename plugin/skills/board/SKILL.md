@@ -148,7 +148,7 @@ The board is kept as the work goes, not at the end. In the same turn that work s
 line changes. And every time you write to a board, sweep it: check every line you can check, in every lane, and
 correct, move on or finish any line that is no longer true; a line that is no longer needed goes to `done` with how
 it ended. `now` holds only what is being worked on now: a line nobody is working on moves to `wait`, `next` or
-`done`. A board that only ever gains lines is wrong.
+`done`. A board that only ever gains lines is wrong. A chat that keeps only one team's lines sweeps only those.
 
 The page and the card mark a line in `you`, `now` or `wait` that has not changed for more than a day ("no change
 since Monday"). That mark is a prompt to check the line, not a reason to touch `updated`: set `updated` only when

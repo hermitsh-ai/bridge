@@ -14,17 +14,30 @@ export const FILES = [
   ["/img/main-dark.png", "site/img/main-dark.png", "image/png"],
   ["/img/main-light-2x.png", "site/img/main-light-2x.png", "image/png"],
   ["/img/main-dark-2x.png", "site/img/main-dark-2x.png", "image/png"],
+  ["/img/main-2-light.png", "site/img/main-2-light.png", "image/png"],
+  ["/img/main-2-dark.png", "site/img/main-2-dark.png", "image/png"],
+  ["/img/main-2-light-2x.png", "site/img/main-2-light-2x.png", "image/png"],
+  ["/img/main-2-dark-2x.png", "site/img/main-2-dark-2x.png", "image/png"],
   ["/img/og-main.png", "site/img/og-main.png", "image/png"],
   ["/img/og-main-2.png", "site/img/og-main-2.png", "image/png"],
   ["/img/loop-3-light.gif", "site/img/loop-3-light.gif", "image/gif"],
   ["/img/loop-3-dark.gif", "site/img/loop-3-dark.gif", "image/gif"],
   ["/img/loop-3-still-light.png", "site/img/loop-3-still-light.png", "image/png"],
   ["/img/loop-3-still-dark.png", "site/img/loop-3-still-dark.png", "image/png"],
+  ["/img/loop-4-light.gif", "site/img/loop-4-light.gif", "image/gif"],
+  ["/img/loop-4-dark.gif", "site/img/loop-4-dark.gif", "image/gif"],
+  ["/img/loop-4-still-light.png", "site/img/loop-4-still-light.png", "image/png"],
+  ["/img/loop-4-still-dark.png", "site/img/loop-4-still-dark.png", "image/png"],
   // The Directory listing's pictures: its carousel takes addresses, so they are served from here
+  // directory/live/ holds the pictures the live listing shows, kept until its edit is approved
   ["/img/directory/board.png", "docs/img/main-light.png", "image/png"],
-  ["/img/directory/what-moved.png", "directory/screenshots/2-what-moved.png", "image/png"],
-  ["/img/directory/dark-reply.png", "directory/screenshots/4-dark-reply.png", "image/png"],
-  ["/img/directory/sent.png", "directory/screenshots/5-sent.png", "image/png"]
+  ["/img/directory/what-moved.png", "directory/live/2-what-moved.png", "image/png"],
+  ["/img/directory/dark-reply.png", "directory/live/4-dark-reply.png", "image/png"],
+  ["/img/directory/sent.png", "directory/live/5-sent.png", "image/png"],
+  ["/img/directory/board-2.png", "docs/img/main-2-light.png", "image/png"],
+  ["/img/directory/what-moved-2.png", "directory/screenshots/2-what-moved-2.png", "image/png"],
+  ["/img/directory/dark-reply-2.png", "directory/screenshots/4-dark-reply-2.png", "image/png"],
+  ["/img/directory/sent-2.png", "directory/screenshots/5-sent-2.png", "image/png"]
 ];
 
 // Read from disk, for server/local.mjs, the tests and the picture scripts. `root` is the repository's top, as a URL.

@@ -4,12 +4,12 @@
 //
 // It serves the connector from its own process and starts a headless Edge or Chrome (tools/headless.mjs, which also
 // makes sure it stops, and touches no other process), drives them over the DevTools protocol, and writes:
-//   docs/img/main-*.png, site/img/main-*.png   the main picture: the card full screen, compact, with the whole board and
+//   docs/img/main-2-*.png, site/img/main-2-*.png   the main picture: the card full screen, compact, with the whole board and
 //                                              its foot, 1,200 wide, with what moved since that morning (ONLY=main)
-//   docs/img/board-2-*.png, site/img/board-2-*.png   the board page's own picture, in a window 1,200 by 790 (ONLY=page)
-//   docs/img/since-3-*.png                     the card shown again later, saying what moved (ONLY=stills)
-//   docs/img/using-the-card-4-*.gif            a reply typed and sent, then the next showing; loops (ONLY=loop)
-//   site/img/loop-3-*.gif, loop-3-still-*.png  the landing page's own: that loop on the page's paper colour, and its
+//   docs/img/board-3-*.png   the board page's own picture, in a window 1,200 by 790 (ONLY=page)
+//   docs/img/since-4-*.png                     the card shown again later, saying what moved (ONLY=stills)
+//   docs/img/using-the-card-5-*.gif            a reply typed and sent, then the next showing; loops (ONLY=loop)
+//   site/img/loop-4-*.gif, loop-4-still-*.png  the landing page's own: that loop on the page's paper colour, and its
 //                                              first frame as a still (ONLY=site)
 //   site/img/og-main-2.png                     the 1280 x 640 card for link previews, saying "Made-up content", also the GitHub social preview, made
 //                                              from tools/social.html after the main picture (ONLY=og)
@@ -32,7 +32,7 @@ const PREFIX = "bridge-pictures-"; // this script's browser profile folders, in 
 const WIDTH = 504, DENSITY = 3.43;
 // The main picture's frame: 1,200 wide and as tall as the card full screen with the demo board and its foot needs. MAIN_2X is
 // the width of the site's high-density copy.
-const MAIN_H = 869, MAIN_2X = 2080; // the card comes out 480 wide on screen, about 1,646 pixels in the picture
+const MAIN_H = 976, MAIN_2X = 2080; // the card comes out 480 wide on screen, about 1,646 pixels in the picture
 const only = (process.env.ONLY || "").split(",").filter(Boolean), want = part => !only.length || only.includes(part);
 
 
@@ -91,9 +91,10 @@ const day = 864e5, now = new Date(2027, 4, 11, 10, 42).getTime(), hour = 3600e3;
 const [demoNow, demoLater] = (() => { const w = {}; new Function("window", readFileSync(new URL("card/preview-data.js", ROOT), "utf8"))(w); const b = w.PREVIEW.toolInput; w.PREVIEW.reset(); return [b, w.PREVIEW.toolInput]; })();
 const demoMorning = { ...demoNow, items: demoNow.items.filter(it => it.id !== "garden-map" && it.id !== "deliver").map(it => it.id === "interview" || it.id === "reader-photos" ? { ...it, lane: "next" } : it) };
 const metaOf = b => ({ label: b.label, headline: b.headline, sub: b.sub, coordinator: b.coordinator, storageKey: "docs-newsletter", teams: b.teams });
-// Lines that moved since the last visit were touched within the hour; the rest a day ago. Done lines were finished over the
+// Lines that moved since the last visit were touched within the hour; the rest earlier that morning. Done lines were finished over the
 // last week, some of them today.
-const asPage = (items, moved) => items.map((it, i) => ({ ...it, updated: now - (moved.includes(it.id) ? 0.4 * hour : 26 * hour), ...(it.lane === "done" ? { doneAt: now - (moved.includes(it.id) ? hour : i % 4 === 0 ? 3 * hour : (2 + i % 5) * day) } : {}) }));
+// One line that needs you has stood three days, so the picture shows how a quiet line says so; the rest moved this morning.
+const asPage = (items, moved) => items.map((it, i) => ({ ...it, updated: now - (moved.includes(it.id) ? 0.4 * hour : it.id === "cover-paper" ? 3 * day : 5 * hour), ...(it.lane === "done" ? { doneAt: now - (moved.includes(it.id) ? hour : i % 4 === 0 ? 3 * hour : (2 + i % 5) * day) } : {}) }));
 const changed = (from, to) => to.items.filter(it => { const was = from.items.find(x => x.id === it.id); return !was || was.lane !== it.lane; }).map(it => it.id);
 const visits = {
   e: { items: asPage(demoMorning.items, []), meta: metaOf(demoNow), replies: [] },
@@ -175,7 +176,7 @@ async function main() {
       await fresh(dark);
       // Shown again later: what moved since you last saw it
       await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
-      save(new URL(`since-3-${theme}.png`, OUT), small(await piece(`const s = row("sign-in-mailer").querySelector(".step"); return [0, between(s, s.nextElementSibling)];`)));
+      save(new URL(`since-4-${theme}.png`, OUT), small(await piece(`const s = row("sign-in-mailer").querySelector(".step"); return [0, between(s, s.nextElementSibling)];`)));
     }
 
     // The loop, light and dark, at the same narrow width: a reply typed and sent, then the next showing, held two seconds.
@@ -216,7 +217,7 @@ async function main() {
       writeFileSync(url, gif);
       made.push([fileURLToPath(url), gif.length, gif.readUInt16LE(6), gif.readUInt16LE(8), `${frames.length} frames, ${frames.reduce((s, f) => s + f.ms, 0) / 1000} s, loops`]);
     };
-    for (const theme of want("loop") ? ["light", "dark"] : []) await makeLoop(theme, OUT, "using-the-card-4", null);
+    for (const theme of want("loop") ? ["light", "dark"] : []) await makeLoop(theme, OUT, "using-the-card-5", null);
 
 
     // The site's own pictures, for its landing page: the loop and its still with the landing page's paper colour behind the
@@ -224,7 +225,7 @@ async function main() {
     const SITE = new URL("site/img/", ROOT), PAPER = { light: "#f5f2eb", dark: "#171719" };
     for (const theme of want("site") ? ["light", "dark"] : []) {
       mkdirSync(SITE, { recursive: true });
-      await makeLoop(theme, SITE, "loop-3", PAPER[theme]);
+      await makeLoop(theme, SITE, "loop-4", PAPER[theme]);
     }
 
     // The main picture: the card itself, full screen, as the connector shows it on a screen 1,200 wide with a mouse, where
@@ -260,11 +261,11 @@ async function main() {
         const dark = theme === "dark";
         // For the README: twice the pixels
         await card(dark, 2);
-        save(new URL(`main-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+        save(new URL(`main-2-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
         // The site's copies: 1,040 pixels wide, and the high-density one
         for (const [name, width] of [["", 1040], ["-2x", MAIN_2X]]) {
           await card(dark, width / W);
-          save(new URL(`site/img/main-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+          save(new URL(`site/img/main-2-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: W, height: H })));
         }
         // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same picture, fitted with a
         // clear margin into its 1200 by 676 frame, centred
@@ -302,7 +303,7 @@ async function main() {
       // For the README and docs only, at twice the pixels: the landing page links to the plugin's instructions instead
       for (const theme of ["light", "dark"]) {
         await page(theme === "dark", 2);
-        save(new URL(`board-2-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+        save(new URL(`board-3-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
       }
       await cdp("Emulation.setEmulatedMedia", { features: [] });
     }

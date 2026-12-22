@@ -18,8 +18,8 @@ The board is a private claude.ai artifact. Only you can open it unless you choos
 the Bridge connector, so the same board can appear as a card inside the chat.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/board-2-dark.png">
-  <img src="img/board-2-light.png" alt="Bridge's board page for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. Seventeen things are being worked on, five are up next, six run on their own and thirty are done, across twelve teams and people. Since you last looked: 2 new, 2 moved." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="img/board-3-dark.png">
+  <img src="img/board-3-light.png" alt="Bridge's board page for a made-up spring newsletter. Four things need you, each with a tick to say it's done, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. One has had no change since Saturday. The other lanes are closed, each with its count: fifteen being worked on, four waiting, four queued, six that run on their own and thirty done. Since you last looked: 2 new, 2 moved." width="100%">
 </picture>
 
 Bridge's board page, from its plugin. Made-up content.
@@ -116,8 +116,8 @@ lane in your browser to do that. What you send from the card goes into the chat 
 The card shows the board as it stood when Claude showed it. The page is the live one.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/since-3-dark.png">
-  <img src="img/since-3-light.png" alt="The card shown again later. Three things need you now, the mail service sign-in first, and since you last saw it one line is new, two moved and one is gone." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="img/since-4-dark.png">
+  <img src="img/since-4-light.png" alt="The card shown again later. Three things need you now, the mail service sign-in first, and since you last saw it one line is new, two moved and one is gone." width="100%">
 </picture>
 
 What passes through the connector, and what hermitsh can see: [What it keeps](what-it-keeps.md).
@@ -151,7 +151,7 @@ board page up to date". It keeps the same link, its lines and your replies, and 
 - **Each line's box only holds a draft.** Typing keeps it, in this browser too, so it survives closing the board. A
   red "draft" flag shows on the line.
 - **The tick** beside a line that isn't finished is a draft too: "Done." for that line. It counts in "Send all (n)",
-  survives closing the board, and can be unticked until it is sent. A line with a tick and words sends both as one
+  survives closing the board, and can be unticked until it is sent. If the line changes before you send, its tick goes. A line with a tick and words sends both as one
   reply: "Done." and then the words. Once sent, the tick shows as sent; if it didn't save, it stays ticked.
 - **The box at the top** is for something new, not tied to a line. It's one more draft. Its latest message shows one
   small line under it: sent and waiting, then the answer, for that visit only.

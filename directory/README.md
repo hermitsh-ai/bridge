@@ -129,6 +129,9 @@ Five PNGs in `directory/screenshots/`, each cropped to the card alone, no prompt
 | `4-dark-reply.png` | Dark theme: a reply typed on the line that needs you, not sent yet | Where are we on the spring newsletter? |
 | `5-sent.png` | After Send: both replies handed to the chat, each line showing what was said | Where are we on the spring newsletter? |
 
+These are the names as submitted. `directory/screenshots/` now holds the three to give at the first portal edit (below):
+`2-what-moved-2.png`, `4-dark-reply-2.png` and `5-sent-2.png`. The three before them are in `directory/live/`.
+
 To make them again: `node directory/tools/shoot.mjs directory/screenshots`. It starts the connector itself on a free port and
 needs Edge or Chrome (set `BROWSER` if it is somewhere else).
 
@@ -156,15 +159,26 @@ What was submitted stays above as it was sent, until the listing can be edited. 
 
   | # | Address | File | Prompt |
   | --- | --- | --- | --- |
-  | 1 | `https://bridge.hermitsh.ai/img/directory/board.png` | `docs/img/main-light.png`: the card full screen with the whole made-up newsletter, one line open | Show me the board for the spring newsletter. |
-  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved.png` | `directory/screenshots/2-what-moved.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
-  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply.png` | `directory/screenshots/4-dark-reply.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
-  | 4 | `https://bridge.hermitsh.ai/img/directory/sent.png` | `directory/screenshots/5-sent.png`: two replies handed to the chat | Where are we on the spring newsletter? |
+  | 1 | `https://bridge.hermitsh.ai/img/directory/board-2.png` | `docs/img/main-2-light.png`: the card full screen with the whole made-up newsletter, one line open | Show me the board for the spring newsletter. |
+  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-2.png` | `directory/screenshots/2-what-moved-2.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
+  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-2.png` | `directory/screenshots/4-dark-reply-2.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
+  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-2.png` | `directory/screenshots/5-sent-2.png`: after Send, two replies handed to the chat, none of their words shown back | Where are we on the spring newsletter? |
 
   All four are the connector's own card. The first is made by `tools/pictures.mjs` (`ONLY=main`); the other three by `node directory/tools/shoot.mjs
   directory/screenshots`, from the same board. Its dates are weekdays ("due Friday"), so none goes out of date. Look at
   each and run `node directory/check.mjs`. The carousel takes addresses, not uploads: the Worker serves each file at the
   address beside it, so give those once this is deployed. `1-needs-you.png` and `3-fullscreen.png` are no longer made.
+
+  The four addresses given before stay served, each with the picture it was given, until the listing's edit is approved.
+  `directory/live/` holds their three screenshots:
+
+  | Address | File |
+  | --- | --- |
+  | `https://bridge.hermitsh.ai/img/directory/board.png` | `docs/img/main-light.png` |
+  | `https://bridge.hermitsh.ai/img/directory/what-moved.png` | `directory/live/2-what-moved.png` |
+  | `https://bridge.hermitsh.ai/img/directory/dark-reply.png` | `directory/live/4-dark-reply.png` |
+  | `https://bridge.hermitsh.ai/img/directory/sent.png` | `directory/live/5-sent.png` |
+
 - **Description, the yes sentence.** "Claude says in the chat what will happen and waits for you to type yes" promises what
   Claude will do; the connector can only tell it to. Replace it with: "Claude is told to say in the chat what will happen
   and wait for you to type yes."
