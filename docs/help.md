@@ -16,8 +16,24 @@
 
 ## Adding the connector by hand
 
-In Claude, open Settings, then Connectors, add a custom connector and paste `https://bridge.hermitsh.ai/mcp`. It
-needs no sign-in. To try the card first, open https://bridge.hermitsh.ai/preview.
+The connector's address is `https://bridge.hermitsh.ai/mcp`. It needs no sign-in.
+
+**Add it in Claude.** In a browser, open [Claude's connectors page](https://claude.ai/customize/connectors). In the
+Claude desktop app, choose Customize, then Connectors. Choose Add, then Add custom connector. Paste the address, give it
+any name, and confirm.
+
+On a free Claude plan you can add one custom connector. On a Team or Enterprise plan, an owner adds it for the
+organization, then each person connects it. An owner also removes it.
+
+**Not in the phone app yet?** Sign out of the app and in again.
+
+To try the card first, open https://bridge.hermitsh.ai/preview. Everything else about adding it is at
+https://bridge.hermitsh.ai/help.
+
+## Removing the connector
+
+To remove it, open [your connectors](https://claude.ai/customize/connectors/yours) in Claude and choose Bridge, or the
+name you gave it. Open its three-dot menu, choose Remove, and confirm.
 
 ## Support
 

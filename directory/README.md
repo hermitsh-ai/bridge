@@ -157,5 +157,7 @@ What was submitted stays above as it was sent, until the listing can be edited. 
 - **Description, the yes sentence.** "Claude says in the chat what will happen and waits for you to type yes" promises what
   Claude will do; the connector can only tell it to. Replace it with: "Claude is told to say in the chat what will happen
   and wait for you to type yes."
+- **Documentation URL.** Change it to `https://bridge.hermitsh.ai/help`. That page holds setup, troubleshooting, removal and
+  three working examples, as the Directory's policy asks; the landing page will be short.
 - **Compliance, financial transactions.** The answer makes the same promise. Replace it with: "None. It moves no money,
   and a reply on the card isn't the go-ahead for spending; Claude is told to ask for that yes in the chat."

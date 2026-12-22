@@ -6,6 +6,7 @@ Bridge is a remote MCP server (streamable HTTP, no sign-in) with one tool, `show
 
 - Connector address: {{ORIGIN}}/mcp
 - Try the card without connecting anything: {{ORIGIN}}/preview
+- Help with adding it, using it, three messages to try, and removing it: {{ORIGIN}}/help
 - Privacy: {{ORIGIN}}/privacy
 - Source and the plugin that keeps a live board page: https://github.com/hermitsh-ai/bridge
 

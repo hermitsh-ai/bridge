@@ -7,7 +7,8 @@
 - `plugin/`: the plugin, which is the skill, the board page's template and `.mcp.json`. It is all that gets installed.
 - `card/` and `server/`: the Bridge connector, a Cloudflare Worker. `server/rpc.js` is shared, byte for byte, with
   Answers Are In.
-- `site/`: the connector's own pages: the landing page, privacy, feedback, `llms.txt` and `og.png`.
+- `site/`: the connector's own pages: the landing page, help, privacy, feedback, `llms.txt` and `og.png`.
+  `server/files.mjs` lists the further pages and pictures the site serves, such as `/help`.
 - `directory/`: the pack for Claude's Connectors Directory.
 - `docs/`: these pages, and `docs/img/` for the README's pictures.
 - `tools/pictures.mjs`: makes `docs/img/` and `site/og.png` again, from made-up content. It needs Edge or Chrome and

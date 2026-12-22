@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge: help</title>
+<meta name="description" content="Adding Bridge to Claude, using it, three messages to try, what to do if no board shows, removing it, and the plugin for a board that lasts.">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="canonical" href="{{ORIGIN}}/help">
+<style>
+:root { color-scheme: light dark; --paper: #f5f2eb; --text: #141414; --secondary: #4d4d4d; --muted: #666; --rule: rgba(0,0,0,.15); --red: #8c2e26;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", ui-serif, Georgia, serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root { --paper: #171719; --text: #ebe8e0; --secondary: #d1cfc7; --muted: #94918c; --rule: rgba(255,255,255,.14); --red: #c9665e; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--text); font: 18px/1.55 var(--serif); -webkit-font-smoothing: antialiased; }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem 1.375rem 3rem; }
+header { display: flex; align-items: center; gap: .625rem; padding: .25rem 0 2.5rem; }
+header svg { width: 1.75rem; height: 1.75rem; border-radius: 6px; border: 1px solid var(--rule); }
+header span { font-size: 1.125rem; }
+h1 { font-weight: 400; font-size: clamp(2rem, 7vw, 2.6rem); line-height: 1.12; letter-spacing: -.015em; margin: 0 0 1rem; }
+.lead { font-size: 1.1875rem; margin: 0 0 1.75rem; }
+.label { font: 500 .75rem/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 3rem 0 .5rem; }
+.label.red { color: var(--red); }
+.btn { display: block; text-align: center; font: 500 .8125rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; padding: 1.0625rem 1rem; border: 1px solid var(--text); color: var(--text); margin-top: .75rem; }
+.btn.primary { background: var(--text); color: var(--paper); }
+ol { list-style: none; margin: 0; padding: 0; counter-reset: n; }
+ol li { counter-increment: n; position: relative; padding: 1rem 0 1rem 3rem; border-bottom: 1px solid var(--rule); }
+ol li::before { content: counter(n); position: absolute; left: 0; top: 1rem; width: 2rem; height: 2rem; border: 1px solid var(--red); border-radius: 50%; color: var(--red); font: 500 .8125rem/2rem var(--mono); text-align: center; }
+ol b { display: block; font-weight: 400; font-size: 1.1875rem; }
+ol span { color: var(--secondary); }
+code { font: .8125rem/1.4 var(--mono); overflow-wrap: anywhere; }
+.addr { display: flex; align-items: center; gap: .5rem; margin: .5rem 0 0; padding: .375rem .375rem .375rem .75rem; border: 1px solid var(--rule); color: var(--text); }
+.addr code, .addr .msg { flex: 1; user-select: all; -webkit-user-select: all; }
+.addr .msg { font-size: 1rem; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+.only-phone { display: none; }
+html.phone .only-phone { display: block; }
+html.phone .not-phone { display: none; }
+.addr button { font: 500 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--paper); background: var(--text); border: 0; min-height: 2.75rem; padding: 0 .875rem; cursor: pointer; }
+.small { font-size: .9375rem; color: var(--secondary); margin: 1rem 0 0; }
+p { margin: 0 0 1rem; }
+ul { margin: 0; padding-left: 1.2rem; } ul li { margin-bottom: .375rem; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--rule); }
+footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: .875rem; color: var(--muted); }
+footer p { margin: 0 0 .375rem; }
+</style>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#f3efe6"/><g transform="translate(0 -13)"><path d="M72 286L124 112H388L440 286Z" fill="none" stroke="#151515" stroke-width="22" stroke-linejoin="round"/><path d="M190 286A66 66 0 0 1 322 286Z" fill="#8a2b22" stroke="#8a2b22" stroke-width="22" stroke-linejoin="round"/><path d="M128 356H384M184 426H328" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/></g></svg><span><a href="/">Bridge</a></span></header>
+<h1>Help</h1>
+<p class="lead">Bridge is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents. If all the work is in one short chat, you don&rsquo;t need it.</p>
+
+<p class="label" id="add">Adding it</p>
+<a class="btn primary" href="/add">Add to Claude</a>
+<p class="small">Free, and you need a Claude account. A free Claude plan has room for one connector you add yourself. New and in beta.</p>
+<p>In Claude, tap Add, then Connect if it is shown.</p>
+
+<p class="label" id="phone">On a phone</p>
+<p>Use your phone&rsquo;s browser for this step, not the Claude app. After that it works in the app.</p>
+
+<p class="label" id="account">Which Claude account</p>
+<p>The button opens Claude in this browser: check it is signed in to the Claude account you want. Nothing to sign up for here, nothing to pay.</p>
+
+<p class="label" id="walk-through">Rather be walked through it?</p>
+<p>Copy this into a chat with Claude. Claude can&rsquo;t add a connector itself, but it can tell you what to tap, one step at a time.</p>
+<p class="addr"><span class="msg">Help me add the Bridge connector to Claude, one step at a time. This link opens Claude&rsquo;s add dialog with it filled in: {{ADD_LINK}} Tell me exactly what to tap, and wait for me to say &ldquo;done&rdquo; after each step. When it is connected, show me a Bridge board of what&rsquo;s waiting on me.</span><button type="button" data-copy="Help me add the Bridge connector to Claude, one step at a time. This link opens Claude&rsquo;s add dialog with it filled in: {{ADD_LINK}} Tell me exactly what to tap, and wait for me to say &ldquo;done&rdquo; after each step. When it is connected, show me a Bridge board of what&rsquo;s waiting on me.">Copy</button></p>
+
+<p class="label" id="by-hand">Or add it by hand</p>
+<ol>
+<li><b>Copy this address.</b><span>It is the connector: a small add-on that gives Claude one new thing it can do.</span><span class="addr"><code>{{ORIGIN}}/mcp</code><button type="button" data-copy="{{ORIGIN}}/mcp">Copy</button></span></li>
+<li><b>Add it in Claude.</b><span>In a browser, open <a href="https://claude.ai/customize/connectors">Claude&rsquo;s connectors page</a>. In the Claude desktop app, choose Customize, then Connectors. Choose Add, then Add custom connector. Paste the address, give it any name, and confirm.</span></li>
+</ol>
+
+<p class="label" id="plans">Free, Team and Enterprise plans</p>
+<p>On a free Claude plan you can add one custom connector. On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it. An owner also removes it.</p>
+<p id="one-connector">Using Answers Are In too, or on the free plan? <a href="https://connect.hermitsh.ai/add">Add both as one connector</a> instead of this one: it carries Bridge and Answers Are In together.</p>
+
+<p class="label" id="using">Using it</p>
+<p>Start with something real, so the first board shows your own week:</p>
+<p class="addr"><span class="msg">{{FIRST_PROMPT}}</span><button type="button" data-copy="{{FIRST_PROMPT}}">Copy</button></p>
+<a class="btn" href="/start">Open Claude with this message</a>
+<p class="small">If Claude asks to use it, tap Allow once, or Always allow to stop it asking.</p>
+<ul>
+<li>What needs you comes first, with the step to take.</li>
+<li>Everything else is one line: who is on it, and where it stands.</li>
+<li>Reply on a line, or press &ldquo;I&rsquo;ve done this&rdquo;, then Send. It all goes into the chat as your own message.</li>
+</ul>
+<p>Later, in any chat where Claude knows the work, ask &ldquo;where are we?&rdquo;. When you send a reply, Claude is told to handle it, and to show the board again if it changed.</p>
+<p class="small">A reply isn&rsquo;t a yes to spend, send or delete. Claude is told to ask you for that in the chat.</p>
+<p class="small"><a href="/preview">See the card first</a>, in a stand-in chat with a made-up board.</p>
+
+<p class="label" id="examples">Three to try</p>
+<p>In a new chat, send one of these. Under each is what you should see.</p>
+<ol>
+<li><b>&ldquo;Make me a board for my house move: the movers are booked for the 14th, I need to sign the new lease, Sam is packing the kitchen this week.&rdquo;</b><span>A board with the lease waiting on you, Sam on the kitchen, and the movers on the 14th.</span></li>
+<li><b>&ldquo;I run a small shop. Priya is reshooting the blue mugs, Tom lists them once her photos are in, four refunds need my OK. Show me the board.&rdquo;</b><span>The four refunds come first; Priya&rsquo;s reshoot and Tom&rsquo;s listing are the lines below.</span></li>
+<li><b>&ldquo;Show me an example Bridge board.&rdquo;</b><span>A made-up board, marked Example, to try replying on.</span></li>
+</ol>
+
+<p class="label" id="no-board">No board?</p>
+<p>In that chat, open + then Connectors, and check Bridge is on.</p>
+<p>If Claude knows of no work to show, it is told to ask what you mean, not to make lines up. Tell it, or try one of the three above.</p>
+<p><b>Not in the phone app yet?</b> Sign out of the app and in again.</p>
+
+<p class="label" id="remove">Removing it</p>
+<p>To remove it, open <a href="https://claude.ai/customize/connectors/yours">your connectors</a> in Claude and choose Bridge, or the name you gave it. Open its three-dot menu, choose Remove, and confirm.</p>
+
+<p class="label" id="plugin">For a board that lasts</p>
+<p>The card is a snapshot: it shows what the chat you are in knows, at the moment you ask. For a board that lasts between chats, the Bridge plugin keeps it as a private live page on claude.ai. Several Claude chats on your account can report in to it, each writing its own lines, and you reply to all of them from one page.</p>
+<p>It needs the claude.ai artifacts connector. In Claude Code, run <code>/plugin marketplace add hermitsh-ai/bridge</code>, then <code>/plugin install hermitsh-bridge@hermitsh</code>, and say &ldquo;set up a Bridge board for this project&rdquo;. <a href="https://github.com/hermitsh-ai/bridge">GitHub has the steps for claude.ai</a> and the rest of the instructions.</p>
+
+<p class="label" id="questions">Questions</p>
+<p>Bridge is made by hermitsh, a small studio (Woods LLC). It is free and the source is open. Questions and problems: <a href="/feedback">send feedback here</a>, or write to support@hermitsh.ai.</p>
+<p>The connector stores nothing from your board. <a href="/privacy">Privacy</a></p>
+<p class="small">New and in beta: expect a few rough edges, and <a href="/feedback">say what you find</a>.</p>
+
+<footer>
+<p><a href="/help">Help</a> · <a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a> · <a href="/feedback">Feedback</a> · <a href="https://github.com/hermitsh-ai/bridge">Source</a> · <a href="https://hermitsh.ai/">More from hermitsh</a></p>
+<p>© 2026 Woods LLC. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
+</footer>
+</main>
+<script>
+// Phones and tablets get the phone instructions.
+if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent))) document.documentElement.classList.add("phone");
+// Each Copy button: one press copies its text, and says so.
+for (const b of document.querySelectorAll("[data-copy]")) b.addEventListener("click", async () => {
+  const t = b.getAttribute("data-copy");
+  try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected: now copy"; }
+  setTimeout(() => { b.textContent = "Copy"; }, 2500);
+});
+</script>
+</body>
+</html>

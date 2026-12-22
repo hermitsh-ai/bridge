@@ -3,9 +3,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { handle, boardUrl, safeLink, CARD_URI, FIRST_PROMPT } from "./mcp.js";
+import { FILES, readFiles } from "./files.mjs";
 
 const file = p => readFileSync(new URL(p, import.meta.url), "utf8");
-const assets = { feedback: file("../site/feedback.html"), llms: file("../site/llms.txt"), card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg"), privacy: file("../site/privacy.html"), og: readFileSync(new URL("../site/og.png", import.meta.url)) };
+const assets = { feedback: file("../site/feedback.html"), llms: file("../site/llms.txt"), card: file("../card/card.html"), preview: file("../card/preview.html"), previewData: file("../card/preview-data.js"), landing: file("../site/landing.html"), logo: file("../site/logo.svg"), privacy: file("../site/privacy.html"), og: readFileSync(new URL("../site/og.png", import.meta.url)), files: readFiles(new URL("../", import.meta.url)) };
 const post = body => handle(new Request("https://x.test/mcp", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), assets);
 let id = 0;
 const rpc = async (method, params) => (await post({ jsonrpc: "2.0", id: ++id, method, params })).json();
@@ -358,6 +359,7 @@ assert.ok(file("../plugin/skills/board/template.html").includes(INDEP), "the boa
 // The README is short (hermitsh's README standard); its long text moved, word for word, to the pages in docs/. Each pin below
 // follows its sentence to its page, matched with spaces flattened, so how a page wraps its lines never matters.
 const flat = s => s.replace(/\s+/g, " ");
+const html = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const docsPage = name => file("../docs/" + name);
 const keeps = flat(docsPage("what-it-keeps.md")), boardPage = flat(docsPage("board-page.md"));
 const everyPage = [["README", file("../README.md")], ...readdirSync(new URL("../docs/", import.meta.url)).filter(f => f.endsWith(".md")).map(f => ["docs/" + f, docsPage(f)])];
@@ -465,7 +467,7 @@ assert.ok(age > 0 && age < privacyPage.indexOf("Who runs it, and who to write to
 assert.ok(!privacyPage.includes("a child has made an account"), "no account sentence where there are no accounts");
 
 // Line endings: nothing the server sends, and not the board page, holds a carriage return, whatever the checkout
-for (const p of ["/", "/privacy", "/feedback", "/preview", "/card.html", "/preview-data.js", "/llms.txt", "/logo.svg", "/robots.txt", "/sitemap.xml"]) {
+for (const p of ["/", "/privacy", "/feedback", "/preview", "/card.html", "/preview-data.js", "/llms.txt", "/logo.svg", "/robots.txt", "/sitemap.xml", "/help"]) {
   const body = await (await go(p)).text();
   assert.ok(!body.includes("\r"), p + " is sent with a carriage return: deploy from a checkout with LF endings");
 }
@@ -607,5 +609,102 @@ for (const [old, now] of Object.entries(replaced)) {
   assert.ok(!nowText.includes(old) && nowText.includes(now), "replaced: " + old);
 }
 assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes(s)), [], "sentences of the old README in neither the README nor docs/");
+
+// ── /help, the site's pictures, and the landing page's sentences ──
+// /help holds the connection edge cases and the plugin section, each under an anchor the main page can link to. It is
+// filled in as the main page is, and served with the pages' headers.
+{
+  const r = await get("/help"), help = await r.text();
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type"), /^text\/html/);
+  assert.equal(r.headers.get("content-security-policy"), (await get("/privacy")).headers.get("content-security-policy"), "/help: the pages' own policy");
+  for (const id of ["add", "phone", "account", "walk-through", "by-hand", "plans", "one-connector", "using", "examples", "no-board", "remove", "plugin", "questions"]) assert.ok(help.includes(` id="${id}"`), "/help#" + id);
+  assert.ok(!help.includes("{{") && help.includes("https://x.test/mcp") && help.includes("https://claude.ai/customize/connectors"), "/help: filled in");
+  assert.ok(help.includes('<a class="btn primary" href="/add">Add to Claude</a>'), "/help: the add button, so the account note has its button");
+  // The Directory asks the documentation for how it works, troubleshooting, removal and at least three working examples
+  assert.ok((help.slice(help.indexOf('id="examples"'), help.indexOf('id="no-board"')).match(/<li>/g) || []).length >= 3, "/help: three examples");
+  // What the Directory's documentation and the landing page standard need there before the landing page is cut: adding it by
+  // button and by hand, which browser and account, the plans, using it, no board, removing it, support, privacy, the plugin
+  const helpText = flat(help.replace(/<[^>]+>/g, " ").replaceAll("&rsquo;", "'").replaceAll("&ldquo;", '"').replaceAll("&rdquo;", '"')).replace(/ ([.,;:!?])/g, "$1");
+  for (const line of ["Free, and you need a Claude account. A free Claude plan has room for one connector you add yourself. New and in beta.",
+    "Use your phone's browser for this step, not the Claude app.", "check it is signed in to the Claude account you want",
+    "On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it. An owner also removes it.", "Add both as one connector",
+    "If Claude asks to use it, tap Allow once, or Always allow to stop it asking.", "In that chat, open + then Connectors, and check Bridge is on.",
+    "Add it in Claude. In a browser, open Claude's connectors page. In the Claude desktop app, choose Customize, then Connectors. Choose Add, then Add custom connector. Paste the address, give it any name, and confirm.",
+    "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it. Open its three-dot menu, choose Remove, and confirm.",
+    "Not in the phone app yet? Sign out of the app and in again.", "When you send a reply, Claude is told to handle it, and to show the board again if it changed.",
+    "If Claude knows of no work to show, it is told to ask what you mean, not to make lines up.", "In a new chat, send one of these. Under each is what you should see.",
+    "Bridge is most use when the work is spread out", "Bridge is made by hermitsh, a small studio (Woods LLC). It is free and the source is open.",
+    "write to support@hermitsh.ai", "The connector stores nothing from your board. Privacy", "For a board that lasts", "/plugin install hermitsh-bridge@hermitsh"])
+    assert.ok(helpText.includes(line), "/help says: " + line);
+  assert.ok(help.includes('<a class="btn" href="/start">Open Claude with this message</a>') && help.includes(html(FIRST_PROMPT)), "/help: the first message, with its button");
+  assert.ok(file("../site/llms.txt").includes("{{ORIGIN}}/help"), "llms.txt points to /help");
+  assert.ok(help.includes('<a href="/privacy">Privacy</a>') && help.includes('<a href="https://hermitsh.ai/terms">Terms</a>'), "/help: Privacy and Terms");
+  assert.ok(help.includes('<a href="https://claude.ai/customize/connectors">') && help.includes('<a href="https://claude.ai/customize/connectors/yours">'), "/help: Claude's connectors pages");
+  assert.ok(help.includes('<span><a href="/">Bridge</a></span></header>'), "/help: the name at the top goes home");
+  // Neither the page nor its source says the app can't add one: Anthropic doesn't say so
+  for (const t of [help, file("../site/help.html")]) assert.ok(!/can.t add a (custom )?connector|app can.t/i.test(t), "/help says the app can't add it");
+  assert.ok(help.includes("© 2026 Woods LLC. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s."), "/help: the last line");
+  // Sentences of the landing page that /help carries in new words, and one it never carries because it was untrue
+  const replacedOnHelp = {
+    "Do this step in your phone's browser at claude.ai, not in the Claude app.": "Use your phone's browser for this step, not the Claude app.",
+    "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once, or Always allow to stop it asking.",
+    "To remove it: Settings, Connectors, then remove.": "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it.",
+    "On a Team or Enterprise plan, only an owner can add one.": "On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it.",
+    "Add it in Claude's settings.": "Add it in Claude.",
+    "On claude.ai in a browser, or in the Claude desktop app, open Settings, then Connectors.": "In the Claude desktop app, choose Customize, then Connectors.",
+    "Give it any name, paste the address and confirm.": "Paste the address, give it any name, and confirm.",
+    'Reply on a line, or press "I\'ve done this", and send: Claude acts on it and shows the board again.': "When you send a reply, Claude is told to handle it, and to show the board again if it changed.",
+    "It is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents.": "Bridge is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents."
+  };
+  for (const [old, now] of Object.entries(replacedOnHelp)) assert.ok(!helpText.includes(old) && helpText.includes(now), "/help: in new words: " + old);
+  // Browser copies are dropped once 30 days old, as /privacy says, not after 30 days unused
+  const untrue = ["They stay on your device, and are dropped the next time a card opens after 30 days unused."];
+  for (const t of untrue) assert.ok(!helpText.includes(t) && !helpText.includes("30 days unused"), "/help never says: " + t);
+  for (const p of ["Make me a board for my house move", "I run a small shop.", "Show me an example Bridge board."]) assert.ok(help.includes(p) && file("../README.md").includes(p), "/help and the README share the tested prompt: " + p);
+  assert.ok(!help.includes("\r"), "/help is sent with a carriage return");
+  // The landing page links it in plain view, just under the button
+  const home = file("../site/landing.html"), trouble = home.indexOf('<p class="small"><a href="/help">Trouble adding it?</a></p>');
+  assert.ok(trouble > home.indexOf('<a class="btn primary" href="/add">') && trouble < home.indexOf('<p class="label">Then, in Claude</p>'), "landing: Trouble adding it? just under the button");
+  assert.ok((await (await get("/sitemap.xml")).text()).includes("<loc>https://x.test/help</loc>"), "the sitemap lists /help");
+}
+// The pictures the pages show: the README's own files, at /img/, with the fixed-file headers
+for (const [path, source, type] of FILES.filter(([p]) => p.startsWith("/img/"))) {
+  const r = await get(path), bytes = Buffer.from(await r.arrayBuffer());
+  assert.equal(r.status, 200, path);
+  assert.equal(r.headers.get("content-type"), type, path);
+  assert.equal(r.headers.get("content-security-policy"), "default-src 'none'", path);
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff", path);
+  assert.equal(r.headers.get("cache-control"), "public, max-age=86400", path);
+  assert.ok(bytes.equals(readFileSync(new URL("../" + source, import.meta.url))), path + " is " + source);
+}
+for (const p of ["/img/__proto__", "/img/constructor", "/img/nothing.png", "/img/", "/help/", "/img/hero-light.png/x"]) assert.equal((await get(p)).status, 404, p);
+assert.equal((await handle(new Request("https://x.test/help", { method: "POST" }), assets)).status, 404, "/help is only read");
+// server/index.js serves the same files as server/files.mjs lists, at the same addresses
+{
+  const index = file("index.js");
+  for (const [path, source, type] of FILES) {
+    const name = index.match(new RegExp(`import (\\w+) from "\\.\\./${source.replaceAll(".", "\\.")}";`))?.[1];
+    assert.ok(name, "server/index.js imports " + source);
+    assert.ok(index.includes(`"${path}": { body: ${name}, type: "${type}" }`), "server/index.js serves " + source + " at " + path);
+  }
+  assert.equal((index.match(/^  "\/[^"]*": \{ body:/gm) || []).length, FILES.length, "server/index.js serves only what server/files.mjs lists");
+}
+// No sentence of the landing page as it stood before /help (main at 8844048) is lost: each is on the landing page, /help
+// or /privacy, word for word. server/old-landing-sentences.json lists them; a sentence replaced on purpose is named here.
+// ── page sentences ──
+const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script[\s\S]*?<\/script>/g, "")
+  .replace(/<\/?(p|li|h1|h2|h3|ol|ul|header|footer|main|button|b)\b[^>]*>/g, "\n").replace(/<[^>]+>/g, "")
+  .replace(/&rsquo;|&lsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"').replace(/&middot;/g, "·").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ")
+  .split("\n").map(u => u.replace(/\s+/g, " ").trim()).filter(Boolean).flatMap(u => u.split(/(?<=[.?!])\s+/));
+// ── end page sentences ──
+{
+  const landingWas = JSON.parse(file("old-landing-sentences.json")).sentences;
+  const replacedOnLanding = {};
+  const now = ["../site/landing.html", "../site/help.html", "../site/privacy.html"].map(p => pageSentences(file(p)).join("\n")).join("\n");
+  assert.ok(landingWas.length > 50, "the landing page's sentences are listed");
+  for (const [old, n] of Object.entries(replacedOnLanding)) assert.ok(landingWas.includes(old) && !now.includes(old) && now.includes(n), "replaced: " + old);
+  assert.deepEqual(landingWas.filter(t => !(t in replacedOnLanding) && !now.includes(t)), [], "sentences of the landing page on none of the landing page, /help or /privacy");
+}
 
 console.log("ok: the connector answers as it should");
