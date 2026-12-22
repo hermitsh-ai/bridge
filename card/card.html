@@ -121,6 +121,9 @@ input[type="text"]:focus { outline: 0; border-bottom: 2px solid var(--red); padd
 .said.bad { color: var(--red); }
 .more-rows { display: block; width: 100%; padding: 0.5rem 0 0.5rem 1.25rem; color: var(--secondary); font-size: 0.9375rem; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 .hint { margin: 0; padding: 0 1rem 0.75rem; font-size: 0.84375rem; color: var(--muted); }
+/* Written by the card, never by Claude or a board line: beside Send wherever it shows, and never part of what is sent */
+.hint:not(.links) { padding-bottom: 0.125rem; }
+.yes-first { margin: 0; padding: 0 1rem 0.5rem; font-size: 0.84375rem; line-height: 1.4; color: var(--secondary); }
 .said:empty { display: none; }
 .copybox { display: block; width: calc(100% - 2rem); margin: 0 1rem 0.75rem; font: 0.75rem/1.4 var(--mono); color: var(--text); background: transparent; border: 1px solid var(--rule); padding: 0.5rem; height: 6rem; resize: none; }
 .link { min-height: 2.75rem; color: var(--secondary); font-size: 0.875rem; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
@@ -355,7 +358,9 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       <div class="ask"><input type="text" maxlength="600" data-draft="" aria-label="Ask or tell ${esc(coordinator())} something" placeholder="Ask or tell ${esc(coordinator())} something…" value="${esc(S.drafts[NEW] || "")}"><button class="btn primary" data-act="send" ${n && !S.sending ? "" : "disabled"}>${sendLabel()}</button></div>
       <p class="said ${S.bad ? "bad" : ""}" role="status" tabindex="-1">${esc(S.said)}</p>
       ${S.copyText ? `<textarea class="copybox" readonly aria-label="Your replies, to copy">${esc(S.copyText)}</textarea>` : ""}
-      <p class="hint">Replies go into this chat as your message.${b.url ? ` <button class="link" data-act="link">Open the live board on claude.ai</button>` : ""} <button class="link" data-act="feedback">Feedback</button></p>`;
+      <p class="hint">Replies go into this chat as your message.</p>
+      <p class="yes-first">Claude is told to ask in the chat before it sends, spends, publishes, deletes or signs anything.</p>
+      <p class="hint links">${b.url ? `<button class="link" data-act="link">Open the live board on claude.ai</button> ` : ""}<button class="link" data-act="feedback">Feedback</button></p>`;
     if (where) {
       const el = where.draft !== undefined ? app.querySelector(`[data-draft="${CSS.escape(where.draft)}"]`)
         : where.act ? app.querySelector(`[data-act="${CSS.escape(where.act)}"]${where.id !== undefined ? `[data-id="${CSS.escape(where.id)}"]` : ""}`) || app.querySelector('[data-act="full"], [data-act="inline"]') : null;
@@ -576,7 +581,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.3.3" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.3.4" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

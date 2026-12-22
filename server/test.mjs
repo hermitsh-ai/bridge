@@ -268,6 +268,22 @@ assert.match(file("../plugin/skills/board/SKILL.md"), /If you don't keep this bo
     assert.deepEqual(page2.open(), ["a"], "board page, first load with everything at once: the first line that needs you is open");
   }  assert.ok(!/items\.forEach\(function \(it\) \{ openRows\[it\.id\] = true; \}\)/.test(pageSource), "board page: no button opens every line at once");
 }
+// Beside Send, wherever it shows: Claude is told to ask before it acts. A line that needs you is often a decision, so a
+// reply there can look like a yes. The card and the board page each write the sentence in an element of their own, never
+// joined to anything Claude or a board line supplies, and it is never part of what is sent to the chat.
+{
+  const YES = "Claude is told to ask in the chat before it sends, spends, publishes, deletes or signs anything.";
+  const YES_PAGE = "Claude is told to ask in the chat that keeps this board before it sends, spends, publishes, deletes or signs anything.";
+  assert.equal(cardSource.split(YES).length, 2, "the card holds the sentence exactly once, so it is not in the message sent as the person");
+  assert.ok(cardSource.includes('<p class="hint">Replies go into this chat as your message.</p>\n      <p class="yes-first">' + YES + "</p>"), "the card: its own element, straight after the line about replies");
+  const sendBlock = between("    app.innerHTML = bar + headline", "    if (where) {");
+  assert.ok(sendBlock.includes(YES) && sendBlock.indexOf('data-act="send"') < sendBlock.indexOf(YES) && sendBlock.indexOf("copybox") < sendBlock.indexOf(YES), "the card: in the block drawn with Send, after the replies to copy, so it shows when the chat refused them too");
+  assert.ok(!between("  function message(ids)", "  // ── drawing ──").includes("told to ask"), "the card: not in the Board replies message");
+  assert.doesNotMatch(cardSource, /\.yes-first[^{]*\{[^}]*(display:\s*none|visibility:\s*hidden|opacity:\s*0)/, "the card: no rule hides it");
+  assert.equal(pageSource.split(YES_PAGE).length, 2, "the board page holds its sentence exactly once");
+  assert.ok(pageSource.includes('</form>\n  <p class="yes-first">' + YES_PAGE + "</p>"), "the board page: its own element, beside Send all");
+  assert.doesNotMatch(pageSource, /\.yes-first[^{]*\{[^}]*(display:\s*none|visibility:\s*hidden|opacity:\s*0)/, "the board page: no rule hides it");
+}
 const pageSafeLink = new Function(pageBetween("  var LINK_MAX = ", "  // ── end board safeLink ──") + "\nreturn safeLink;")();
 for (const v of refused) assert.equal(pageSafeLink(v), "", "page: " + JSON.stringify(v));
 for (const [v, want] of kept) assert.equal(pageSafeLink(v), want, "page: " + v);
@@ -657,7 +673,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.3.3", sha256: "f0106059e51c796ffd87d96900c9eba662198beea6e3fe5315f15102e7a3c442" };
+const PLUGIN_LOCK = { version: "0.3.4", sha256: "5402cf5f80249cf95cfddb553dd972062d68acbcdd2c7a768c297b4328ea8316" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
