@@ -2,6 +2,7 @@
 // computer's, with the keyboard where a person would use it. It serves the page from its template with a stand-in
 // database and comments, and starts a headless Edge or Chrome (tools/headless.mjs, which stops only what it started):
 //  - one lane and one line are open at a time, and the page opens on the line that needs you first;
+//  - a line in Working now untouched for three days says "No change since <weekday>" under its title;
 //  - a tick beside an unfinished line, reached with Tab and pressed with Space, or pressed anywhere in its target, without
 //    opening the line; it counts in "Send all (n)", survives a reload, and can be unticked;
 //  - a save that fails leaves the ticks ticked and unsent; a save that works sends exactly "Done." for a ticked line, and
@@ -17,7 +18,7 @@ const template = readFileSync(new URL("plugin/skills/board/template.html", ROOT)
 const items = [
   { id: "a", lane: "you", title: "Sign the lease", next: "The agent has it ready.", order: 1, team: "Home" },
   { id: "b", lane: "you", title: "Choose the paint", next: "Two cards on the table.", order: 2, team: "Home" },
-  { id: "c", lane: "now", title: "Pack the kitchen", team: "Sam" },
+  { id: "c", lane: "now", title: "Pack the kitchen", team: "Sam", updated: Date.now() - 3 * 864e5 },
   { id: "w", lane: "wait", title: "Move the piano", waitingOn: "the movers, Monday", team: "Sam" },
   { id: "n", lane: "next", title: "Book the van", team: "Home" },
   { id: "d", lane: "done", title: "Find a flat", team: "Home" }
@@ -84,6 +85,8 @@ try {
     await js(`document.querySelector('[data-key="lane:now"]').click(); return 1;`); await sleep(300);
     s = await state();
     check(s.lanes.join() === "lane-now", `opening Working now closes Needs you (${s.lanes})`);
+    const quiet = await js(`return document.querySelector('[data-key="row:c"] .quiet-line')?.textContent || "";`);
+    check(quiet === "No change since " + new Date(Date.now() - 3 * 864e5).toLocaleDateString([], { weekday: "long" }), `a line untouched for three days says so: "${quiet}"`);
 
     // The keyboard: Tab from the lane's heading reaches the first line's tick; Space ticks it without opening the line
     await js(`document.querySelector('[data-key="lane:now"]').focus(); return 1;`);

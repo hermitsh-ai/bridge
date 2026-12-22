@@ -35,7 +35,7 @@ defaults.
 | `due` | When it is due, as the person would say it ("Fri 18 Dec"). Shown on the line until it is done |
 | `link` | An https address for where its step sits: the message, document, page or pull request. The page shows its host and opens it in a new tab. Refused, and not shown, when it isn't a plain https address, has a user name or password, or is longer than 500 characters once written out |
 | `order` | Its place in its lane, lowest first |
-| `updated` | When it last changed, in milliseconds |
+| `updated` | When it last changed, in milliseconds. A line in `you`, `now` or `wait` unchanged for more than a day shows "no change since ..." |
 | `doneAt` | When it was finished, in milliseconds (for `done`) |
 
 The page marks what moved since the person last looked at it in that browser: "new" or "moved" on a line, "Was in

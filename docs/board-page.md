@@ -42,6 +42,8 @@ Bridge's board page, from its plugin. Made-up content.
   "Send all".
 - One lane open at a time, and one line: opening one closes the other. The page opens on the line that needs you
   first.
+- A line that needs you, is being worked on or is waiting, and hasn't changed for more than a day, says so:
+  "no change since Monday". "Last change", at the top, says when the board last moved.
 - A chip per team to see only that team's lines.
 - Light and dark, phone and computer.
 

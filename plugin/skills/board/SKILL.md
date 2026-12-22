@@ -142,6 +142,18 @@ needs the person. A page made before the `wait` lane leaves its lines out, so be
 to a board in a conversation, check its page (step 5.1). If it is older, ask the person once whether to bring it up to
 date. Until they say yes, keep those lines in `next` and start their `next` with what they wait on.
 
+## Keep it true, as the work goes
+
+The board is kept as the work goes, not at the end. In the same turn that work starts, stops, moves or finishes, its
+line changes. And every time you write to a board, sweep it: check every line you can check, in every lane, and
+correct, move on or finish any line that is no longer true; a line that is no longer needed goes to `done` with how
+it ended. `now` holds only what is being worked on now: a line nobody is working on moves to `wait`, `next` or
+`done`. A board that only ever gains lines is wrong.
+
+The page and the card mark a line in `you`, `now` or `wait` that has not changed for more than a day ("no change
+since Monday"). That mark is a prompt to check the line, not a reason to touch `updated`: set `updated` only when
+the line really changes.
+
 ## "Needs you" comes from the real source
 
 Fill the `you` lane only from where the step actually sits: the message, thread, document or chat that is waiting on
@@ -159,7 +171,8 @@ settle; those stay in `next`.
 ## 3. Show it in the chat
 
 When you have `show_board`, call it when the person asks where things stand, when something starts waiting on them,
-and after a change they should see. Send the whole board as it stands now: `label`, `headline`, `sub`, `coordinator`,
+and after a change they should see. Send the whole board as it stands now, having checked each line you can check
+(see "Keep it true"): `label`, `headline`, `sub`, `coordinator`,
 `teams`, every line with its `id`, and the time as `asOf` ("10:42 AM").
 
 - If there is a board page, read these from it first (`db_list` on `items` and `meta`): the fields of `meta/board`,

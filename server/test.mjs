@@ -699,7 +699,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.0", sha256: "044152e898ac46e4bcdd7d4024aa605e53c5d50f2b5498828d050b82d3cfbde0" };
+const PLUGIN_LOCK = { version: "0.4.0", sha256: "09bef7fd966e7f2c9ce36992a9d1a4c1912a3cb2c6b9631dab02e635939be9f4" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -843,8 +843,8 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   // A lane's section carries its id as a class: no style of the card's own may share a lane's name (the loading line was .wait)
   assert.ok(!/^\.(you|now|wait|next|auto|done)\b/m.test(cardSource), "a card style named like a lane");
   // The card draws what a line waits on under its title, as text, and only when there is something to say
-  const rowFn = new Function("S", "draftOf", "chatOf", "esc", "tagOf", "hostOf", "LANES", between("  function row(l, it) {", "  function lane(l) {") + "\nreturn row;")(
-    { openRows: {}, told: {}, marks: null }, () => "", () => "", v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), () => "", () => "", []);
+  const rowFn = new Function("S", "draftOf", "chatOf", "esc", "tagOf", "hostOf", "LANES", "quietOf", between("  function row(l, it) {", "  function lane(l) {") + "\nreturn row;")(
+    { openRows: {}, told: {}, marks: null }, () => "", () => "", v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), () => "", () => "", [], () => "");
   const waitLane = { id: "wait", label: "Then", mark: "x" };
   assert.ok(rowFn(waitLane, { id: "p", title: "Print", waitingOn: "<b>the quote</b>", next: "" }).includes('<span class="on">on &#60;b&#62;the quote&#60;/b&#62;</span>'));
   assert.ok(!rowFn(waitLane, { id: "p", title: "Print", waitingOn: "", next: "" }).includes('class="on"'));
@@ -921,6 +921,35 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.ok(cardSource.includes("Claude is told to ask in the chat before it sends, spends, publishes, deletes or signs anything."), "the card's fixed sentence");
 }
 
+// ── kept true ──
+// The board is kept as the work goes, and swept every time; a line untouched for more than a day says so, small and plain
+{
+  const DAY_MS = 864e5, now = new Date(2027, 4, 12, 10, 0).getTime();   // a Wednesday
+  const quiet = new Function("DAY", "num", "sameDay", pageBetween("  function quietSince(", "  // ── end board quiet ──") + "\nreturn quietSince;")(
+    DAY_MS, v => typeof v === "number" && isFinite(v) ? v : 0, (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate());
+  assert.equal(quiet({ lane: "now", updated: now - 3 * 3600e3 }, now), "", "changed today: nothing");
+  assert.equal(quiet({ lane: "now", updated: now - 26 * 3600e3 }, now), "yesterday");
+  assert.equal(quiet({ lane: "wait", updated: now - 2.5 * DAY_MS }, now), new Date(now - 2.5 * DAY_MS).toLocaleDateString([], { weekday: "long" }));
+  assert.equal(quiet({ lane: "you", updated: now - 20 * DAY_MS }, now), new Date(now - 20 * DAY_MS).toLocaleDateString([], { month: "short", day: "numeric" }));
+  for (const lane of ["next", "auto", "done"]) assert.equal(quiet({ lane, updated: now - 9 * DAY_MS }, now), "", lane + " is never marked");
+  assert.equal(quiet({ lane: "now" }, now), "", "no updated: nothing");
+  // The card: from "since", only when it is an earlier day
+  const quietOf = new Function("esc", "return " + between("  const quietOf = ", "\n").slice("  const quietOf = ".length).replace(/;\s*$/, ""))(v => String(v));
+  assert.equal(quietOf({ lane: "now", since: "Monday" }), "no change since Monday");
+  assert.equal(quietOf({ lane: "you", since: "18 Dec" }), "no change since 18 Dec");
+  assert.equal(quietOf({ lane: "now", since: "9:15 AM" }), "", "a time is today");
+  assert.equal(quietOf({ lane: "next", since: "Monday" }), "", "Queued is never marked");
+  assert.equal(quietOf({ lane: "now", since: "" }), "");
+  // "Last change" is easy to see
+  assert.ok(pageSource.includes(".stamp { font: 500 0.6875rem/1.3 var(--label); color: var(--ink);"), "Last change in ink");
+  // The skill and the tool
+  const sk = file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ");
+  assert.ok(sk.includes("## Keep it true, as the work goes") && sk.includes("A board that only ever gains lines is wrong.") && sk.includes("every time you write to a board, sweep it"), "the skill: kept true");
+  const desc = tools.result.tools[0].description;
+  assert.ok(desc.includes("Send the board as it stands now, having checked each line you can check"), "the tool: checked first");
+  assert.ok(init.result.instructions.includes("as it stands now, having checked each line you can check"), "the instructions: checked first");
+}
+
 // ── the README and docs/ ──
 // docs/what-it-keeps.md carries the privacy page's own sentences on the totals, how the log is read, when an IP address is
 // looked at, and who reads feedback, word for word on both, and never says "this site" or
@@ -958,7 +987,7 @@ for (const line of ["**See what's waiting on you, and who's on the rest.** One b
 // llms.txt say what is stored, and that the server keeps no board between calls
 for (const f of ["../README.md", "../plugin/README.md", "../plugin/skills/board/SKILL.md", "../server/mcp.js", "../site/llms.txt"]) assert.ok(!file(f).includes("keeps nothing"), f + " says \"keeps nothing\"");
 assert.ok(file("../plugin/skills/board/SKILL.md").includes("It shows what you send it and stores nothing."), "the board skill: stores nothing");
-assert.ok(file("../server/mcp.js").includes("Send the whole board each time, as it stands now: the server keeps no board between calls.") && file("../site/llms.txt").includes("The server keeps no board between calls, so send every line each time"), "the instructions and llms.txt: no board kept between calls");
+assert.ok(file("../server/mcp.js").includes("Send the whole board each time, as it stands now, having checked each line you can check: the server keeps no board between calls.") && file("../site/llms.txt").includes("The server keeps no board between calls, so send every line each time"), "the instructions and llms.txt: no board kept between calls");
 for (const old of ["No account, no sign-in", "kept by Claude, in your chat", "is never the yes for", "Claude asks for that in the chat", "keeps nothing"]) assert.ok(!readmeNow.includes(old), "README still says: " + old);
 // The plugin's page does keep the board and the replies, in the person's own account: the board page says so before anything else
 const accountLine = "The plugin's board page keeps the board and your replies in your own claude.ai account.";

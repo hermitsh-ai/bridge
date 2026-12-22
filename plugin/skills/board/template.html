@@ -51,7 +51,7 @@ button { font: inherit; color: inherit; }
 .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.75rem; }
 h1 { font: 600 1.0625rem/1.2 var(--display); margin: 0; }
 h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); margin-right: 0.375rem; }
-.stamp { font: 400 0.625rem/1.3 var(--label); color: var(--soft); margin: 0 0 0 auto; }
+.stamp { font: 500 0.6875rem/1.3 var(--label); color: var(--ink); margin: 0 0 0 auto; }
 .headline { margin: 0; font-weight: 500; }
 .headline span { font-weight: 400; color: var(--soft); }
 
@@ -114,7 +114,8 @@ summary::-webkit-details-marker { display: none; }
 .line .row[open] > summary { grid-template-columns: minmax(0, 1fr); }
 .line .row[open] .tag { grid-column: 1; }
 .line .mark { display: none; }
-.line .on { grid-column: 1 / -1; }
+.line .on, .line .quiet-line { grid-column: 1 / -1; }
+.quiet-line { grid-column: 2 / -1; margin-top: -0.125rem; font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
 .line .more { padding-left: 0; }
 @media (pointer: coarse) {
   .line { grid-template-columns: 2.75rem minmax(0, 1fr); }
@@ -307,6 +308,18 @@ summary::-webkit-details-marker { display: none; }
     return d.toLocaleDateString([], { month: "short", day: "numeric" });
   }
   function doneTime(it) { return num(it.doneAt) || num(it.updated); }
+  // ── board quiet ──
+  // A line that needs you, is being worked on or is waiting, and hasn't changed for more than a day, says so on its face:
+  // "no change since yesterday", "since Monday", "since Dec 18". Small and plain, from its own `updated` time.
+  function quietSince(it, now) {
+    var u = num(it.updated);
+    if (!u || ["you", "now", "wait"].indexOf(it.lane) === -1 || now - u <= DAY) return "";
+    var d = new Date(u), y = new Date(now); y.setDate(y.getDate() - 1);
+    if (sameDay(d, y)) return "yesterday";
+    if (now - u < 6 * DAY) return d.toLocaleDateString([], { weekday: "long" });
+    return d.toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+  // ── end board quiet ──
 
   // ── board safeLink ── (the same rule as card/card.html and server/mcp.js; server/test.mjs runs all three)
   // A line's link: a plain https address with a dotted host, no user name or password, nothing hidden, at most 500
@@ -623,8 +636,11 @@ summary::-webkit-details-marker { display: none; }
     tag.appendChild(draftFlag);
     if (waiting) tag.appendChild(el("span", "flag", "replied \u00B7 "));
     else if (str(it.must)) tag.appendChild(el("span", "flag", "in chat \u00B7 "));
+    var quiet = quietSince(it, Date.now());
     tag.appendChild(document.createTextNode(lane.id === "done" ? when(doneTime(it)) : (str(it.due).trim() ? "due " + str(it.due).trim().slice(0, 40) + (shortTeams(it) ? " \u00B7 " : "") : "") + shortTeams(it)));
     s.appendChild(tag);
+    // Under the title, small, so the title keeps its room
+    if (quiet) s.appendChild(el("span", "quiet-line", "No change since " + quiet));
     // A waiting line says what it waits on without being opened
     if (lane.id === "wait" && str(it.waitingOn).trim()) s.appendChild(el("span", "on", "on " + str(it.waitingOn).trim().slice(0, 80)));
     d.appendChild(s);
