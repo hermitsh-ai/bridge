@@ -265,6 +265,28 @@ for (const tag of ['<meta property="og:image" content="https://x.test/og.png">',
       });
     }
   }
+  // What the code review asked of them: the repository's own bytes, read only (GET and HEAD), never counted, a closed
+  // content policy, and nothing in the files but the pictures
+  const onlyPicture = (png, what) => {
+    const kinds = []; for (let at = 8; at < png.length;) { const len = png.readUInt32BE(at); kinds.push(png.toString("latin1", at + 4, at + 8)); at += 12 + len; assert.ok(at <= png.length, what + ": whole chunks"); }
+    assert.deepEqual(kinds.filter(k => k !== "IDAT"), ["IHDR", "IEND"], what + ": a picture and nothing else (no text, no metadata)");
+  };
+  for (const [path, f] of [["/favicon.ico", "favicon.ico"], ["/favicon-32.png", "favicon-32.png"], ["/apple-touch-icon.png", "apple-touch-icon.png"]]) {
+    const r = await get(path), b = Buffer.from(await r.arrayBuffer());
+    assert.ok(b.equals(readFileSync(new URL("../site/" + f, import.meta.url))), path + " is site/" + f + ", byte for byte");
+    assert.equal(r.headers.get("content-security-policy"), "default-src 'none'", path + ": a closed content policy");
+    assert.equal((await handle(new Request("https://x.test" + path, { method: "HEAD" }), assets)).status, 200, path + ": HEAD");
+    for (const method of ["POST", "PUT", "DELETE", "PATCH"]) assert.equal((await handle(new Request("https://x.test" + path, { method }), assets)).status, 404, path + ": only read, never " + method);
+    if (f.endsWith(".png")) onlyPicture(b, path);
+    else {
+      const n = b.readUInt16LE(4); let end = 6 + 16 * n;
+      for (let i = 0; i < n; i++) { const e = 6 + 16 * i, len = b.readUInt32LE(e + 8), at = b.readUInt32LE(e + 12); assert.equal(at, end, path + ": the pictures follow one another, with nothing between"); onlyPicture(b.subarray(at, at + len), path + " " + b[e] + " px"); end += len; }
+      assert.equal(end, b.length, path + ": nothing after the last picture");
+    }
+  }
+  const iconSteps = [], iconEnv = { EVENTS: { writeDataPoint: p => iconSteps.push(p) } };
+  for (const path of ["/favicon.ico", "/favicon-32.png", "/apple-touch-icon.png"]) await handle(new Request("https://x.test" + path), assets, iconEnv);
+  assert.deepEqual(iconSteps, [], "fetching the icons is never counted");
   for (const p of ["/favicon.svg", "/favicon-16.png", "/apple-touch-icon-precomposed.png", "/icon.png", "/img/nothing.png"]) assert.equal((await get(p)).status, 404, p + " still answers 404");
   for (const f of ["landing.html", "help.html", "privacy.html", "feedback.html"]) assert.ok(file("../site/" + f).includes('<link rel="icon" href="/favicon.ico" sizes="any">\n<link rel="icon" type="image/svg+xml" href="/logo.svg">\n<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">'), f + ": the icon tags, in order");
   assert.match(file("../wrangler.jsonc"), /"type": "Data", "globs": \[[^\]]*"\*\*\/\*\.ico"/, "the Worker bundles .ico files as bytes");
