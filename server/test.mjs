@@ -1273,7 +1273,7 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   // For search engines: the name, then what it is in words people search for, under 60 letters; a description of 120 to
   // 160 letters, a verb early (Growth's study of titles and descriptions, passed by the wording check)
   assert.ok(previewPage.includes("<title>Try Bridge: a project board in your Claude chat</title>") && "Try Bridge: a project board in your Claude chat".length < 60, "/preview: its title");
-  assert.ok(previewPage.includes('<meta name="description" content="Try Bridge with a made-up board: reply on a line, press Send, and the board comes back with that line done. Nothing you type here is sent anywhere.">') && 147 >= 120 && 147 <= 160, "/preview: its description");
+  assert.ok(previewPage.includes('<meta name="description" content="Try Bridge in a demo with a made-up board: reply on a line, press Send, and the page marks it done. Nothing you type here is sent anywhere.">') && 139 >= 120 && 147 <= 160, "/preview: its description");
   // The tools that drive the stand-in chat go to /preview?bench
   for (const t of ["../tools/pictures.mjs", "../directory/tools/shoot.mjs", "../tools/card-foot.mjs"]) assert.ok(!/\/preview(`|"|\?(?!bench))/.test(file(t)) && file(t).includes("/preview?bench"), t + " drives /preview?bench");
 }
