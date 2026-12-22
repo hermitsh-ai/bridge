@@ -7,8 +7,8 @@
 <meta name="claude:search" content="Try Bridge's card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. This is a demo: the page does that, not Claude. Nothing you tap or type here is sent anywhere.">
 <style>
 /* One page, two ways. At /preview, where every post links, it shows the card by itself on the landing page's paper,
-   light or dark as the device is, and after Send shows the board again, as Claude would. At /preview?bench, an address
-   only hermitsh uses and links from nowhere, it is a stand-in chat that plays the chat app's side of the card protocol, with its tools, so
+   light or dark as the device is, and after Send shows the board again, as Claude would. At /preview?bench, which
+   nothing links to, it is a stand-in chat that plays the chat app's side of the card protocol, with its tools, so
    the real card file can be tried before any server exists. preview-data.js says what the card is sent. */
 :root { color-scheme: light; --bg: #f5f2eb; --ink: #141414; --soft: #666; --line: rgba(0,0,0,.15); font: 16px/1.5 Charter, "Bitstream Charter", "Iowan Old Style", ui-serif, Georgia, serif; }
 @media (prefers-color-scheme: dark) { :root:not(.bench) { color-scheme: dark; --bg: #171719; --ink: #ebe8e0; --soft: #94918c; --line: rgba(255,255,255,.14); } }
@@ -37,6 +37,8 @@ body.phone .chat { max-width: 24.5rem; }
 .log { margin: 0 auto; max-width: 46rem; padding: 0 0.75rem 2rem; color: var(--soft); font: 0.75rem/1.5 ui-monospace, Menlo, monospace; }
 .log summary { cursor: pointer; }
 .log pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.5rem 0 0; }
+.made-up { margin: 0; text-align: center; color: var(--soft); font-size: 0.875rem; }
+.frame.full + .made-up { position: fixed; z-index: 6; pointer-events: none; left: 50%; top: 3.5rem; transform: translateX(-50%); width: max-content; max-width: calc(100% - 2rem); padding: 0.5rem 0.875rem; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
 </style>
 </head>
 <body>
@@ -101,6 +103,18 @@ body.phone .chat { max-width: 24.5rem; }
     if (bench && P.after) add("ai", P.after);
   }
 
+  // A line's link on the made-up board goes to a made-up address (example.com and the like), where a browser finds nothing.
+  // At /preview it says so under the card instead; full screen, over the card's top for six seconds, letting taps through and
+  // leaving Send and the sentence beside it clear. Any other link, such as Feedback, opens.
+  const madeUp = url => { try { return /(^|\.)example\.(com|org|net)$/i.test(new URL(url).hostname); } catch (e) { return false; } };
+  function sayMadeUp() {
+    chat.querySelector(".made-up")?.remove();
+    const p = document.createElement("p"); p.className = "made-up"; p.setAttribute("role", "status");
+    p.textContent = "That link is made up for this demo, so it opens nothing here.";
+    frame.after(p);
+    if (frame.classList.contains("full")) setTimeout(() => p.remove(), 6000);
+  }
+
   // At /preview, after Send: the board again, as Claude would show it, in place of the one sent from
   function again(text) {
     const full = frame.classList.contains("full"), had = document.activeElement === iframe;
@@ -150,6 +164,7 @@ body.phone .chat { max-width: 24.5rem; }
       }
       case "ui/open-link":
         if (bench) add("note", "The card asked to open " + p.url);
+        else if (madeUp(p.url)) sayMadeUp();
         else if (/^https?:\/\//i.test(String(p.url))) window.open(p.url, "_blank", "noopener");
         reply({});
         break;

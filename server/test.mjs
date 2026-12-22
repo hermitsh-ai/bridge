@@ -1121,8 +1121,8 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
 // ── try-it page ──
 // /preview, where every post links, shows the card and nothing else: no stand-in chat, no tools, nothing for developers.
 // After Send it shows the board again by itself, as Claude would: each line that needed you and got a reply is done, and
-// the headline counts down. The stand-in chat with its tools is at /preview?bench, an address only hermitsh uses: linked
-// from nowhere and not in the sitemap.
+// the headline counts down. The stand-in chat with its tools is at /preview?bench, which nothing links to and the
+// sitemap leaves out.
 {
   const P = (() => { const w = {}; new Function("window", file("../card/preview-data.js"))(w); return w.PREVIEW; })();
   const you = b => b.items.filter(it => it.lane === "you").map(it => it.id);
@@ -1177,7 +1177,25 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   assert.ok(previewPage.includes('<p class="demo">A demo with made-up content. <span class="payoff">This page updates the board, not Claude, and any reply counts as done. In Claude, your reply goes into the chat and your own Claude decides what changes. </span>Nothing you tap or type here is sent anywhere.'), "/preview says the page, not Claude, updates the board");
   assert.ok(previewPage.includes('<meta name="claude:search" content="Try Bridge\'s card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. This is a demo: the page does that, not Claude. Nothing you tap or type here is sent anywhere.">'), "and so does its description");
   assert.ok(previewPage.includes('demo.querySelector(".payoff").remove();'), "the stand-in chat, which does not, leaves it out");
+  // A made-up link says so instead of opening a page that isn't there; other links open
+  assert.ok(previewPage.includes('p.textContent = "That link is made up for this demo, so it opens nothing here.";') && previewPage.includes("else if (madeUp(p.url)) sayMadeUp();"), "/preview: a made-up link opens nothing");
+  assert.ok(!previewPage.includes("only hermitsh uses"), "nothing about ?bench is private");
   // The tools that drive the stand-in chat go to /preview?bench
   for (const t of ["../tools/pictures.mjs", "../directory/tools/shoot.mjs", "../tools/card-foot.mjs"]) assert.ok(!/\/preview(`|"|\?(?!bench))/.test(file(t)) && file(t).includes("/preview?bench"), t + " drives /preview?bench");
+}
+// The picture and check scripts stop only what an earlier run of theirs left behind, never the same script running now in
+// another chat: a profile folder names the process that made it, and counts as left behind once that process is gone
+{
+  const { leftBehind, QUIET } = await import("../tools/headless.mjs");
+  const gone = () => false, here = () => true;
+  assert.equal(leftBehind("4242-aB3dE9", { alive: here }), false, "another run, still going, keeps its browser");
+  assert.equal(leftBehind("4242-aB3dE9", { alive: gone }), true, "a run that has ended left its browser behind");
+  assert.equal(leftBehind(process.pid + "-aB3dE9", { alive: gone }), false, "this run's own folder is not an earlier run's");
+  assert.equal(leftBehind("aB3dE9", { alive: here, age: 60 * 1000 }), false, "an older-style folder in use a minute ago is kept");
+  assert.equal(leftBehind("aB3dE9", { alive: here, age: QUIET + 1 }), true, "one quiet for 15 minutes is left behind");
+  assert.equal(leftBehind("ab3de9", { alive: here, age: undefined }), true, "a browser whose folder is gone is left behind");
+  assert.equal(QUIET, 15 * 60 * 1000, "15 minutes");
+  for (const rest of ["debug-4242-aB3dE9", "debug-aB3dE9", "aB3dE", "4242-aB3dE9x", ""]) assert.equal(leftBehind(rest, { alive: gone, age: QUIET * 9 }), false, "another script's folder is never touched: " + rest);
+  assert.ok(file("../tools/headless.mjs").includes("mkdtempSync(join(tmpdir(), `${prefix}${process.pid}-`))"), "each folder names the process that made it");
 }
 console.log("ok: the connector answers as it should");

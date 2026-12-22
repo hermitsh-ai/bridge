@@ -4,7 +4,8 @@
 // landing page's paper and the one line about the demo below it, and nothing of the stand-in chat: no tools, no chat
 // messages, nothing for developers. A reply on the open line and Send must show the board again by itself, with that
 // line first in Done and the headline one fewer; "I've done this" on the next line and Send, one fewer again. Full screen
-// stays full screen. /preview?bench must still be the stand-in chat with its tools. Exits 1 on any failure.
+// stays full screen. A line's made-up link opens nothing and says so; Feedback still opens. /preview?bench must still
+// be the stand-in chat with its tools. Exits 1 on any failure.
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 
 const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-try-it-";
@@ -63,7 +64,28 @@ try {
   s = await state();
   check(s.full && s.frames === 1 && s.headline.startsWith("Three things need you."), "full screen: after Send, the board again, still full screen");
 
-  // The stand-in chat, at the address only hermitsh uses
+  // A line's made-up link (mail.example.com) opens nothing and says so, under the card or, full screen, over it; Feedback
+  // still opens
+  for (const [w, h] of [[1280, 800], [375, 700]]) for (const hash of ["", "#full"]) {
+    const at = `${w} wide, ${hash ? "full screen" : "in the page"}:`;
+    await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
+    await open(`${site.origin}/preview?try=${Date.now()}${hash}`);
+    await js(`window.__opened = []; window.open = u => { window.__opened.push(String(u)); return null; }; return 1;`);
+    await js(`const b = ${card}.querySelector('[data-act="row"][data-id="sign-in-mailer"]'); if (b.getAttribute("aria-expanded") !== "true") b.click(); return 1;`); await sleep(300);
+    await press('[data-act="go"][data-id="sign-in-mailer"]'); await sleep(400);
+    const link = await js(`const n = document.querySelector(".made-up"), r = n?.getBoundingClientRect();
+      const f = document.querySelector("iframe"), fr = f.getBoundingClientRect(), y = f.contentDocument.querySelector(".yes-first").getBoundingClientRect();
+      const clear = !r || r.bottom <= fr.top + y.top || r.top >= fr.top + y.bottom || r.right <= fr.left + y.left || r.left >= fr.left + y.right;
+      return { opened: window.__opened.slice(), said: n?.textContent || "", clear, seen: !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + (${hash ? 0 : "document.body.scrollHeight"}) && getComputedStyle(n).visibility === "visible" };`);
+    check(link.opened.length === 0 && link.said === "That link is made up for this demo, so it opens nothing here." && link.seen, `${at} a made-up link opens nothing and says so${link.opened.length ? " (opened " + link.opened.join(", ") + ")" : ""}`);
+    check(link.clear, `${at} the line about it leaves the sentence beside Send clear`);
+    if (hash) { await sleep(6300); check(await js(`return !document.querySelector(".made-up");`), `${at} the line goes after six seconds`); }
+    await press('[data-act="feedback"]'); await sleep(400);
+    const opened = await js(`return window.__opened.slice();`);
+    check(opened.length === 1 && opened[0] === "https://bridge.hermitsh.ai/feedback", `${at} Feedback still opens`);
+  }
+
+  // The stand-in chat, which nothing links to
   await open(`${site.origin}/preview?bench`);
   const b = await js(`return { tools: ["t-phone", "t-dark", "t-reset"].every(id => document.getElementById(id)), log: !!document.querySelector("details.log"), msgs: document.querySelectorAll(".msg").length, robots: document.querySelector('meta[name="robots"]')?.content };`);
   check(b.tools && b.log && b.msgs === 2 && b.robots === "noindex", "/preview?bench: the stand-in chat with its tools, not for search engines");
