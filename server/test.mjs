@@ -345,7 +345,7 @@ assert.match(file("../LICENSE"), /^Copyright \(c\) 2026 Woods LLC$/m);
 for (const [name, html] of [["landing", front], ["privacy", privacyPage], ["feedback", feedbackForm]]) assert.ok(!/official|partner|powered by|™|®/i.test(html.replace(/<[^>]+>/g, " ")), name + ": no claim of endorsement, no trademark symbol");
 // What hermitsh can see in Cloudflare's dashboard, in Counsel's settled wording (legal/checks.md at runbook 05858c1)
 const READS_LOG = "hermitsh, with Claude&rsquo;s help, reads this log for counts and to find out why something failed. It looks at an IP address only to deal with abuse that is happening, such as a flood of requests or repeated tries to break in.";
-assert.ok(privacyPage.includes("In Cloudflare&rsquo;s dashboard, for about a month, hermitsh can see the requests to this site: the address asked for, the time, the IP address and country each came from, the kind of browser and device, and whether it failed. Not what it held. When Claude&rsquo;s own apps call the connector, that IP address is Anthropic&rsquo;s, not yours. For up to three months it can also see totals: how many requests failed and how much computing time they used. The same goes for connect.hermitsh.ai.</p>\n<p>" + READS_LOG + "</p>"), "what hermitsh can see, and how it reads it");
+assert.ok(privacyPage.includes("In Cloudflare&rsquo;s dashboard, for about a month, hermitsh can see the requests to this site: the address asked for, the time, the IP address and country each came from, the kind of browser and device, and whether it failed. Not what it held. When you use the connector at claude.ai or in Claude&rsquo;s desktop or phone apps, that IP address is Anthropic&rsquo;s, not yours. In Claude Code, which runs on your own computer, it can be yours. For up to three months it can also see totals: how many requests failed and how much computing time they used. The same goes for connect.hermitsh.ai.</p>\n<p>" + READS_LOG + "</p>"), "what hermitsh can see, and how it reads it");
 assert.ok(privacyPage.includes("There are no accounts and no cookies, and it writes no logs of its own."), "the connector's own logs");
 assert.ok(privacyPage.includes("Your message is kept without your IP address or anything about your browser. Like every request, sending it shows in Cloudflare&rsquo;s log for about a month, as described below."), "the feedback form and the log");
 assert.ok(privacyPage.includes("hermitsh receives nothing from it. The plugin also adds the Bridge connector. When Claude shows the board as a card, its lines pass through the connector, as described above."), "the plugin's connector, on the board page");
@@ -357,6 +357,21 @@ assert.ok(file("../README.md").includes("It looks at an IP address only to deal 
 for (const old of ["hermitsh sees counts", "security rules stopped, it can also see", "address of a request Cloudflare", "31 days", "counts only", "investigate abuse", "no cookies and no logs.", "It does not store your IP address", "Nothing else.</p>"]) {
   for (const [name, text] of [["privacy", privacyPage], ["landing", front], ["feedback", file("../site/feedback.html")], ["README", file("../README.md")], ["plugin README", file("../plugin/README.md")], ["llms.txt", file("../site/llms.txt")]]) assert.ok(!text.includes(old), name + " still says: " + old);
 }
+// Whose IP address the connector sees depends on the Claude app (Counsel, "2026-12-22: Bridge 059175a", runbook 73ab69a)
+assert.ok(privacyPage.includes("<li>At claude.ai and in Claude&rsquo;s desktop and phone apps, the request comes from Anthropic&rsquo;s servers, not from your device, so the connector does not see your IP address. Claude Code and other programs on your own computer can reach it from your address, as they would any website.</li>"), "privacy: the connector item");
+assert.ok(privacyPage.includes("When you use the connector at claude.ai or in Claude&rsquo;s desktop or phone apps, that IP address is Anthropic&rsquo;s, not yours. In Claude Code, which runs on your own computer, it can be yours."), "privacy: the Cloudflare paragraph");
+assert.ok(file("../README.md").includes("At claude.ai\nand in Claude's desktop and phone apps, that IP address is Anthropic's, not yours. In Claude Code, which runs on your\nown computer, it can be yours."), "README");
+assert.ok(file("../plugin/README.md").includes("at claude.ai and in Claude's desktop and phone apps the address is Anthropic's; in Claude Code it can be yours."), "plugin README");
+for (const [name, text] of [["privacy", privacyPage], ["README", file("../README.md")], ["plugin README", file("../plugin/README.md")], ["pack", file("../directory/README.md")]]) {
+  assert.ok(!/When Claude(&rsquo;|')s own apps call|when Claude's own apps call|when Claude's apps call/.test(text), name + " still says every Claude app calls from Anthropic");
+}
+// Counts are kept too, so the form is the one place what people write is kept
+assert.ok(privacyPage.includes("is the one place anything you write is kept.") && !privacyPage.includes("the one place anything is kept"), "privacy: the feedback form");
+assert.ok(file("../README.md").includes("is the one place your words are kept:") && !file("../README.md").includes("is the one thing that is kept"), "README: the feedback form");
+// The plugin adds hermitsh's connector, so the README no longer calls it optional
+assert.ok(file("../README.md").includes("The plugin also adds hermitsh's Bridge connector, described below. (`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)"), "README: the connector is not optional");
+assert.ok(!file("../README.md").includes("are the optional connector described below"), "README: old line gone");
+
 // "No address" and "nothing about who" are said of the counts only, next to where an address does exist
 assert.ok(privacyPage.includes("The counts hold nothing else: no address, no browser, no text from a board. Cloudflare&rsquo;s own request log, below, does hold addresses."));
 assert.ok(front.includes("The counts hold nothing about who you are; Cloudflare&rsquo;s request log, above, does."));

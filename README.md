@@ -40,7 +40,7 @@ any board.
 Claude Code with the claude.ai artifacts connector connected has both. Where either is missing, Claude tells you the
 board page can't run in that session and gives you the same board as text in the chat.
 
-The skill runs no program and installs nothing: it is instructions for Claude and one web page. (`card/` and `server/` in this repository are the optional connector described below. They run only if someone deploys them, and they are left out of the plugin's zip.)
+The skill runs no program and installs nothing: it is instructions for Claude and one web page. The plugin also adds hermitsh's Bridge connector, described below. (`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)
 
 ## Install
 
@@ -107,8 +107,9 @@ The card shows the board as it stood when Claude showed it. The page is the live
 hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in Claude, open Settings, then Connectors, add a custom connector and
 paste that address. It needs no sign-in, and [https://bridge.hermitsh.ai](https://bridge.hermitsh.ai) has a preview of the card to try first.
 hermitsh, as its operator, can see in Cloudflare's dashboard for about a month the requests it gets: the address asked for,
-the time, the IP address and country, the kind of browser and device, and whether it failed; never what they held. When
-Claude's own apps call it, that IP address is Anthropic's, not yours. hermitsh, with Claude's help, reads this log for
+the time, the IP address and country, the kind of browser and device, and whether it failed; never what they held. At claude.ai
+and in Claude's desktop and phone apps, that IP address is Anthropic's, not yours. In Claude Code, which runs on your
+own computer, it can be yours. hermitsh, with Claude's help, reads this log for
 counts and to find out why something failed. It looks at an IP address only to deal with abuse that is happening, such as
 a flood of requests or repeated tries to break in.
 
@@ -182,7 +183,7 @@ a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
 - The plugin's author receives nothing from the page: no lines, no replies, no usage figures, no requests. The plugin
   also adds the Bridge connector: when Claude shows the board as a card, its lines pass through the connector, as set out
   under "The card in the chat".
-- The hosted connector's feedback form (`/feedback`) is the one thing that is kept: the kind, the words, an address if one is given, and the time, behind a human check. What you send is kept for up to a year, then deleted.
+- The hosted connector's feedback form (`/feedback`) is the one place your words are kept: the kind, the words, an address if one is given, and the time, behind a human check. What you send is kept for up to a year, then deleted.
   Bridge has no delete of its own for this: the promise rests on the daily delete in the `answers-are-in` Worker
   (a cron at 04:23 UTC that calls `prune()` in `server/rpc.js` on the shared `hermitsh-feedback` table). If that
   Worker or its cron is ever removed, give Bridge the same cron first.
