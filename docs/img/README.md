@@ -1,6 +1,6 @@
 # Pictures
 
-All made-up content: the stand-in chat at `/preview`, with its made-up "Spring newsletter" board, and the board page
+All made-up content: the stand-in chat at `/preview?bench`, with its made-up "Spring newsletter" board, and the board page
 with a stand-in database holding the same board. None shows a real board, and none of their words come from one.
 [`tools/pictures.mjs`](../../tools/pictures.mjs) makes them again.
 

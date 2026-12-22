@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Card preview</title>
-<meta name="claude:search" content="A stand-in chat for trying an in-chat card before it is connected to a real chat app. The card sits in a mock conversation and behaves as it would there: it resizes, goes full screen, and what it sends appears as a message. Plain grey chat on the outside, the card's own warm paper look inside.">
+<title>Try Bridge</title>
+<meta name="claude:search" content="Try Bridge's card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. Nothing you tap or type here is sent anywhere.">
 <style>
-/* A stand-in chat that plays the chat app's side of the card protocol, so the real card file can be tried
-   before any server exists. It is a test bench, not a copy of any chat app. preview-data.js says what the
-   card is sent and how the stand-in tools answer. */
-:root { color-scheme: light; --bg: #ececec; --pane: #fff; --ink: #1c1c1c; --soft: #6b6b6b; --line: #d9d9d9; --me: #e4e4e4; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-:root[data-theme="dark"] { color-scheme: dark; --bg: #121212; --pane: #1e1e1e; --ink: #ececec; --soft: #9a9a9a; --line: #353535; --me: #333; }
+/* One page, two ways. At /preview, where every post links, it shows the card by itself on the landing page's paper,
+   light or dark as the device is, and after Send shows the board again, as Claude would. At /preview?bench, an address
+   only hermitsh uses and links from nowhere, it is a stand-in chat that plays the chat app's side of the card protocol, with its tools, so
+   the real card file can be tried before any server exists. preview-data.js says what the card is sent. */
+:root { color-scheme: light; --bg: #f5f2eb; --ink: #141414; --soft: #666; --line: rgba(0,0,0,.15); font: 16px/1.5 Charter, "Bitstream Charter", "Iowan Old Style", ui-serif, Georgia, serif; }
+@media (prefers-color-scheme: dark) { :root:not(.bench) { color-scheme: dark; --bg: #171719; --ink: #ebe8e0; --soft: #94918c; --line: rgba(255,255,255,.14); } }
+:root.bench { --bg: #ececec; --pane: #fff; --ink: #1c1c1c; --soft: #6b6b6b; --line: #d9d9d9; --me: #e4e4e4; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+:root.bench[data-theme="dark"] { color-scheme: dark; --bg: #121212; --pane: #1e1e1e; --ink: #ececec; --soft: #9a9a9a; --line: #353535; --me: #333; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
 .tools { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.5rem 0.75rem; background: var(--bg); border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
@@ -18,14 +21,16 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
 .tools button { font: inherit; color: inherit; background: var(--pane); border: 1px solid var(--line); border-radius: 6px; padding: 0.3125rem 0.625rem; cursor: pointer; }
 .tools button[aria-pressed="true"] { background: var(--ink); color: var(--pane); border-color: var(--ink); }
 .chat { margin: 0 auto; max-width: 46rem; padding: 1rem 0.75rem 4rem; display: flex; flex-direction: column; gap: 0.875rem; transition: max-width 0.2s; }
+:root:not(.bench) .chat { padding: 1.5rem 0.75rem 1rem; }
 body.phone .chat { max-width: 24.5rem; }
 .demo { margin: 0; padding: 0.625rem 0.75rem; text-align: center; font-size: 0.8125rem; color: var(--soft); }
+:root:not(.bench) .demo { margin: 0 auto; max-width: 46rem; padding: 0 0.75rem 2rem; font-size: 0.875rem; line-height: 1.5; }
 .demo a { color: var(--ink); }
 .msg { max-width: 100%; }
 .msg.me { align-self: flex-end; max-width: 85%; background: var(--me); border-radius: 14px; padding: 0.5rem 0.875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.ai { color: var(--ink); }
 .msg.note { color: var(--soft); font-size: 0.8125rem; text-align: center; }
-.frame { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--pane); }
+.frame { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--pane, var(--bg)); }
 .frame iframe { display: block; width: 100%; height: 120px; border: 0; }
 .frame.full { position: fixed; inset: 0; z-index: 5; border-radius: 0; border: 0; }
 .frame.full iframe { height: 100% !important; }
@@ -35,44 +40,73 @@ body.phone .chat { max-width: 24.5rem; }
 </style>
 </head>
 <body>
-<div class="tools">
-  <b id="name">Card preview</b>
-  <button id="t-phone" aria-pressed="false">Phone width</button>
-  <button id="t-dark" aria-pressed="false">Dark</button>
-  <button id="t-reset">Start again</button>
-</div>
 <p class="demo">A demo with made-up content. Nothing you tap or type here is sent anywhere. <a href="/{{VIA}}#add">Add it to Claude</a> · <a href="/{{VIA}}">About</a> · <a href="https://hermitsh.ai/terms">Terms</a> · An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
 <div class="chat" id="chat"></div>
-<details class="log"><summary>For developers: what the card and the chat said to each other</summary><pre id="log"></pre></details>
 <script src="preview-data.js"></script>
 <script>
 (() => {
   "use strict";
   const P = window.PREVIEW;
-  const chat = document.getElementById("chat"), logEl = document.getElementById("log");
-  let frame, iframe, theme = "light";
-  document.getElementById("name").textContent = P.name + " · preview in a stand-in chat";
-  document.title = P.name + " card preview";
+  const bench = new URLSearchParams(location.search).has("bench");
+  const chat = document.getElementById("chat"), demo = document.querySelector(".demo");
+  let frame, iframe, logEl, theme = "light";
+  const dark = matchMedia("(prefers-color-scheme: dark)");
 
-  const log = (dir, m) => { logEl.textContent += `${dir} ${m.method || (m.error ? "error" : "result")} ${JSON.stringify(m.params ?? m.result ?? m.error ?? {}).slice(0, 300)}\n`; };
+  // ── the stand-in chat's tools, at /preview?bench only ──
+  if (bench) {
+    document.documentElement.classList.add("bench");
+    const robots = document.createElement("meta"); robots.name = "robots"; robots.content = "noindex"; document.head.appendChild(robots);
+    const tools = document.createElement("div"); tools.className = "tools";
+    tools.innerHTML = '<b id="name"></b><button id="t-phone" aria-pressed="false">Phone width</button><button id="t-dark" aria-pressed="false">Dark</button><button id="t-reset">Start again</button>';
+    document.body.prepend(tools);
+    const log = document.createElement("details"); log.className = "log";
+    log.innerHTML = "<summary>For developers: what the card and the chat said to each other</summary><pre id=\"log\"></pre>";
+    chat.after(log);
+    logEl = log.querySelector("pre");
+    document.getElementById("name").textContent = P.name + " · preview in a stand-in chat";
+    document.title = P.name + " card preview";
+  } else {
+    // The card by itself, then the one line about the demo. Each visit starts from the same board: what the card keeps
+    // in this browser for the demo is cleared first.
+    chat.after(demo);
+    theme = dark.matches ? "dark" : "light";
+    try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("bridge")) localStorage.removeItem(k); } } catch (e) {}
+  }
+
+  const log = (dir, m) => { if (logEl) logEl.textContent += `${dir} ${m.method || (m.error ? "error" : "result")} ${JSON.stringify(m.params ?? m.result ?? m.error ?? {}).slice(0, 300)}\n`; };
   const send = m => { log("chat →", m); iframe.contentWindow.postMessage({ jsonrpc: "2.0", ...m }, "*"); };
   const add = (cls, text) => { const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text; chat.appendChild(d); d.scrollIntoView({ block: "nearest", behavior: "smooth" }); return d; };
   let call = 0;
   const context = () => ({ toolInfo: { id: "preview-" + call }, theme, displayMode: frame.classList.contains("full") ? "fullscreen" : "inline", availableDisplayModes: ["inline", "fullscreen"], containerDimensions: { height: innerHeight, width: iframe.clientWidth }, safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 } });
 
+  // The board the card is showing at /preview, and how many times Send was pressed
+  let cur = P.board, sends = 0;
+  const input = () => bench ? P.toolInput : cur;
+  const result = () => bench ? P.toolResult : { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: cur } };
+
   let first = true;
-  function start() {
+  function start(full = false) {
     call = Date.now();          // each run is a new tool call, so the card starts fresh
     chat.innerHTML = "";
-    logEl.textContent = "";
-    P.before.forEach(([who, text]) => add(who, text));
+    if (logEl) logEl.textContent = "";
+    if (bench) P.before.forEach(([who, text]) => add(who, text));
     frame = document.createElement("div"); frame.className = "frame";
     // /preview#full opens the first board full screen, as a tap on the landing page's picture of it expects
     if (first && location.hash === "#full") frame.classList.add("full");
+    if (full) frame.classList.add("full");
     first = false;
     iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html";
     frame.appendChild(iframe); chat.appendChild(frame);
-    if (P.after) add("ai", P.after);
+    if (bench && P.after) add("ai", P.after);
+  }
+
+  // At /preview, after Send: the board again, as Claude would show it, in place of the one sent from
+  function again(text) {
+    const full = frame.classList.contains("full"), had = document.activeElement === iframe;
+    cur = P.afterSend(cur, text, ++sends);
+    start(full);
+    if (had) iframe.addEventListener("load", () => iframe.focus({ preventScroll: true }), { once: true });
+    if (!full) frame.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
   addEventListener("message", async e => {
@@ -84,11 +118,11 @@ body.phone .chat { max-width: 24.5rem; }
     const p = m.params || {};
     switch (m.method) {
       case "ui/initialize":
-        reply({ protocolVersion: p.protocolVersion, hostInfo: { name: "stand-in chat", version: "1" }, hostCapabilities: {}, hostContext: context() });
+        reply({ protocolVersion: p.protocolVersion, hostInfo: { name: bench ? "stand-in chat" : "Bridge demo", version: "1" }, hostCapabilities: {}, hostContext: context() });
         break;
       case "ui/notifications/initialized":
-        send({ method: "ui/notifications/tool-input", params: { arguments: P.toolInput } });
-        send({ method: "ui/notifications/tool-result", params: P.toolResult });
+        send({ method: "ui/notifications/tool-input", params: { arguments: input() } });
+        send({ method: "ui/notifications/tool-result", params: result() });
         break;
       case "ui/notifications/size-changed":
         if (!frame.classList.contains("full") && p.height) iframe.style.height = p.height + "px";
@@ -101,9 +135,10 @@ body.phone .chat { max-width: 24.5rem; }
         break;
       case "ui/message": {
         const text = (p.content || []).map(c => c.text || "").join("\n");
+        reply({});
+        if (!bench) { setTimeout(() => again(text), 900); break; }
         if (frame.classList.contains("full")) { frame.classList.remove("full"); send({ method: "ui/notifications/host-context-changed", params: context() }); }
         add("me", text);
-        reply({});
         setTimeout(() => add("ai", P.onMessage ? P.onMessage(text) : "Claude would answer here."), 700);
         break;
       }
@@ -113,18 +148,24 @@ body.phone .chat { max-width: 24.5rem; }
         break;
       }
       case "ui/open-link":
-        add("note", "The card asked to open " + p.url); reply({});
+        if (bench) add("note", "The card asked to open " + p.url);
+        else if (/^https?:\/\//i.test(String(p.url))) window.open(p.url, "_blank", "noopener");
+        reply({});
         break;
       default:
         reply({});
     }
   });
 
-  const toggle = (id, fn) => document.getElementById(id).addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); fn(on); });
-  toggle("t-phone", on => document.body.classList.toggle("phone", on));
-  toggle("t-dark", on => { theme = on ? "dark" : "light"; document.documentElement.dataset.theme = theme; send({ method: "ui/notifications/host-context-changed", params: context() }); });
-  document.getElementById("t-reset").addEventListener("click", () => { P.reset?.(); start(); });
-  if (matchMedia("(max-width: 30rem)").matches) document.getElementById("t-phone").hidden = true;
+  if (bench) {
+    const toggle = (id, fn) => document.getElementById(id).addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); fn(on); });
+    toggle("t-phone", on => document.body.classList.toggle("phone", on));
+    toggle("t-dark", on => { theme = on ? "dark" : "light"; document.documentElement.dataset.theme = theme; send({ method: "ui/notifications/host-context-changed", params: context() }); });
+    document.getElementById("t-reset").addEventListener("click", () => { P.reset?.(); start(); });
+    if (matchMedia("(max-width: 30rem)").matches) document.getElementById("t-phone").hidden = true;
+  } else {
+    dark.addEventListener("change", () => { theme = dark.matches ? "dark" : "light"; send({ method: "ui/notifications/host-context-changed", params: context() }); });
+  }
   start();
 })();
 </script>

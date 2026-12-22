@@ -75,9 +75,43 @@
       it.id === "draft-lead-story" ? { ...it, lane: "done", next: "Drafted." } : it
     ).concat({ id: "proofread-lead", lane: "now", team: "Maya", title: "Proofread the lead story", next: "By the end of the day.", order: 0 })
   };
+  // What /preview shows after Send: the board again, as Claude would show it. The message is read by each line's id, as
+  // the card writes it ("- [id] "title": reply", or "- New: ..." for the box at the foot); a line the board doesn't hold
+  // is part of the reply before it. A line that needed you and got a reply is done, first in Done, with what you said; a
+  // reply on any other line stays with it; something asked at the foot becomes a line the planning chat is on. The first
+  // time, the others have moved on too, as in the later board. The headline counts what still needs you.
+  const COUNT = ["Nothing needs you.", "One thing needs you.", "Two things need you.", "Three things need you.", "Four things need you."];
+  const FIRST = { "pick-logo": "The logo is quick.", "sign-in-mailer": "The mail service sign-in first.", "cover-paper": "The cover paper is due Thursday.", "cafe-offer": "The café's offer is quick." };
+  function repliesOf(b, text) {
+    const out = [];
+    for (const line of String(text).split("\n").slice(1)) {
+      const m = /^- \[([^\]\n]*)\] "(?:[^"\\]|\\.)*": ([\s\S]*)$/.exec(line), asked = /^- New: ([\s\S]*)$/.exec(line);
+      if (m && b.items.some(it => it.id === m[1])) out.push({ id: m[1], text: m[2] });
+      else if (asked) out.push({ id: null, text: asked[1] });
+      else if (out.length) out[out.length - 1].text += "\n" + line;
+    }
+    return out;
+  }
+  function afterSend(cur, text, n) {
+    let items = cur.items.map(it => ({ ...it }));
+    if (n === 1) items = items.filter(it => it.id !== "name").map(it => it.id === "draft-lead-story" ? { ...it, lane: "done", next: "Drafted." } : it)
+      .concat({ id: "proofread-lead", lane: "now", team: "Maya", title: "Proofread the lead story", next: "By the end of the day.", order: 0 });
+    let first = Math.min(0, ...items.filter(it => it.lane === "done").map(it => it.order)), top = Math.min(0, ...items.filter(it => it.lane === "now").map(it => it.order));
+    for (const r of repliesOf(cur, text)) {
+      if (r.id === null) { items.push({ id: `asked-${n}-${items.length}`, lane: "now", team: "Planning", title: r.text.slice(0, 120), next: "The planning chat has it.", order: --top }); continue; }
+      const it = items.find(x => x.id === r.id);
+      if (!it) continue;
+      it.next = "You: " + r.text;
+      if (it.lane === "you") { it.lane = "done"; it.order = --first; delete it.due; delete it.must; delete it.link; }
+    }
+    const left = items.filter(it => it.lane === "you").sort((a, b) => a.order - b.order), at = 14 * 60 + 15 + 25 * (n - 1);
+    return { ...cur, items, headline: COUNT[left.length] || `${left.length} things need you.`, sub: left.length ? FIRST[left[0].id] || "" : "The rest is in hand.",
+      asOf: `${(Math.floor(at / 60) + 11) % 12 + 1}:${String(at % 60).padStart(2, "0")} ${at >= 720 ? "PM" : "AM"}` };
+  }
   let shown = 0;
   window.PREVIEW = {
     name: "Bridge",
+    board, afterSend,
     // What the person asked and what Claude said before the card, matching the board shown
     get before() {
       return shown % 2

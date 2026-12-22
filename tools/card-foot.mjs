@@ -76,7 +76,7 @@ try {
   };
   const card = `document.querySelector("iframe").contentDocument`;
   for (const state of ["the card in the chat", "full screen", "the chat refusing the replies"]) {
-    await cdp("Page.navigate", { url: `${site.origin}/preview?foot=${Date.now()}` }); await sleep(1800);
+    await cdp("Page.navigate", { url: `${site.origin}/preview?bench&foot=${Date.now()}` }); await sleep(1800);
     const base = await js(`const d = ${card}; return [d.querySelectorAll("style").length, d.querySelectorAll("script").length];`);
     // A 600-character reply in the first line\x27s box
     await js(`const d = ${card}, i = d.querySelector(\x27[data-draft="a"]\x27); i.value = "Yes, go ahead and book it. ".repeat(30).slice(0, 600); i.dispatchEvent(new Event("input", { bubbles: true })); return 1;`);

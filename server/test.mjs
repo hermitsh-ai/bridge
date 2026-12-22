@@ -889,6 +889,8 @@ const readmeSentences = md => readmeUnits(md).flatMap(u => u.split(/(?<=[.?!])\s
 const keptSentences = JSON.parse(file("old-readme-sentences.json")).sentences;
 // Replaced on purpose, each with what took its place, so every change can be read here
 const replaced = {
+  // /preview shows the card by itself; the stand-in chat with its tools is at ?bench
+  "To try the card before deploying anything, serve the `card` folder over http and open `preview.html`: a stand-in chat that plays the chat app's side, with a made-up board.": "To try the card before deploying anything, serve the `card` folder over http and open `preview.html?bench`: a stand-in chat that plays the chat app's side, with a made-up board and tools for checking it.",
   // The wording check: Claude is told to act on replies; nothing makes it
   "Each line opens for detail and has a box to reply; one button sends every reply you've typed to Claude, which acts on them and updates the board.": "Each line opens for detail and has a box to reply; one button sends every reply you've typed to Claude, which is told to act on them and update the board.",
   // The plugin adds the connector, so it is no longer optional
@@ -1028,6 +1030,8 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
 {
   const landingWas = JSON.parse(file("old-landing-sentences.json")).sentences;
   const replacedOnLanding = {
+    // /preview shows the card by itself now; the stand-in chat moved to /preview?bench
+    "See the card first, in a stand-in chat with a made-up board.": "See the card first, with a made-up board.",
     "What needs you, and who is on the rest.": "See what's waiting on you, and who's on the rest.",
     "One board for any project, made by Claude.": "One board for any project, made by Claude in your chat.",
     "Every piece of work is one line, with who is on it: a person, a team, or another Claude chat.": "Everything else is one line: who is on it, and where it stands.",
@@ -1114,4 +1118,62 @@ for (const [name, page] of [["landing", front], ["/help", await (await go("/help
 // The privacy page names the counted steps as the pages name them, and says who feedback goes to
 assert.ok(privacyPage.includes("pressing Add to Claude; opening Claude with the first message; Claude connecting; and a board being shown.") && keeps.includes("pressing Add to Claude; opening Claude with the first message; Claude connecting; and a board being shown."), "the counted steps, by the pages' names");
 assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doesn&rsquo;t name."), "privacy: the feedback is given to no one it doesn't name");
+// ── try-it page ──
+// /preview, where every post links, shows the card and nothing else: no stand-in chat, no tools, nothing for developers.
+// After Send it shows the board again by itself, as Claude would: each line that needed you and got a reply is done, and
+// the headline counts down. The stand-in chat with its tools is at /preview?bench, an address only hermitsh uses: linked
+// from nowhere and not in the sitemap.
+{
+  const P = (() => { const w = {}; new Function("window", file("../card/preview-data.js"))(w); return w.PREVIEW; })();
+  const you = b => b.items.filter(it => it.lane === "you").map(it => it.id);
+  const by = (b, id) => b.items.find(it => it.id === id);
+  const doneFirst = b => b.items.filter(it => it.lane === "done").sort((a, c) => a.order - c.order)[0].id;
+  assert.equal(P.board.headline, "Four things need you.", "the demo starts with four");
+  const before = JSON.stringify(P.board);
+  const reply = (id, text) => `- [${id}] ${JSON.stringify(by(P.board, id).title)}: ${text}`;
+  const b1 = P.afterSend(P.board, `Board replies (1):\n${reply("pick-logo", "The second one, with the darker red.")}`, 1);
+  assert.equal(JSON.stringify(P.board), before, "the board before is left as it was");
+  assert.deepEqual(you(b1), ["sign-in-mailer", "cover-paper", "cafe-offer"], "the line answered leaves what needs you");
+  assert.equal(by(b1, "pick-logo").lane, "done", "and is done");
+  assert.equal(doneFirst(b1), "pick-logo", "first in Done, where the folded lane shows it");
+  assert.equal(by(b1, "pick-logo").next, "You: The second one, with the darker red.", "with what you said");
+  assert.equal(by(b1, "pick-logo").due, undefined, "and no longer due");
+  assert.deepEqual([b1.headline, b1.sub, b1.asOf], ["Three things need you.", "The mail service sign-in first.", "2:15 PM"], "the headline counts down");
+  assert.ok(by(b1, "draft-lead-story").lane === "done" && by(b1, "proofread-lead")?.lane === "now" && !by(b1, "name"), "the first time, the others moved on too");
+  const b2 = P.afterSend(b1, `Board replies (3):\n${reply("sign-in-mailer", "Done.")}\n${reply("interview", "Can it wait a week?")}\n- New: Ask Tom about the fair`, 2);
+  assert.deepEqual(you(b2), ["cover-paper", "cafe-offer"], "a second Send counts down again");
+  assert.ok(by(b2, "sign-in-mailer").lane === "done" && !by(b2, "sign-in-mailer").must && !by(b2, "sign-in-mailer").link, "a done line keeps no step only you can take");
+  assert.ok(by(b2, "interview").lane === "now" && by(b2, "interview").next === "You: Can it wait a week?", "a reply on a line that did not need you stays with it");
+  const asked = b2.items.filter(it => it.title === "Ask Tom about the fair");
+  assert.ok(asked.length === 1 && asked[0].lane === "now" && asked[0].team === "Planning", "what you asked becomes a line the planning chat is on");
+  assert.deepEqual([b2.headline, b2.sub], ["Two things need you.", "The cover paper is due Thursday."], "two left");
+  assert.equal(b2.items.filter(it => it.id === "proofread-lead").length, 1, "the others move on only once");
+  const b3 = P.afterSend(b2, `Board replies (1):\n${reply("cover-paper", "Matt.")}`, 3);
+  assert.equal(b3.headline, "One thing needs you.", "one left");
+  const b4 = P.afterSend(b3, `Board replies (1):\n${reply("cafe-offer", "Yes, let it run.\nThe bakery can have the next one.")}`, 4);
+  assert.equal(b4.headline, "Nothing needs you.", "none left");
+  assert.equal(by(b4, "cafe-offer").next, "You: Yes, let it run.\nThe bakery can have the next one.", "a reply on two lines stays whole");
+  // The message is read by the line's id; a title or a reply that looks like another line changes nothing else
+  const odd = P.afterSend(P.board, `Board replies (1):\n- [cover-paper] "A \\"quoted\\" title]: with [brackets]": Matt.\n- [nowhere] "x": y`, 1);
+  assert.ok(by(odd, "cover-paper").lane === "done" && by(odd, "cover-paper").next === "You: Matt.\n- [nowhere] \"x\": y", "only lines on the board are read as replies");
+  assert.deepEqual(you(P.afterSend(P.board, "Board replies (1):\n- New: " + "a".repeat(400), 1)), you(P.board), "asking something moves nothing that needs you");
+  assert.equal(P.afterSend(P.board, "Board replies (1):\n- New: " + "a".repeat(400), 1).items.find(it => it.lane === "now" && it.team === "Planning" && it.title.startsWith("aaa")).title.length, 120, "and its line is no longer than a title");
+
+  // One page, two ways: /preview for everyone, /preview?bench for hermitsh. The shared server lists every page it serves
+  // from assets.files in the sitemap, so the stand-in chat is not one of them.
+  assert.ok(!FILES.some(([, src]) => src === "card/preview.html"), "the stand-in chat is no page of its own");
+  assert.ok(!(await (await get("/sitemap.xml")).text()).includes("bench"), "nor in the sitemap");
+  assert.equal((await get("/preview?bench")).status, 200, "/preview?bench is served");
+  for (const f of ["../site/landing.html", "../site/help.html", "../README.md", "../site/llms.txt", "../docs/board-page.md"]) assert.ok(!file(f).includes("bench"), f + " does not link the stand-in chat");
+  const previewPage = file("../card/preview.html");
+  const markup = previewPage.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "");
+  for (const w of ["Phone width", "Dark", "Start again", "For developers", "stand-in", "Card preview"]) assert.ok(!markup.includes(w), "/preview's own markup has no " + w);
+  assert.ok(previewPage.includes('const bench = new URLSearchParams(location.search).has("bench");'), "the tools are built only at /preview?bench");
+  assert.ok(previewPage.includes('matchMedia("(prefers-color-scheme: dark)")'), "/preview follows the device's light or dark");
+  assert.ok(previewPage.includes("P.afterSend("), "/preview shows the board again after Send");
+  assert.ok(!/stand-in/.test(previewPage.match(/<meta name="claude:search" content="([^"]*)"/)[1]), "the page's description no longer calls it a stand-in chat");
+  assert.ok(file("../site/help.html").includes('<p class="small"><a href="/preview{{VIA}}">See the card first</a>, with a made-up board.</p>'), "/help no longer calls it a stand-in chat");
+  // The tools that drive the stand-in chat go to /preview?bench
+  for (const t of ["../tools/pictures.mjs", "../directory/tools/shoot.mjs", "../tools/card-foot.mjs"]) assert.ok(!/\/preview(`|"|\?(?!bench))/.test(file(t)) && file(t).includes("/preview?bench"), t + " drives /preview?bench");
+}
 console.log("ok: the connector answers as it should");

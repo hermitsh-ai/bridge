@@ -1,5 +1,5 @@
 // node tools/pictures.mjs — makes the README's pictures and the link-preview card, all from made-up content: the card in
-// /preview (a stand-in chat with the made-up "Spring newsletter" board in card/preview-data.js), and the board page from
+// /preview?bench (the stand-in chat with the made-up "Spring newsletter" board in card/preview-data.js), and the board page from
 // its template with a stand-in database. None of it is a real board.
 //
 // It serves the connector from its own process and starts a headless Edge or Chrome (tools/headless.mjs, which also
@@ -142,7 +142,7 @@ async function main() {
     const go = async url => { await cdp("Page.navigate", { url }); await sleep(1600); };
     const shot = async clip => decodePNG(Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: 1 }, captureBeyondViewport: true })).data, "base64"));
     const save = (url, bytes, extra) => { writeFileSync(url, bytes); made.push([fileURLToPath(url), bytes.length, bytes.readUInt32BE(16), bytes.readUInt32BE(20), extra]); };
-    const preview = `${site.origin}/preview`;
+    const preview = `${site.origin}/preview?bench`;               // the stand-in chat, with its tools
     const fresh = async dark => {
       await go(preview);
       await js(`Object.keys(localStorage).filter(k => k.startsWith("bridge")).forEach(k => localStorage.removeItem(k)); return 1;`);
@@ -199,7 +199,7 @@ async function main() {
       await type("The second one"); await sleep(150); await frame(250);
       await type("The second one, with the darker red."); await sleep(150); await frame(800);
       await js(`${inCard} d.querySelector('[data-act="send"]').click(); return 1;`); await sleep(900);
-      // The stand-in chat's own reply, in brackets, is a note for /preview's visitors, not part of the product: not in the loop
+      // The stand-in chat's own reply, in brackets, is a note for checks at /preview?bench, not part of the product: not in the loop
       await js(`document.querySelectorAll(".msg.ai").forEach(m => { if (m.textContent.trim().startsWith("(")) m.remove(); }); return 1;`);
       // Down to the chat's new message, starting just above the top of a line or lane, so no line is cut at the top either:
       // the lowest such start from which the rest of the page still fits
@@ -245,7 +245,7 @@ async function main() {
       const card = async (dark, scale) => {
         await view(W, H, scale);
         await cdp("Storage.clearDataForOrigin", { origin: story.origin, storageTypes: "all" });
-        await go(`${story.origin}/preview`);                                            // that morning, seen first
+        await go(`${story.origin}/preview?bench`);                                            // that morning, seen first
         if (dark) { await js(`document.getElementById("t-dark").click(); return 1;`); await sleep(400); }
         await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);   // the board now
         await js(`document.querySelector("iframe").contentDocument.querySelector('[data-act="full"]').click(); return 1;`); await sleep(1200);

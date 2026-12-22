@@ -40,8 +40,9 @@ To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy
 add `https://<your worker's address>/mcp` to Claude as a custom connector (in a browser, open https://claude.ai/customize/connectors; in the desktop app, choose Customize, then Connectors). It
 needs no sign-in. The Worker also serves a short page about itself at `/` and the card's preview at `/preview`.
 
-To try the card before deploying anything, serve the `card` folder over http and open `preview.html`: a stand-in chat
-that plays the chat app's side, with a made-up board. `node server/test.mjs` checks the connector. `node server/local.mjs` runs it on
+To try the card before deploying anything, serve the `card` folder over http and open `preview.html?bench`: a stand-in
+chat that plays the chat app's side, with a made-up board and tools for checking it. Without `?bench`, the same page shows
+the card by itself, as `/preview` does. `node server/test.mjs` checks the connector. `node server/local.mjs` runs it on
 your own machine, with nothing to install.
 
 `directory/` is the submission pack for Claude's Connectors Directory: every field the portal asks for, the screenshots,

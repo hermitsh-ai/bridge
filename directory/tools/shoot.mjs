@@ -1,5 +1,5 @@
 // Makes the directory screenshots again: serves the connector from this process and starts a headless Edge or Chrome
-// (tools/headless.mjs, which also makes sure it stops and touches no other process), then drives /preview over the
+// (tools/headless.mjs, which also makes sure it stops and touches no other process), then drives /preview?bench (the stand-in chat) over the
 // DevTools protocol in three states, cropped to the card, at twice the pixel density. The first picture of the listing is
 // the card full screen (docs/img/main-light.png), made by tools/pictures.mjs. The site serves all four at /img/directory/.
 //   node directory/tools/shoot.mjs directory/screenshots
@@ -35,7 +35,7 @@ try {
     writeFileSync(`${OUT}/${name}`, small(decodePNG(Buffer.from(r.data, "base64")))); // in 256 colours: the card is flat colour and text
     console.log(name, box);
   };
-  await go(`${site.origin}/preview`);
+  await go(`${site.origin}/preview?bench`);
   await js(`Object.keys(localStorage).filter(k => k.startsWith("bridge")).forEach(k => localStorage.removeItem(k)); location.reload(); return 1;`).catch(() => {});
   await sleep(2000);
   // 2. Shown again later: what moved since you last saw it
