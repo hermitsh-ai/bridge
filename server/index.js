@@ -11,6 +11,9 @@ import feedback from "../site/feedback.html";
 import privacy from "../site/privacy.html";
 import og from "../site/og.png";
 import help from "../site/help.html";
+import favicon from "../site/favicon.ico";
+import favicon32 from "../site/favicon-32.png";
+import touchIcon from "../site/apple-touch-icon.png";
 import cardLight from "../site/img/card-light.png";
 import cardDark from "../site/img/card-dark.png";
 import loopLight from "../site/img/loop-light.gif";
@@ -21,6 +24,9 @@ import { handle } from "./mcp.js";
 
 const files = {
   "/help": { body: help, type: "text/html; charset=utf-8" },
+  "/favicon.ico": { body: favicon, type: "image/x-icon" },
+  "/favicon-32.png": { body: favicon32, type: "image/png" },
+  "/apple-touch-icon.png": { body: touchIcon, type: "image/png" },
   "/img/card-light.png": { body: cardLight, type: "image/png" },
   "/img/card-dark.png": { body: cardDark, type: "image/png" },
   "/img/loop-light.gif": { body: loopLight, type: "image/gif" },

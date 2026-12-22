@@ -242,6 +242,33 @@ assert.ok(ogBytes.length < 1024 * 1024, "under 1 MB");
 assert.equal((await handle(new Request("https://x.test/og.png", { method: "POST" }), assets)).status, 404, "only read, never posted to");
 for (const tag of ['<meta property="og:image" content="https://x.test/og.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
+// Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
+// pixels, each a PNG inside), /favicon-32.png and /apple-touch-icon.png (180). Each is a fixed file kept a day, not for good,
+// so a fix can land. Addresses that are not there still answer 404, and every page names the icons in the same order.
+{
+  const missing = await (await get("/no-such-file.png")).text();
+  const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  for (const [path, type, sizes] of [["/favicon.ico", "image/x-icon", [16, 32, 48]], ["/favicon-32.png", "image/png", [32]], ["/apple-touch-icon.png", "image/png", [180]]]) {
+    const r = await get(path), b = Buffer.from(await r.arrayBuffer());
+    assert.equal(r.status, 200, path + " is there");
+    assert.equal(r.headers.get("content-type"), type, path + " is sent as " + type);
+    assert.equal(r.headers.get("cache-control"), "public, max-age=86400", path + " is kept a day");
+    assert.equal(r.headers.get("x-content-type-options"), "nosniff", path);
+    assert.ok(!b.equals(Buffer.from(missing)), path + " is not the 404 page");
+    if (type === "image/png") assert.ok(b.subarray(0, 8).equals(PNG) && b.readUInt32BE(16) === sizes[0] && b.readUInt32BE(20) === sizes[0], path + ": a PNG, " + sizes[0] + " square");
+    else {
+      assert.deepEqual([b.readUInt16LE(0), b.readUInt16LE(2), b.readUInt16LE(4)], [0, 1, sizes.length], path + ": an icon file holding " + sizes.length + " pictures");
+      sizes.forEach((n, i) => {
+        const e = 6 + 16 * i, len = b.readUInt32LE(e + 8), at = b.readUInt32LE(e + 12), png = b.subarray(at, at + len);
+        assert.deepEqual([b[e], b[e + 1], at + len <= b.length], [n, n, true], path + ": entry " + n);
+        assert.ok(png.subarray(0, 8).equals(PNG) && png.readUInt32BE(16) === n && png.readUInt32BE(20) === n, path + ": the " + n + " pixel picture is a PNG of that size");
+      });
+    }
+  }
+  for (const p of ["/favicon.svg", "/favicon-16.png", "/apple-touch-icon-precomposed.png", "/icon.png", "/img/nothing.png"]) assert.equal((await get(p)).status, 404, p + " still answers 404");
+  for (const f of ["landing.html", "help.html", "privacy.html", "feedback.html"]) assert.ok(file("../site/" + f).includes('<link rel="icon" href="/favicon.ico" sizes="any">\n<link rel="icon" type="image/svg+xml" href="/logo.svg">\n<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">'), f + ": the icon tags, in order");
+  assert.match(file("../wrangler.jsonc"), /"type": "Data", "globs": \[[^\]]*"\*\*\/\*\.ico"/, "the Worker bundles .ico files as bytes");
+}
 // The privacy page: served with its address filled in, and linked from the landing page, llms.txt and the sitemap
 const privacy = await (await get("/privacy")).text();
 assert.ok(privacy.includes("https://bridge.hermitsh.ai/mcp") && !privacy.includes("{{ORIGIN}}"));

@@ -1,11 +1,15 @@
 // The connector site's further pages and pictures, served through assets.files in server/rpc.js: the address, the file
 // in this repository, and its type. server/index.js imports the same files for the Worker; a test keeps the two in step.
 // The pictures are the landing page's own, in site/img, under the README's rule: a picture never changes under a name
-// once given out, since browsers keep it a day.
+// once given out, since browsers keep it a day. The icons, beside site/logo.svg, are at the addresses browsers and
+// directories ask for, so they keep their names; they too are kept a day, so a fix can land.
 import { readFileSync } from "node:fs";
 
 export const FILES = [
   ["/help", "site/help.html", "text/html; charset=utf-8"],
+  ["/favicon.ico", "site/favicon.ico", "image/x-icon"],
+  ["/favicon-32.png", "site/favicon-32.png", "image/png"],
+  ["/apple-touch-icon.png", "site/apple-touch-icon.png", "image/png"],
   ["/img/card-light.png", "site/img/card-light.png", "image/png"],
   ["/img/card-dark.png", "site/img/card-dark.png", "image/png"],
   ["/img/loop-light.gif", "site/img/loop-light.gif", "image/gif"],

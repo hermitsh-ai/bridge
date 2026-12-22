@@ -14,6 +14,9 @@
 - `tools/pictures.mjs`: makes `docs/img/`, the landing page's own pictures in `site/img/`, and `site/og.png` again, from
   made-up content. It needs Edge or Chrome and
   nothing else, and takes several minutes. Deploy the Worker again after `site/og.png` changes.
+- `tools/icons.mjs`: makes `site/favicon.ico` (16, 32 and 48 pixels), `site/favicon-32.png` and
+  `site/apple-touch-icon.png` (180) again from `site/logo.svg`, through the same headless browser. At 16 pixels the lines are
+  drawn heavier so they don't fade; everything else is the logo as it is.
 - `tools/headless.mjs`: what that script and `directory/tools/shoot.mjs` share. It serves the connector from the
   script's own process, and starts a headless browser on a profile folder of its own in the temp folder. It stops only
   processes started with that folder, on exit, on Ctrl+C, and at the start of the next run if one was killed.
