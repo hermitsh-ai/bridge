@@ -16,7 +16,7 @@ Every field is optional. Leave one out and the page uses its default.
 | `heading` | The heading | `What's going on` |
 | `coordinator` | Who the page rings, as it reads in a sentence: "Ask or tell ___ something", "Waiting for ___." | `the coordinating chat` |
 | `teams` | The teams in order, for the row of chips. Each is a name, or `{ "name", "short", "chat" }`: `short` is the label on a line, `chat` is the name used in "Only you, in the ___ chat:". The first team is also where a line with no team belongs. | the teams in the order they first appear in `items`, each labelled with its full name |
-| `storageKey` | The key this browser keeps your drafts (words and ticks), the open lane and the comment thread under, so two boards never share them. Letters, digits, `.`, `_` and `-`. | `bridge` |
+| `storageKey` | The key this browser keeps your drafts (words and ticks), the open lane, the comment thread and the last answer it showed you under, so two boards never share them. Letters, digits, `.`, `_` and `-`. | `bridge` |
 
 When the database can't be reached at all, `meta/board` can't be read either, so the few messages shown then use the
 defaults.

@@ -699,7 +699,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.0", sha256: "a24175aac9d405bbfd16dec3705777b73d3871239d234bcf6a3d804055e50384" };
+const PLUGIN_LOCK = { version: "0.4.0", sha256: "044152e898ac46e4bcdd7d4024aa605e53c5d50f2b5498828d050b82d3cfbde0" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -760,7 +760,7 @@ assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out u
   assert.ok(flat(file("../docs/developers.md")).includes("On 22 December 2026, hermitsh installed `hermitsh-bridge@hermitsh-bridge` from GitHub, beside Answers Are In's plugin, and both worked."), "developers: installed from GitHub, beside Answers Are In's plugin");
 }
 for (const line of ["It shows the board as it stands. The connector stores nothing from your board.", "the plugin adds its own files and the Bridge connector. No program runs.",
-  "**In your browser:** the card and the page keep your unsent replies and which lines they have shown you. The card drops each once it is 30 days old, the next time a card opens; the page drops them once its board has gone 30 days unused, the next time it opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
+  "**In your browser:** the card and the page keep your unsent replies and which lines and answers they have shown you. The card drops each once it is 30 days old, the next time a card opens; the page drops them once its board has gone 30 days unused, the next time it opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
   "Made by Woods LLC (hermitsh).", "when Claude shows the board as a card, its lines pass through the connector"]) assert.ok(pluginReadme.includes(line), "plugin README: " + line);
 for (const old of ["keeps no board.", "nothing is installed", "which works as hermitsh"]) assert.ok(!pluginReadme.includes(old), "plugin README still says: " + old);
 assert.ok(file("../site/llms.txt").includes("the server keeps no board"), "llms.txt");
@@ -880,7 +880,16 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.deepEqual(sent.map(d => [d.key, d.text, d.tick]), [["", "Something new", undefined], ["a", "Done. The second one", true], ["b", "Done.", true], ["c", "Later", false]]);
   assert.ok(sent.every(d => !d.tick || d.text === "Done." || d.text.startsWith("Done. ")), "a tick sends Done. and nothing else of its own");
   // The tick is kept as drafts are, and swept with them
-  assert.ok(pageSource.includes('["lanes", "drafts", "ticks", "thread", "seen", "bridge-at"]'), "the sweep drops ticks too");
+  assert.ok(pageSource.includes('["lanes", "drafts", "ticks", "thread", "seen", "topseen", "bridge-at"]'), "the sweep drops ticks and the last answer seen too");
+  // The box at the top: one small line for its latest message only; an answer once seen isn't shown on the next visit
+  const topOf = (seen, shown) => new Function("topSeen", "topShown", pageBetween("  function topReply(", "  // ── end top answer ──") + "\nreturn topReply;")(seen, shown);
+  const sentR = { id: "r1", status: "new" }, doneR = { id: "r2", status: "done", answer: "Friday." };
+  assert.equal(topOf("", {})([doneR, sentR]), sentR, "the latest message, waiting");
+  assert.equal(topOf("", {})([sentR, doneR]), doneR, "an answer not seen before is shown");
+  assert.equal(topOf("r2", { r2: true })([sentR, doneR]), doneR, "and stays for the rest of that visit");
+  assert.equal(topOf("r2", {})([sentR, doneR]), null, "but not on the next visit");
+  assert.equal(topOf("", {})([]), null);
+  assert.ok(pageBetween("  function renderAsks()", "  function renderBar(").includes("var top = topReply(repliesFor(\"\"));"), "the top shows one line, not every reply");
   assert.ok(pageSource.includes('hot.snapshot(function () { return { drafts: drafts, ticks: Object.keys(ticks), ask: $("ask").value, open: openRows }; });'), "a new version of the page keeps ticks");
   // The tick: its own control beside the line, never inside its summary, with a name to say
   const rowSrc = pageBetween("  function rowNode(it, lane) {", "  // ── board one line open ──");

@@ -6,7 +6,8 @@
 //    opening the line; it counts in "Send all (n)", survives a reload, and can be unticked;
 //  - a save that fails leaves the ticks ticked and unsent; a save that works sends exactly "Done." for a ticked line, and
 //    "Done." then the words for a line with both, in one batch and one ring, and the ticks then show as sent;
-//  - a sent reply shows that it was sent, never the person's words back.
+//  - a sent reply shows that it was sent, never the person's words back;
+//  - the box at the top shows one small line for its latest message: sent, then the answer for that visit only.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { browser, clearEarlier, sleep } from "./headless.mjs";
@@ -31,7 +32,10 @@ const server = createServer((q, r) => {
     var docs = ${data(items)}.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; });
     var meta = ${data(meta)};
     var db = {
-      collection: function (name) { return { onSnapshot: function (cb) { setTimeout(function () { cb({ docs: name === "items" ? docs : [] }); }, 40); } }; },
+      collection: function (name) { return { onSnapshot: function (cb) {
+        if (name === "inbox") window.__inboxCb = cb;
+        setTimeout(function () { cb({ docs: name === "items" ? docs : name === "inbox" ? window.__inboxDocs() : [] }); }, 40);
+      } }; },
       doc: function (path) { return {
         onSnapshot: function (cb) { setTimeout(function () { cb({ exists: true, data: function () { return meta; } }); }, 50); },
         set: function (v) { if (window.__fail) return Promise.reject(new Error("no")); window.__writes.push({ path: path, v: v }); return Promise.resolve(); }
@@ -39,6 +43,9 @@ const server = createServer((q, r) => {
     };
     var comments = { canSendToClaude: async function () { return "available"; }, anchorFor: async function () { return {}; },
       sendToClaude: async function (m) { window.__rang.push(m.text); return { threadId: "t1" }; } };
+    // The inbox the page reads: kept for the tab, so a reload reads it again; __deliver sets it and tells the page
+    window.__inboxDocs = function () { return JSON.parse(sessionStorage.getItem("__inbox") || "[]").map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; }); };
+    window.__deliver = function (rows) { sessionStorage.setItem("__inbox", JSON.stringify(rows)); if (window.__inboxCb) window.__inboxCb({ docs: window.__inboxDocs() }); };
     window.claude = { use: async function (n) { return n === "db" ? db : n === "comments" ? comments : null; } };
   })();</script>`;
   r.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
@@ -66,7 +73,7 @@ try {
     await cdp("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: touch });
     await cdp("Emulation.setTouchEmulationEnabled", { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
     await cdp("Page.navigate", { url }); await sleep(900);
-    await js(`localStorage.clear(); return 1;`);
+    await js(`localStorage.clear(); sessionStorage.clear(); return 1;`);
     await cdp("Page.navigate", { url }); await sleep(1200);
 
     let s = await state();
@@ -129,6 +136,24 @@ try {
     const shown = await js(`return { said: [...document.querySelectorAll("details.row[open] .said")].map(p => p.textContent), name: document.querySelector('[data-key="tick:a"]').getAttribute("aria-label") };`);
     check(s.sent.join() === "a,b,c" && s.send === "Send all (0)" && shown.name === "Done, sent: Sign the lease", `afterwards the ticks show as sent ("${shown.name}")`);
     check(shown.said.length > 0 && shown.said.every(t => /^Sent /.test(t) && !t.includes("Signed it this morning")), `the open line says it was sent, not your words back: "${shown.said[0]}"`);
+    // The box at the top: its latest message gets one small line, sent and then answered, and the answer goes after one visit
+    await js(`const i = document.getElementById("ask"); i.focus(); return 1;`);
+    await cdp("Input.insertText", { text: "Can we move the van to Friday?" }); await sleep(200);
+    await js(`window.__writes = []; document.getElementById("send-all").click(); return 1;`); await sleep(900);
+    const top = () => js(`return [...document.querySelectorAll("#asks .said.top")].map(p => p.textContent);`);
+    const asked = await js(`return window.__writes.map(w => ({ id: w.path.split("/")[1], v: w.v }));`);
+    let t = await top();
+    check(t.length === 1 && /^Sent .*Waiting for the moving chat\.$/.test(t[0]) && !t[0].includes("Friday?"), `the top shows one small line while it waits: "${t[0]}"`);
+    const rows = asked.map(a => ({ id: a.id, ...a.v, status: "done", answer: "Yes: the van is moved to Friday." }));
+    await js(`window.__deliver(${JSON.stringify(rows)}); return 1;`); await sleep(400);
+    t = await top();
+    check(t.length === 1 && t[0] === "Answer: Yes: the van is moved to Friday.", `then the answer, once: "${t[0]}"`);
+    await cdp("Page.reload", {}); await sleep(1400);
+    t = await top();
+    check(t.length === 0, "on the next visit the answer is gone from the top");
+    await js(`window.__deliver(${JSON.stringify(rows)}.concat([{ id: "rzz", item: "", title: "", text: "And the boxes?", at: Date.now(), status: "new", batch: "b2" }])); return 1;`); await sleep(400);
+    t = await top();
+    check(t.length === 1 && /^Sent .*Waiting for/.test(t[0]), "a newer message takes its place at once");
     check((await js("return window.__errors.length;")) === 0, "no script errors on the page");
   }
 } finally { await web.close(); server.close(); }

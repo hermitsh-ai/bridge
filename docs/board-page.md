@@ -151,7 +151,8 @@ board page up to date". It keeps the same link, its lines and your replies, and 
 - **The tick** beside a line that isn't finished is a draft too: "Done." for that line. It counts in "Send all (n)",
   survives closing the board, and can be unticked until it is sent. A line with a tick and words sends both as one
   reply: "Done." and then the words. Once sent, the tick shows as sent; if it didn't save, it stays ticked.
-- **The box at the top** is for something new, not tied to a line. It's one more draft.
+- **The box at the top** is for something new, not tied to a line. It's one more draft. Its latest message shows one
+  small line under it: sent and waiting, then the answer, for that visit only.
 - **"Send all (n)"** beside it sends every draft at once. Each becomes one `inbox` document, all sharing one `batch`
   id. Then the page rings Claude once, with a comment listing them:
 

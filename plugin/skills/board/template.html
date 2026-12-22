@@ -70,6 +70,7 @@ h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-trans
 .said b { font-weight: 500; color: var(--ink); }
 .said.is-bad { color: var(--you); }
 #asks { display: flex; flex-direction: column; gap: 0.125rem; }
+.said.top { font: 400 0.6875rem/1.35 var(--label); }
 
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; padding: 0.3125rem 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ghost); font: 400 0.6875rem/1.3 var(--label); font-variant-numeric: tabular-nums; }
 .bar b { font-weight: 500; }
@@ -233,6 +234,7 @@ summary::-webkit-details-marker { display: none; }
   function stamp() { if (store) { try { localStorage.setItem(sk("bridge-at"), String(Date.now())); } catch (e) {} } }
   function saveLanes() { if (store) { try { localStorage.setItem(sk("lanes"), JSON.stringify(openLanes)); } catch (e) {} stamp(); } }
   function saveDrafts() { if (store) { try { localStorage.setItem(sk("drafts"), JSON.stringify(drafts)); } catch (e) {} stamp(); } }
+  function saveTopSeen() { if (store) { try { localStorage.setItem(sk("topseen"), topSeen); } catch (e) {} stamp(); } }
   function saveTicks() { if (store) { try { localStorage.setItem(sk("ticks"), JSON.stringify(Object.keys(ticks))); } catch (e) {} stamp(); } }
   function keepThread(id) { thread = id || null; if (store) { try { if (thread) localStorage.setItem(sk("thread"), thread); else localStorage.removeItem(sk("thread")); } catch (e) {} stamp(); } }
 
@@ -251,7 +253,7 @@ summary::-webkit-details-marker { display: none; }
         var at = Number(localStorage.getItem(m[0]));
         if (!(at > 0 && now - at < KEEP_FOR)) stale.push(m[1]);
       }
-      stale.forEach(function (p) { ["lanes", "drafts", "ticks", "thread", "seen", "bridge-at"].forEach(function (n) { localStorage.removeItem(p + "-" + n); }); });
+      stale.forEach(function (p) { ["lanes", "drafts", "ticks", "thread", "seen", "topseen", "bridge-at"].forEach(function (n) { localStorage.removeItem(p + "-" + n); }); });
     } catch (e) {}
   }
   // ── end board sweep ──
@@ -267,6 +269,7 @@ summary::-webkit-details-marker { display: none; }
       if (saved && typeof saved === "object") savedLanes = LANES.filter(function (l) { return saved[l.id] === true; }).map(function (l) { return l.id; });
     } catch (e) {}
     try { thread = localStorage.getItem(sk("thread")) || null; } catch (e) {}
+    try { topSeen = localStorage.getItem(sk("topseen")) || ""; } catch (e) {}
     var typed = drafts;
     drafts = Object.create(null);
     try {
@@ -404,6 +407,18 @@ summary::-webkit-details-marker { display: none; }
     }
     return p;
   }
+  // ── top answer ──
+  // The box at the top gets one small line under it, for its latest message only: "Sent ... Waiting for ..." until it
+  // is answered, then the answer, for the rest of this visit. An answer shown once isn't shown on the next visit, and a
+  // newer message replaces it at once. The top of the page stays the headline, the box and the counts.
+  var topSeen = "", topShown = Object.create(null);
+  function topReply(list) {
+    var r = list[list.length - 1];
+    if (!r) return null;
+    if (r.status === "done" && r.id === topSeen && !topShown[r.id]) return null;
+    return r;
+  }
+  // ── end top answer ──
   // A "Done." sent for a line and not yet handled: its tick shows as sent.
   function tickSent(it) { return repliesFor(it.id).some(function (r) { return r.status !== "done" && /^Done\./.test(str(r.text)); }); }
   function setTick(key, on) {
@@ -737,7 +752,13 @@ summary::-webkit-details-marker { display: none; }
     var box = $("asks");
     box.textContent = "";
     if (status && status.text) box.appendChild(el("p", "said" + (status.bad ? " is-bad" : ""), status.text));
-    repliesFor("").forEach(function (r) { box.appendChild(saidNode(r)); });
+    var top = topReply(repliesFor(""));
+    if (top) {
+      var p = saidNode(top);
+      p.className = "said top";
+      box.appendChild(p);
+      if (top.status === "done" && !topShown[top.id]) { topShown[top.id] = true; topSeen = top.id; saveTopSeen(); }
+    }
     box.hidden = !box.childNodes.length;
   }
 
