@@ -343,9 +343,20 @@ assert.ok(file("../README.md").includes("An independent app. Not made or endorse
 assert.ok(file("../README.md").includes("hermitsh uses Claude, made by Anthropic, to read and answer feedback and to read the counts."), "the README says who reads feedback");
 assert.match(file("../LICENSE"), /^Copyright \(c\) 2026 Woods LLC$/m);
 for (const [name, html] of [["landing", front], ["privacy", privacyPage], ["feedback", feedbackForm]]) assert.ok(!/official|partner|powered by|™|®/i.test(html.replace(/<[^>]+>/g, " ")), name + ": no claim of endorsement, no trademark symbol");
-// What hermitsh can see in Cloudflare's dashboard, as Counsel's item 20 words it
-assert.ok(privacyPage.includes("In Cloudflare&rsquo;s dashboard, for up to 31 days, hermitsh can see which addresses on this site were asked for, by what kind of browser, how many requests failed and how much computing time they used. For a request that Cloudflare&rsquo;s security rules stopped, it can also see the IP address it came from. Not what they held."), "Counsel item 20");
-assert.ok(!privacyPage.includes("hermitsh sees counts"), "the old sentence is gone");
+// What hermitsh can see in Cloudflare's dashboard: every request's IP address, as Security found (not only stopped ones)
+assert.ok(privacyPage.includes("In Cloudflare&rsquo;s dashboard, for up to 31 days, hermitsh can see each request to this site: the page asked for, the time, the IP address and country it came from, the kind of browser and device, and whether it failed. Not what it held. When Claude&rsquo;s own apps call the connector, that IP address is Anthropic&rsquo;s, not yours."), "what hermitsh can see");
+assert.ok(privacyPage.includes("<p>hermitsh&rsquo;s routine reading of the numbers uses counts only and never looks up an address; an address is looked at only to investigate abuse.</p>"), "how it reads them");
+for (const old of ["hermitsh sees counts", "security rules stopped, it can also see", "address of a request Cloudflare"]) {
+  for (const [name, text] of [["privacy", privacyPage], ["landing", front], ["README", file("../README.md")], ["plugin README", file("../plugin/README.md")]]) assert.ok(!text.includes(old), name + " still says: " + old);
+}
+// "No address" and "nothing about who" are said of the counts only, next to where an address does exist
+assert.ok(privacyPage.includes("The counts hold nothing else: no address, no browser, no text from a board. Cloudflare&rsquo;s own request log, below, does hold addresses."));
+assert.ok(front.includes("The counts hold nothing about who you are; Cloudflare&rsquo;s request log, above, does."));
+assert.ok(front.includes("logs each request for up to 31 days: the page, the time, the IP address and country, the kind of browser, and whether it failed"));
+assert.ok(!/nothing about who\.<\/p>|keeps nothing\./.test(front), "the landing page says no bare 'nothing about who' or 'keeps nothing'");
+assert.ok(file("../README.md").includes("each request: the page, the time, the IP\naddress and country"), "README");
+assert.ok(file("../plugin/README.md").includes("keeps its own log of each request for up to 31 days, IP address included"), "plugin README");
+assert.ok(file("../site/llms.txt").includes("the server keeps no board"), "llms.txt");
 // Counsel item 21: a deletion is asked for through the form, which hermitsh reads, not by mail only the owner reads
 assert.ok(privacyPage.includes("To have something you sent deleted sooner, send another message through <a href=\"/feedback\">the form</a>. Say roughly when you sent it and what it said."), "Counsel item 21");
 assert.ok(!/deleted sooner, write to/.test(privacyPage), "no page promises a deletion by mail");

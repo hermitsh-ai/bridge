@@ -104,8 +104,10 @@ The card shows the board as it stood when Claude showed it. The page is the live
 
 hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in Claude, open Settings, then Connectors, add a custom connector and
 paste that address. It needs no sign-in, and [https://bridge.hermitsh.ai](https://bridge.hermitsh.ai) has a preview of the card to try first.
-hermitsh, as its operator, can see in Cloudflare's dashboard for up to 31 days which addresses were asked for, by what
-kind of browser, how many failed, and the IP address of a request Cloudflare's security rules stopped; never the board in them.
+hermitsh, as its operator, can see in Cloudflare's dashboard for up to 31 days each request: the page, the time, the IP
+address and country, the kind of browser and device, and whether it failed; never the board in it. When Claude's own apps
+call the connector, that address is Anthropic's. hermitsh's routine reading uses counts only; an address is looked at only
+to investigate abuse.
 
 To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and
 add `https://<your worker's address>/mcp` to Claude as a custom connector (in Claude: Settings, then Connectors). It
@@ -182,7 +184,7 @@ a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.
 - The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each after 30 days.
 - The hosted connector's full privacy page is at https://bridge.hermitsh.ai/privacy.
 - The card's connector is separate, and what it sees is set out under "The card in the chat". Whoever runs a connector can see its requests' addresses and browsers in its host's logs, but not what they held.
-- **Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown. Each count is the name of the step and the time. When a page is opened or a button pressed there, it also counts the full name of the site the link came from, such as news.example.com; "direct" when there was none; and "other" when it is not a public site: a file on your computer, or a name that only works inside a private network. Never the page on that site, never an address. Nothing else: no address, no browser, no text from a board. Visits by crawlers and other programs that identify themselves are left out. Workers Analytics Engine keeps the counts for three months. The one connector for both tools, at connect.hermitsh.ai, counts its own two steps, pressing its add link and Claude connecting, by step name only.
+- **Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown. Each count is the name of the step and the time. When a page is opened or a button pressed there, it also counts the full name of the site the link came from, such as news.example.com; "direct" when there was none; and "other" when it is not a public site: a file on your computer, or a name that only works inside a private network. Never the page on that site, never an address. The counts hold nothing else: no address, no browser, no text from a board; Cloudflare's own request log does hold addresses (above). Visits by crawlers and other programs that identify themselves are left out. Workers Analytics Engine keeps the counts for three months. The one connector for both tools, at connect.hermitsh.ai, counts its own two steps, pressing its add link and Claude connecting, by step name only.
 - hermitsh uses Claude, made by Anthropic, to read and answer feedback and to read the counts. Leave out anything you wouldn't want Claude to see.
 
 ## If something goes wrong

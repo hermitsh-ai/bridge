@@ -9,9 +9,9 @@
 <link rel="canonical" href="{{ORIGIN}}/">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="For AI assistants">
 <meta property="og:title" content="Bridge: who is on what, on one board Claude keeps">
-<meta property="og:description" content="One board that shows who is on what, kept by Claude and shown as a card in the chat. Free, no account, keeps nothing.">
+<meta property="og:description" content="One board that shows who is on what, kept by Claude and shown as a card in the chat. Free, no account, keeps no board.">
 <meta property="og:url" content="{{ORIGIN}}/">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Bridge", "url": "{{ORIGIN}}/", "description": "One board that shows who is on what, kept by Claude and shown as a card in the chat. Free, no account, keeps nothing.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any (inside Claude and other chat apps that support MCP Apps)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "hermitsh", "url": "https://hermitsh.ai"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Bridge", "url": "{{ORIGIN}}/", "description": "One board that shows who is on what, kept by Claude and shown as a card in the chat. Free, no account, keeps no board.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any (inside Claude and other chat apps that support MCP Apps)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "hermitsh", "url": "https://hermitsh.ai"}}</script>
 <style>
 :root { color-scheme: light dark; --paper: #f5f2eb; --text: #141414; --secondary: #4d4d4d; --muted: #666; --rule: rgba(0,0,0,.15); --red: #8c2e26;
   --serif: Charter, "Bitstream Charter", "Iowan Old Style", ui-serif, Georgia, serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
@@ -81,10 +81,10 @@ footer p { margin: 0 0 .375rem; }
 <p class="small">On a free Claude plan you can add one custom connector. On a Team or Enterprise plan, only an owner can add one. To remove it: Settings, Connectors, then remove.</p>
 
 <p class="label">What it keeps</p>
-<p>No board, on hermitsh&rsquo;s side. The connector has no accounts, writes no board anywhere and writes no logs. Claude sends it the board as it stands, it hands back the card, and your replies go from the card into your chat and nowhere else.</p>
-<p>It does see what Claude sends it, for as long as it takes to answer. It can do one thing only, show this card: it cannot read your chats or your files. Cloudflare, which runs it, records the time and address of each request, but not what it held. For up to 31 days hermitsh can see which pages were asked for and by what kind of browser, and the address of a request Cloudflare&rsquo;s security rules stopped.</p>
+<p>No board, on hermitsh&rsquo;s side. The connector has no accounts, writes no board anywhere and writes no logs of its own. Claude sends it the board as it stands, it hands back the card, and your replies go from the card into your chat and nowhere else.</p>
+<p>It does see what Claude sends it, for as long as it takes to answer. It can do one thing only, show this card: it cannot read your chats or your files. Cloudflare, which runs it, logs each request for up to 31 days: the page, the time, the IP address and country, the kind of browser, and whether it failed, but not what it held. hermitsh can read that log, and looks at an address only to investigate abuse. When Claude&rsquo;s own apps call the connector, the address is Anthropic&rsquo;s, not yours.</p>
 <p>The one exception is the <a href="/feedback">feedback form</a>: what you choose to send there is read by hermitsh. What you send is kept for up to a year, then deleted. In your own browser, the card keeps your unsent replies, the replies you sent from it, and which lines it has shown you. They stay on your device, and are dropped the next time a card opens after 30 days unused.</p>
-<p>hermitsh counts how many people get to each step, from opening this page to seeing a first board: a step name, the time and the full name of the site you came from, nothing about who.</p>
+<p>hermitsh counts how many people get to each step, from opening this page to seeing a first board: a step name, the time and the full name of the site you came from. The counts hold nothing about who you are; Cloudflare&rsquo;s request log, above, does.</p>
 <p>All of it, in detail: <a href="/privacy">privacy</a>.</p>
 
 <p class="label">For a board that lasts</p>
