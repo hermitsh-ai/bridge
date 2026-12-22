@@ -345,23 +345,32 @@ assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", 
 const home = await (await get("/")).text();
 assert.ok(!home.includes("{{"), "the landing page is filled in");
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
-// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-2.png
+// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-3.png
 for (const p of ["/og.png", "/img/og-board.png"]) assert.equal((await get(p)).status, 404, p + " is no longer served");
 // The picture link previews show now: the whole board, 1280 by 640, under 1 MB, one of the site's own pictures, saying
-// "Made-up content" under the address. The one before it, og-main.png, still answers, unchanged, for previews already shared.
-assert.equal((await get("/img/og-main.png")).status, 200, "the previous link preview is still served");
+// "Made-up content" under the address. The ones before it, og-main.png and og-main-2.png, still answer, unchanged, for
+// previews already shared.
+for (const p of ["/img/og-main.png", "/img/og-main-2.png"]) assert.equal((await get(p)).status, 200, p + ", a previous link preview, is still served");
+assert.ok(file("../tools/social.html").includes('<img src="../docs/img/main-2-light.png" alt="">'), "the link preview shows the main picture the README shows");
 assert.ok(file("../tools/social.html").includes('<div class="site">bridge.hermitsh.ai</div>\n    <p class="made">Made-up content</p>'), "the card says Made-up content after the address");
 {
-  const now = await get("/img/og-main-2.png"), bytes = Buffer.from(await now.arrayBuffer());
+  const now = await get("/img/og-main-3.png"), bytes = Buffer.from(await now.arrayBuffer());
   assert.equal(now.status, 200);
   assert.equal(now.headers.get("content-type"), "image/png");
   assert.equal(now.headers.get("content-security-policy"), "default-src 'none'");
-  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-2.png", import.meta.url))), "it is site/img/og-main-2.png");
+  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-3.png", import.meta.url))), "it is site/img/og-main-3.png");
   assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1280, 640]);
   assert.ok(bytes.length < 1024 * 1024, "under 1 MB");
 }
-for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-2.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
+for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-3.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
+// The demo, where posts link, has the same link preview, filled in
+{
+  const demo = await (await get("/preview")).text();
+  assert.ok(!demo.includes("{{"), "/preview is filled in");
+  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-3.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
+    assert.ok(demo.includes(tag), "/preview: " + tag);
+}
 // Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
 // pixels, each a PNG inside), /favicon-32.png and /apple-touch-icon.png (180). Each is a fixed file kept a day, not for good,
 // so a fix can land. Addresses that are not there still answer 404, and every page names the icons in the same order.
@@ -1100,6 +1109,7 @@ const SITE_PICTURES = {
   "main-light-2x.png": "3eea01b829dfa85a1f772dc76ac067258b0164a24d91b717aea63c650b75952f",
   "main-light.png": "f111a68b12fd2eb32082f8bb7faaa35f34ca50102b5ad1fc5eee49b802f50157",
   "og-main-2.png": "2c92d39ba1ee51c894b98c5c88ff6a0a050ed6720a9be3d5a0bc1518e6aefd89",
+  "og-main-3.png": "c9f213918f8744e40ccdc5c7de8d3c620737d852c2e790c1aebf4bda5823c8a2",
   "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {

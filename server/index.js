@@ -22,6 +22,7 @@ import main2Light2x from "../site/img/main-2-light-2x.png";
 import main2Dark2x from "../site/img/main-2-dark-2x.png";
 import ogMain from "../site/img/og-main.png";
 import ogMain2 from "../site/img/og-main-2.png";
+import ogMain3 from "../site/img/og-main-3.png";
 import loop3Light from "../site/img/loop-3-light.gif";
 import loop3Dark from "../site/img/loop-3-dark.gif";
 import still3Light from "../site/img/loop-3-still-light.png";
@@ -55,6 +56,7 @@ const files = {
   "/img/main-2-dark-2x.png": { body: main2Dark2x, type: "image/png" },
   "/img/og-main.png": { body: ogMain, type: "image/png" },
   "/img/og-main-2.png": { body: ogMain2, type: "image/png" },
+  "/img/og-main-3.png": { body: ogMain3, type: "image/png" },
   "/img/loop-3-light.gif": { body: loop3Light, type: "image/gif" },
   "/img/loop-3-dark.gif": { body: loop3Dark, type: "image/gif" },
   "/img/loop-3-still-light.png": { body: still3Light, type: "image/png" },

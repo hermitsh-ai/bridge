@@ -63,10 +63,11 @@ The loop has five frames over 5.55 seconds, holds the last for two seconds, and 
 the card complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
 only `.gif` for moving pictures, and lets a reader stop them or follow the computer's reduced-motion setting.
 
-The link-preview card is `site/img/og-main-2.png` (1280 x 640, 204 KB), made from `tools/social.html` with `ONLY=og`,
-after the main picture; under the address it says "Made-up content", since a link preview travels without the page's
-caption. The Worker serves it at `/img/og-main-2.png`, and the landing page names it as its `og:image`. The one before
-it, `og-main.png`, is still served unchanged, for previews already shared.
+The link-preview card is `site/img/og-main-3.png` (1280 x 640), made from `tools/social.html` with `ONLY=og`, after the
+main picture, `main-2-light.png`; under the address it says "Made-up content", since a link preview travels without the
+page's caption. The Worker serves it at `/img/og-main-3.png`, and the landing page and `/preview` name it as their
+`og:image`. The ones before it, `og-main.png` and `og-main-2.png` (the board before Waiting on and Queued), are still
+served unchanged, for previews already shared.
 The same file is meant for the repository's social preview, which is set by hand on GitHub's settings page. Its alt
 text: Bridge. See what's waiting on you, and who's on the rest. Beside the words, a whole board with made-up content. The link previews before it (`/og.png`, `/img/og-board.png`) are no longer served.
 
