@@ -28,6 +28,12 @@ picture script at a time, and one run of each.
 | `since-light.png`, `since-dark.png` | 1652 x 1231 | 61, 62 KB | `docs/board-page.md` | The card shown again later. One thing needs you now, and since you last saw it one line is new, two moved and one is gone. |
 | `board-page.png` | 1600 x 778 | 43 KB | `docs/board-page.md` | The board page for a made-up spring newsletter: every lane at once, a chip for each team, a box to tell the planning chat something, and one new line and three moved since you last looked. |
 
+The landing page has its own pictures in `site/img/`, served at `/img/`: the card close up at most 1,040 pixels wide
+(`card-*.png`), and the loop with the page's paper colour behind the chat (`loop-*.gif`), with a still of its first
+frame (`loop-still-*.png`) shown until it is on screen, after Pause, and to anyone who asks for less motion or less
+data. `node tools/pictures.mjs` with `ONLY=site` makes them. `SITE_PICTURES` in `server/test.mjs` holds their hashes, under
+the same rule.
+
 The loop has five frames over 5.55 seconds, holds the last for two seconds, and plays without end. Its first frame is
 the card complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
 only `.gif` for moving pictures, and lets a reader stop them or follow the computer's reduced-motion setting.

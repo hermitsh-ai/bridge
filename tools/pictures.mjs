@@ -8,12 +8,14 @@
 //   docs/img/reply-*.png                       that line with a reply typed, not sent
 //   docs/img/since-*.png                       the board shown again later, saying what moved
 //   docs/img/using-the-card-2-*.gif            a reply typed and sent, then the next showing; loops
+//   site/img/card-*.png, loop-*.gif, loop-still-*.png   the landing page's own: the card at most 1,040 wide, and the
+//                                              loop on the page's paper colour (ONLY=site)
 //   docs/img/board-page.png                    the plugin's board page
 //   site/og.png                                the 1280 x 640 card for link previews, also the GitHub social preview
 // The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
 // and edge drawn by the browser around the cut, and clear outside them. PNGs are cut to 256 colours and the GIF is
 // encoded here (both from Answers Are In's tools/pictures.mjs, with transparency added), so nothing needs installing.
-// Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,board,loop,og picks parts (all by default):
+// Set BROWSER to the browser's path if Edge or Chrome is somewhere else. ONLY=stills,board,loop,site,og picks parts (all by default):
 // the whole run takes several minutes, most of it the browser drawing at 3.43 density. ORG_OUT, if set, is where the picture for the
 // hermitsh organisation page goes (1200 x 676, with a clear margin); it is not part of this repository.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -260,11 +262,11 @@ async function main() {
 
     // The loop, light and dark, at the same narrow width: a reply typed and sent, then the next showing, held two seconds.
     // The first frame is the card complete on its own. The stand-in chat's own toolbar and notes are hidden.
-    for (const theme of want("loop") ? ["light", "dark"] : []) {
+    const makeLoop = async (theme, dir, name, paper) => {
       const W = WIDTH, H = 560, frames = [];
       await view(W, H, 2);
       await fresh(theme === "dark");
-      await js(`const st = document.createElement("style"); st.textContent = ".tools, .demo, .log { display: none !important; }"; document.head.appendChild(st); scrollTo(0, 0); return 1;`); await sleep(400);
+      await js(`const st = document.createElement("style"); st.textContent = ".tools, .demo, .log { display: none !important; }"; document.head.appendChild(st); ${paper ? `document.documentElement.style.background = document.body.style.background = "${paper}";` : ""} scrollTo(0, 0); return 1;`); await sleep(400);
       // Each frame ends between two lines, never through one: halfway between the lowest message, line or lane that fits
       // and whatever comes next
       const edge = () => js(`${inCard} const ir = ifr.getBoundingClientRect();
@@ -289,9 +291,28 @@ async function main() {
       await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
       await js(`scrollTo(0, 0); return 1;`); await sleep(300); await frame(2000);
       const bg = (await js(`return getComputedStyle(document.body).backgroundColor;`)).match(/\d+/g).map(Number);
-      const gif = encodeGIF(padTo(frames, bg)), url = new URL(`using-the-card-2-${theme}.gif`, OUT);
+      const padded = padTo(frames, bg);
+      // For the site: its first frame as a still, the same size, for anyone who asks for less motion or before it moves
+      if (paper) save(new URL(`${name}-still-${theme}.png`, dir), small(padded[0]));
+      const gif = encodeGIF(padded), url = new URL(`${name}-${theme}.gif`, dir);
       writeFileSync(url, gif);
       made.push([fileURLToPath(url), gif.length, gif.readUInt16LE(6), gif.readUInt16LE(8), `${frames.length} frames, ${frames.reduce((s, f) => s + f.ms, 0) / 1000} s, loops`]);
+    };
+    for (const theme of want("loop") ? ["light", "dark"] : []) await makeLoop(theme, OUT, "using-the-card-2", null);
+
+
+    // The site's own pictures, for its landing page: the card close up at most 1,040 pixels wide (a phone's column at three
+    // times its pixels), and the loop and its still with the landing page's paper colour behind the chat, not the demo's grey
+    const SITE = new URL("site/img/", ROOT), PAPER = { light: "#f5f2eb", dark: "#171719" };
+    for (const theme of want("site") ? ["light", "dark"] : []) {
+      mkdirSync(SITE, { recursive: true });
+      await view(WIDTH, 1600, 1);
+      await fresh(theme === "dark");
+      const across = await js(`return document.querySelector(".frame").getBoundingClientRect().width;`);
+      await view(WIDTH, 1600, 1040 / across);
+      await fresh(theme === "dark");
+      save(new URL(`card-${theme}.png`, SITE), small(await piece(`const r = row("pick-logo"); return [0, between(r.querySelector(".step"), r.querySelector(".by"))];`)));
+      await makeLoop(theme, SITE, "loop", PAPER[theme]);
     }
 
     // The link-preview card, 1280 x 640, in full colour: its soft shadow bands at 256 colours

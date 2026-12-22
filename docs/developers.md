@@ -11,7 +11,8 @@
   `server/files.mjs` lists the further pages and pictures the site serves, such as `/help`.
 - `directory/`: the pack for Claude's Connectors Directory.
 - `docs/`: these pages, and `docs/img/` for the README's pictures.
-- `tools/pictures.mjs`: makes `docs/img/` and `site/og.png` again, from made-up content. It needs Edge or Chrome and
+- `tools/pictures.mjs`: makes `docs/img/`, the landing page's own pictures in `site/img/`, and `site/og.png` again, from
+  made-up content. It needs Edge or Chrome and
   nothing else, and takes several minutes. Deploy the Worker again after `site/og.png` changes.
 - `tools/headless.mjs`: what that script and `directory/tools/shoot.mjs` share. It serves the connector from the
   script's own process, and starts a headless browser on a profile folder of its own in the temp folder. It stops only
@@ -29,7 +30,7 @@ From a copy of this repository:
 ## Run your own, or try it here
 
 To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and
-add `https://<your worker's address>/mcp` to Claude as a custom connector (in Claude: Settings, then Connectors). It
+add `https://<your worker's address>/mcp` to Claude as a custom connector (in a browser, open https://claude.ai/customize/connectors; in the desktop app, choose Customize, then Connectors). It
 needs no sign-in. The Worker also serves a short page about itself at `/` and the card's preview at `/preview`.
 
 To try the card before deploying anything, serve the `card` folder over http and open `preview.html`: a stand-in chat

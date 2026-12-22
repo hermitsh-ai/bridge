@@ -1,10 +1,17 @@
 // The connector site's further pages and pictures, served through assets.files in server/rpc.js: the address, the file
 // in this repository, and its type. server/index.js imports the same files for the Worker; a test keeps the two in step.
-// The pictures are the README's own, under the same rule: a picture never changes under a name once given out.
+// The pictures are the landing page's own, in site/img, under the README's rule: a picture never changes under a name
+// once given out, since browsers keep it a day.
 import { readFileSync } from "node:fs";
 
 export const FILES = [
-  ["/help", "site/help.html", "text/html; charset=utf-8"]
+  ["/help", "site/help.html", "text/html; charset=utf-8"],
+  ["/img/card-light.png", "site/img/card-light.png", "image/png"],
+  ["/img/card-dark.png", "site/img/card-dark.png", "image/png"],
+  ["/img/loop-light.gif", "site/img/loop-light.gif", "image/gif"],
+  ["/img/loop-dark.gif", "site/img/loop-dark.gif", "image/gif"],
+  ["/img/loop-still-light.png", "site/img/loop-still-light.png", "image/png"],
+  ["/img/loop-still-dark.png", "site/img/loop-still-dark.png", "image/png"]
 ];
 
 // Read from disk, for server/local.mjs, the tests and the picture scripts. `root` is the repository's top, as a URL.

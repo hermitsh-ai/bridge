@@ -22,7 +22,8 @@ the Bridge connector, so the same board can appear as a card inside the chat.
 ## In short
 
 1. Add the plugin to Claude (see Install). It needs the claude.ai artifacts connector, which is the connector that
-   lets Claude make and keep pages on claude.ai; connect it in Claude under Settings, then Connectors.
+   lets Claude make and keep pages on claude.ai. Connect it in Claude: in a browser, open https://claude.ai/customize/connectors;
+   in the desktop app, choose Customize, then Connectors.
 2. Say "set up a Bridge board for this project".
 3. Open the link whenever you want to know where things stand. Reply on any line and press "Send all".
 
