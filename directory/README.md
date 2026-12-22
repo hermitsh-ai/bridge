@@ -150,7 +150,7 @@ Each makes a real board in any chat. The first uses what Claude can see of the p
 
 ## The listing edit of 22 December 2026
 
-Sent at 19:17 UTC and in review: the four pictures below with their prompts, and the tools refreshed from the live
+Sent at about 19:05 UTC and in review: the four pictures below with their prompts, and the tools refreshed from the live
 server. The short one-liner and description above were in an edit sent earlier that day.
 
 - **Pictures: four, each with its prompt.** The five submitted show the made-up board due "Fri 19 Dec", a date now past,
@@ -178,10 +178,11 @@ server. The short one-liner and description above were in an edit sent earlier t
   | `https://bridge.hermitsh.ai/img/directory/dark-reply.png` | `directory/live/4-dark-reply.png` |
   | `https://bridge.hermitsh.ai/img/directory/sent.png` | `directory/live/5-sent.png` |
 
-Still to give at a later edit, unless given already:
+The documentation address is given: `https://bridge.hermitsh.ai/help?via=directory`. That page holds setup,
+troubleshooting, removal and three working examples, as the Directory's policy asks.
 
-- **Documentation URL.** Change it to `https://bridge.hermitsh.ai/help`. That page holds setup, troubleshooting, removal and
-  three working examples, as the Directory's policy asks; the landing page will be short.
+Still to give at a later edit:
+
 - **Compliance, financial transactions.** The answer makes the same promise. Replace it with: "None. It moves no money,
   and a reply on the card isn't the go-ahead for spending; Claude is told to ask for that yes in the chat."
 
