@@ -146,7 +146,7 @@ summary::-webkit-details-marker { display: none; }
 .lane > summary::before { content: "+"; width: 0.625rem; color: var(--soft); }
 .lane[open] > summary::before { content: "\2212"; }
 .lane > summary > span:first-child { white-space: nowrap; }
-.lane > summary .n { margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
+.lane > summary .n { flex: none; white-space: nowrap; margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
 .lane > summary .peek { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .lane[open] > summary .peek { display: none; }
 .lane > summary .held { flex: none; color: var(--you); }

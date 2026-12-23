@@ -1,7 +1,7 @@
 {
   "name": "hermitsh-bridge",
   "displayName": "Bridge by hermitsh",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "description": "One status board for any project, kept by Claude: what needs you first, then who is on the rest. It shows as a card in the chat, or as a private claude.ai page that lasts. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.",
   "author": {
     "name": "Woods LLC (hermitsh)",

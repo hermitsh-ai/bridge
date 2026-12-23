@@ -194,6 +194,13 @@ try {
     check(s.ticked.join() === "b" && s.send === "Send all (1)", `an unchanged line keeps its tick through a reload: ${s.send}`);
     const stored = await js(`return localStorage.getItem("tick-check-ticks");`);
     check(/^\{"b":"you:[0-9a-z]+"\}$/.test(stored || ""), "what is kept is the line's id and a short key, no words: " + stored);
+    // A lane's count stays in one piece, however long the first line's title and however many lines
+    {
+      await setItems([...base, ...Array.from({ length: 191 }, (_, i) => ({ id: "f" + i, lane: "done", title: "Ask the landlord whether the shelves in the back room can stay where they are until the summer", team: "Home", doneAt: Date.now() - i * 1000 }))]);
+      const n = await js(`const e = document.querySelector("#lane-done .n"), r = document.createRange(); r.selectNodeContents(e); return { text: e.textContent, lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, wide: document.documentElement.scrollWidth <= innerWidth };`);
+      check(n.text === "192" && n.lines === 1 && n.wide, `a lane's count is one piece: ${n.text}`);
+      await setItems(base);
+    }
     // The boxes grow with the words, line by line up to a limit, then scroll; a folded lane says what in it isn't sent
     const long = "Could the landlord leave the shelves in the back room, and say so in the lease before it is signed? ".repeat(3).trim();
     const tall = q => js(`const t = document.querySelector('${q}'); return { h: t.offsetHeight, hidden: t.scrollHeight - t.clientHeight, wide: document.documentElement.scrollWidth <= innerWidth };`);
