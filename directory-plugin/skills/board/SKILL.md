@@ -75,9 +75,6 @@ read a clock. Never guess a time.
 
 - `order` puts the most urgent line first in its lane. `due` is said as the person would say it ("Friday"). `since` says
   how long a line has stood ("Monday"). `link` is the https address of the place where its step sits.
-- When a step is several questions at once and this chat has Answers Are In, set `survey` to `true` on its line. Pressing
-  "Answer the survey" sends "Show the survey for [id]": call Answers Are In's `ask` then, with the questions for that line.
-  Without Answers Are In, leave `survey` out and say the choice in `next`.
 - After the call, say one short line and stop. Don't repeat the board in text.
 
 ## 5. When replies come in

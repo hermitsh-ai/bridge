@@ -753,7 +753,7 @@ assert.equal(nowHash, PLUGIN_LOCK.sha256, `plugin/ changed since ${PLUGIN_LOCK.v
 // reply can't approve are the full plugin's own. It has its own version and lock.
 {
   const root = new URL("../directory-plugin/", import.meta.url), at = f => readFileSync(new URL(f, root)), read = f => at(f).toString("utf8");
-  const LOCK = { version: "0.1.0", sha256: "159f3b625f4546f7337b5406c48a01be2deec73f4b51cd97ff5528f081c33658" };
+  const LOCK = { version: "0.1.1", sha256: "503451c86997b37af086c923f3c560cf0ee63eaf74875f191d1f21a70b59953f" };
   assert.deepEqual(filesIn(root), [".claude-plugin/icon.png", ".claude-plugin/plugin.json", ".mcp.json", "LICENSE", "README.md", "skills/board/SKILL.md"], "directory-plugin: these files and no others");
   for (const f of filesIn(root)) assert.ok(at(f).length < 256 * 1024, "directory-plugin: " + f + " is small");
   for (const f of [".mcp.json", "LICENSE"]) assert.equal(read(f), file("../plugin/" + f), "directory-plugin: " + f + " is the full plugin's");
@@ -762,6 +762,9 @@ assert.equal(nowHash, PLUGIN_LOCK.sha256, `plugin/ changed since ${PLUGIN_LOCK.v
   for (const k of ["name", "displayName", "author", "homepage", "repository", "license"]) assert.deepEqual(p[k], full[k], "directory-plugin: the same " + k);
   assert.equal(p.version, LOCK.version); assert.equal(pluginHash(root), LOCK.sha256, "directory-plugin/ changed: raise its version, then set its LOCK to that version and sha256 " + pluginHash(root));
   assert.deepEqual(JSON.parse(file("../.claude-plugin/marketplace.json")).plugins.map(x => x.source), ["./plugin"], "installs from GitHub get the full plugin only");
+  // It names one connector, the declared one, and its skill has Claude use no other
+  assert.deepEqual(Object.values(JSON.parse(read(".mcp.json")).mcpServers).map(s => s.url), ["https://bridge.hermitsh.ai/mcp"], "directory-plugin: one connector");
+  for (const f of ["README.md", "skills/board/SKILL.md"]) assert.ok(!/answers are in|\bsurvey/i.test(read(f)), "directory-plugin " + f + " sends Claude to no other connector");
   // The icon: the mark, square, a picture and nothing else
   const icon = at(".claude-plugin/icon.png"); assert.ok(icon.equals(readFileSync(new URL("../.claude-plugin/icon.png", import.meta.url))) && icon.equals(readFileSync(new URL(".claude-plugin/icon.png", pluginRoot))), "one icon in all three places");
   assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20)], [1024, 1024], "the icon is 1024 by 1024");
