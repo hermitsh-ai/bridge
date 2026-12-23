@@ -14,8 +14,8 @@ hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in a browser, open https
 custom connector, and paste that address. It needs no sign-in, and [https://bridge.hermitsh.ai](https://bridge.hermitsh.ai) has a preview of the card to try first.
 hermitsh, as its operator, can see in Cloudflare's dashboard for about a month the requests it gets: the address asked for,
 the time, the IP address and country, the kind of browser and device, and whether it failed; never what they held. At claude.ai
-and in Claude's desktop and phone apps, that IP address is Anthropic's, not yours. In Claude Code, which runs on your
-own computer, it can be yours. For up to three months it can also see totals: how many requests failed and how much
+and in the chats of Claude's desktop and phone apps, that IP address is Anthropic's, not yours. In the desktop app's Code tab and in
+Claude Code, which run on your own computer, it can be yours. For up to three months it can also see totals: how many requests failed and how much
 computing time they used. hermitsh, with Claude's help, reads this log for
 counts and to find out why something failed. It looks at an IP address only to deal with abuse that is happening, such as
 a flood of requests or repeated tries to break in.
