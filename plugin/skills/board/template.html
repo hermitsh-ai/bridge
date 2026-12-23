@@ -56,6 +56,8 @@ h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-trans
 .headline { margin: 0; font-weight: 500; }
 .headline span { font-weight: 400; color: var(--soft); }
 
+/* From the first draft until it is sent, the row with Send all stays in view as the board scrolls */
+.ask.live { position: sticky; top: 0; z-index: 4; margin: -0.375rem 0; padding: 0.375rem 0; background: var(--bg); box-shadow: 0 1px 0 var(--ghost); }
 .ask, .reply { display: flex; gap: 0.375rem; align-items: flex-end; }
 .ask textarea, .reply textarea { flex: 1; min-width: 0; font: 400 0.9375rem/1.3 var(--display); color: var(--ink); background: var(--bg); border: 1px solid var(--ghost); border-radius: 0; padding: 0.3125rem 0.5rem; }
 .ask textarea { resize: none; height: 1.9375rem; min-height: 1.9375rem; overflow-y: auto; }
@@ -601,6 +603,7 @@ summary::-webkit-details-marker { display: none; }
     if (surveySaid(it)) surveyBack(it.id);
     $("survey-veil").hidden = false;
     document.documentElement.classList.add("is-over");
+    surveyLayer(true);
     var mine = surveyOpen = { id: it.id, handle: null };
     // The survey is told one thing, that it is on a board: its last words then leave telling Claude to Send all
     try {
@@ -626,6 +629,18 @@ summary::-webkit-details-marker { display: none; }
     $("survey-done").hidden = false;
     $("survey-said").textContent = (it && surveySaid(it)) || "Done";
   }
+  // The survey is a layer over the board: the browser's Back closes it and stays on the board. Its place in the browser's history is taken when it
+  // opens, and given back when it closes any other way.
+  var surveyInHistory = false;
+  function surveyLayer(on) {
+    if (on === surveyInHistory) return;
+    try {
+      if (on) { history.pushState({ survey: true }, ""); surveyInHistory = true; }
+      else { surveyInHistory = false; if (history.state && history.state.survey) history.back(); }
+    } catch (e) {}
+  }
+  addEventListener("popstate", function () { if (!surveyInHistory) return; surveyInHistory = false; if (surveyOpen) closeSurvey(); });
+  try { if (history.state && history.state.survey) history.replaceState(null, ""); } catch (e) {}   // a reload opens the board, not the survey
   function closeSurvey(quiet) {
     var was = surveyOpen;
     surveyOpen = null;
@@ -633,6 +648,7 @@ summary::-webkit-details-marker { display: none; }
     $("survey-veil").hidden = true;
     document.documentElement.classList.remove("is-over");
     $("survey-body").textContent = "";
+    surveyLayer(false);
     // The focus goes back to the line's button: the one drawn now, since a redraw may have replaced the one pressed
     if (!quiet && was) {
       var keyed = document.querySelectorAll("[data-key]"), back = null;
@@ -801,6 +817,7 @@ summary::-webkit-details-marker { display: none; }
     var n = pending().length;
     b.textContent = busy ? "Sending" : !n && sentNote ? sentNote.replace(/\.$/, "") : "Send all (" + n + ")";
     b.disabled = busy || n === 0;
+    $("ask-form").classList.toggle("live", busy || n > 0);
     b.classList.toggle("is-sent", !busy && !n && !!sentNote);
   }
 

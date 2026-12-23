@@ -90,12 +90,19 @@ try {
     await type("pick-logo", LONG); await sleep(200);
     const box = await js(`const t = ${card}.querySelector('[data-draft="pick-logo"]'), d = ${card}; return { h: t.offsetHeight, all: t.scrollHeight <= t.clientHeight + 1 || t.offsetHeight >= 200, side: d.documentElement.scrollWidth <= d.documentElement.clientWidth, w: t.offsetWidth, row: t.parentElement.offsetWidth };`);
     check(one <= 46 && box.h > one * 1.5 && box.all && box.side && box.w > box.row * 0.9, `${at} the box is one line, grows with the words, and a long reply gets the whole width`);
+    // Send is where the reply is, on the line itself
+    const by = await js(`const d = ${card}, b = d.querySelector('[data-on="line"]'), t = d.querySelector('[data-draft="pick-logo"]'), r = b.getBoundingClientRect(), q = t.getBoundingClientRect(); return { text: b.textContent, near: r.top - q.bottom, h: r.height, off: b.disabled };`);
+    check(by.text === "Send (1)" && by.near >= 0 && by.near < 80 && by.h >= 44 && !by.off, `${at} Send is right under the words being typed`);
     await press('[data-act="lane"][data-id="now"]'); await sleep(250);
     const folded = () => js(`const b = ${card}.querySelector('.lane.you .lane-h'); return b.getAttribute("aria-expanded") + " " + (b.querySelector(".held")?.textContent || "");`);
     check(await folded() === "false 1 not sent", `${at} a folded lane says that it holds a reply not sent (${await folded()})`);
     await cdp("Page.reload"); await sleep(1800);
     check(await js(`const d = ${card}; if (!d.querySelector('[data-draft="pick-logo"]')) d.querySelector('[data-act="row"][data-id="pick-logo"]').click(); return d.querySelector('[data-draft="pick-logo"]').value === ${JSON.stringify(LONG)};`), `${at} a reload keeps words not sent yet`);
-    await type("", "x".repeat(2000)); check(await js(`return ${card}.querySelector('[data-room=""]').textContent;`) === "This box is full. Send this, then write the rest.", `${at} a full box says so`);
+    // Nothing is ever cut: a reply that is too long stays whole, says by how much, and doesn't go
+    await type("", "x".repeat(2275)); const longer = await js(`const d = ${card}; return [d.querySelector('[data-room=""]').textContent, d.querySelector('[data-draft=""]').value.length];`);
+    check(longer[0].startsWith("275 characters too many to send. It's all still here:") && longer[1] === 2275, `${at} 2,275 characters are all kept, and the box says how many are too many`);
+    await press('[data-act="send"]'); await sleep(1300); const held = await js(`return [${card}.querySelector(".said").textContent, !!document.querySelector(".went")];`);
+    check(held[0] === "Not sent: what you wrote at the foot is too long. Shorten it, then press Send." && !held[1], `${at} and it isn't sent`);
     await type("", "Also, are we on time?"); await press('[data-act="send"]'); await sleep(2800);
     const seen = () => js(`return { went: document.querySelector(".went .said")?.textContent || "", says: document.querySelector(".went")?.textContent || "", lines: [...${card}.querySelectorAll(".title, .peek")].map(e => e.textContent).join(" "), headline: ${card}.querySelector(".headline").textContent, top: Math.round(document.querySelector(".went")?.getBoundingClientRect().top ?? -1), panel: !document.querySelector(".yours").hidden };`);
     let v = await seen();
@@ -105,6 +112,19 @@ try {
     check(v.went && v.headline.startsWith("Three things need you.") && v.panel, `${at} a reload keeps the board as it stands`);
     await js(`document.querySelector(".demo .again").click(); return 1;`); await sleep(1500); v = await seen();
     check(!v.went && v.headline.startsWith("Four things need you.") && !v.panel, `${at} "Start again" starts from the first board, with nothing kept`);
+  }
+
+  // Full screen: Send stays in view from the first draft, and the browser's Back closes full screen before it leaves the page
+  for (const [w, h] of [[375, 700], [1280, 700]]) {
+    const at = `full screen, ${w} wide:`; await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
+    await cdp("Page.navigate", { url: site.origin + "/help" }); await sleep(600); await js(`try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} return 1;`); await cdp("Page.navigate", { url: site.origin + "/preview#full" }); await sleep(2000);
+    const spot = () => js(`const d = ${card}, b = d.querySelector('[data-on="foot"]').getBoundingClientRect(), a = d.getElementById("app"); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight, line: !!d.querySelector('[data-on="line"]'), scroll: a.scrollTop };`);
+    await type("pick-logo", "The second one"); await sleep(200); await js(`${card}.getElementById("app").scrollTop = 0; return 1;`); await sleep(150); const p = await spot();
+    check(p.bottom <= p.h && p.top > 0 && !p.line, `${at} Send is in view with the board at its top (${JSON.stringify(p)})`);
+    await js(`history.back(); return 1;`); await sleep(700); const b1 = await js(`return { path: location.pathname, full: !!document.querySelector(".frame.full") };`);
+    check(b1.path === "/preview" && !b1.full && await js(`return ${card}.querySelector('[data-draft="pick-logo"]').value;`) === "The second one", `${at} Back closes full screen, stays on the page and keeps the words`);
+    await js(`${card}.querySelector('[data-act="full"]').click(); return 1;`); await sleep(700); await js(`${card}.querySelector('[data-act="inline"]').click(); return 1;`); await sleep(700);
+    await js(`history.back(); return 1;`); await sleep(900); check(await js(`return location.pathname;`) === "/help", `${at} the next Back leaves the page`);
   }
 
   // Full screen, as the landing page's picture opens it, stays full screen

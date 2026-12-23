@@ -726,7 +726,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.9", sha256: "939d010c2a4ab35e4480be0368a57f15658d1cfa211faf4b9b07e2437c32f73e" };
+const PLUGIN_LOCK = { version: "0.4.10", sha256: "f0c46c505979aa7df7fc77924abaac127f6758212a19da61bf452753ea925381" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1601,7 +1601,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   // Lower, a line that says where a board that lasts between chats comes from, and links to it
   assert.ok(page.indexOf('<p class="page-pic">') > page.indexOf("</ol>") && page.includes('<p class="page-pic">Want a board that lasts between chats? Bridge&rsquo;s plugin keeps one as a page in your own claude.ai account. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">How to get it</a></p>'), "landing: the way to the board page, lower");
   assert.ok(!page.includes("/img/board-2-"), "landing: the board page's picture is in the README and docs, not here");
-  assert.ok(file("../card/preview.html").includes('if (first && location.hash === "#full") frame.classList.add("full");'), "/preview#full opens the board full screen");
+  assert.ok(file("../card/preview.html").includes('if (first && location.hash === "#full") { frame.classList.add("full"); if (!bench) { history.replaceState(null, "", location.pathname + location.search); over(true); } }'), "/preview#full opens the board full screen, as a layer that Back closes");
   // The loop: a still until it is on screen, the README's words for it, made-up content said beside Pause, and still for less motion or data
   assert.ok(page.includes('data-moving="gif" style="--shape:1008/1118"') && page.includes('<picture hidden><source media="(prefers-color-scheme: dark)" data-srcset="/img/loop-5-still-dark.png"><img data-src="/img/loop-5-still-light.png" width="1008" height="1118"'), "landing: the loop starts as a still, not loaded yet");
   assert.ok(page.includes('<noscript><picture><source media="(prefers-color-scheme: dark)" srcset="/img/loop-5-still-dark.png"><img loading="lazy" src="/img/loop-5-still-light.png" width="1008" height="1118"'), "landing: without scripts, the still");
@@ -1631,10 +1631,11 @@ assert.ok(privacyPage.includes("pressing Add to Claude, and whether that was at 
 assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doesn&rsquo;t name."), "privacy: the feedback is given to no one it doesn't name");
 // A reply's box says when it is nearly full and when it is full; both boxes and what is kept in the browser share the one limit
 {
-  const { roomSays, MAX } = new Function(between("  const MAX = ", "  const roomLine = ") + "\nreturn { roomSays, MAX };")();
+  const { roomSays, MAX } = new Function(between("  const MAX = ", "  const over = id") + "\nreturn { roomSays, MAX };")();
   assert.equal(MAX, 2000);
-  assert.deepEqual([0, MAX - 201, MAX - 200, MAX - 1, MAX].map(n => roomSays("x".repeat(n))), ["", "", "Room for 200 more characters.", "Room for 1 more character.", "This box is full. Send this, then write the rest."], "the card: nothing typed is cut without a word");
-  assert.equal(cardSource.match(/maxlength="\$\{MAX\}"/g).length, 2); assert.ok(!/maxlength="\d|slice\(0, 600\)/.test(cardSource) && !/maxlength/i.test(pageSource), "one limit on the card, and none on the board page");
+  assert.deepEqual([0, MAX - 201, MAX - 200, MAX - 1, MAX].map(n => roomSays("x".repeat(n))), ["", "", "Room for 200 more characters.", "Room for 1 more character.", "This box is full."], "the card: a box says when it is nearly full");
+  assert.equal(roomSays("x".repeat(MAX + 1)), "1 character too many to send. It's all still here: shorten it, or put some on another line."); assert.ok(roomSays("x".repeat(MAX + 275)).startsWith("275 characters too many to send."), "and by how much it is too long");
+  assert.ok(!/maxlength/i.test(cardSource) && !/\.slice\(0, 7800\)/.test(cardSource) && !/<textarea[^>]*maxlength|setAttribute\("maxlength/i.test(pageSource), "no box, and no message, cuts what was typed");
 }
 // What the sample keeps: said on the privacy page and in the docs, in the same words
 assert.ok(privacyPage.includes("The sample on this site also keeps its made-up board as you left it, and what you sent from it, for that tab. Opening the sample in a new tab, or pressing Start again, clears all of this for the sample.") && file("../docs/what-it-keeps.md").includes("The sample on Bridge's site also keeps its made-up board as you left it, and what you sent from it, for that tab. Opening the sample in a new tab, or pressing Start again, clears all of this for the sample."), "privacy: what the sample keeps, and what clears it");

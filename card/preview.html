@@ -139,6 +139,23 @@ body.phone .chat { max-width: 24.5rem; }
   const input = () => bench ? P.toolInput : cur;
   const result = () => bench ? P.toolResult : { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: cur } };
 
+  // Full screen is a layer over the page: the browser's Back closes it, and a second Back leaves the page. Its place in the browser's history is taken
+  // when it opens, and given back when it closes any other way.
+  let layer = false;
+  function over(on) {
+    if (bench || on === layer) return;
+    layer = on;
+    if (on) history.pushState({ full: true }, ""); else if (history.state && history.state.full) history.back();
+  }
+  addEventListener("popstate", () => {
+    if (!layer) return;
+    layer = false;
+    if (!frame.classList.contains("full")) return;
+    frame.classList.remove("full"); showBar(); iframe.style.height = "120px";
+    send({ method: "ui/notifications/host-context-changed", params: context() });
+  });
+  if (history.state && history.state.full) history.replaceState(null, "");   // a reload opens the page, not the layer
+
   let first = true;
   function start(full = false) {
     call = bench ? Date.now() : "sample-" + sends;   // each board shown is a new tool call, so its card starts fresh; the same one after a reload
@@ -147,10 +164,10 @@ body.phone .chat { max-width: 24.5rem; }
     if (bench) P.before.forEach(([who, text]) => add(who, text));
     frame = document.createElement("div"); frame.className = "frame";
     // /preview#full opens the first board full screen, as a tap on the landing page's picture of it expects
-    if (first && location.hash === "#full") frame.classList.add("full");
+    if (first && location.hash === "#full") { frame.classList.add("full"); if (!bench) { history.replaceState(null, "", location.pathname + location.search); over(true); } }
     if (full) frame.classList.add("full");
     first = false;
-    iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html?v=99c2feb9";
+    iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html?v=1686706f";
     frame.appendChild(iframe); chat.appendChild(frame);
     if (bench && P.after) add("ai", P.after);
   }
@@ -214,7 +231,7 @@ body.phone .chat { max-width: 24.5rem; }
         if (!frame.classList.contains("full") && p.height) iframe.style.height = p.height + "px";
         break;
       case "ui/request-display-mode":
-        frame.classList.toggle("full", p.mode === "fullscreen"); showBar();
+        frame.classList.toggle("full", p.mode === "fullscreen"); showBar(); over(p.mode === "fullscreen");
         if (p.mode !== "fullscreen") iframe.style.height = "120px";
         reply({ mode: p.mode });
         send({ method: "ui/notifications/host-context-changed", params: context() });

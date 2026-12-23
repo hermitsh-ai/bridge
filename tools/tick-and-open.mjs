@@ -194,6 +194,18 @@ try {
     check(s.ticked.join() === "b" && s.send === "Send all (1)", `an unchanged line keeps its tick through a reload: ${s.send}`);
     const stored = await js(`return localStorage.getItem("tick-check-ticks");`);
     check(/^\{"b":"you:[0-9a-z]+"\}$/.test(stored || ""), "what is kept is the line's id and a short key, no words: " + stored);
+    // Send all stays in view from the first draft, however far down the board is
+    {
+      await setItems([...base, ...Array.from({ length: 40 }, (_, i) => ({ id: "g" + i, lane: "now", title: "One more job in hand, number " + (i + 1), team: "Sam", updated: Date.now() }))]);
+      await js(`document.getElementById("lane-now").open = true; return 1;`); await sleep(250);
+      const seen = async () => { await js(`scrollTo(0, document.documentElement.scrollHeight); return 1;`); await sleep(150); return js(`const b = document.getElementById("send-all").getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight, y: Math.round(scrollY), text: document.getElementById("send-all").textContent };`); };
+      await js(`[...document.querySelectorAll('[data-key^="tick:"]')].filter(e => e.checked && !e.disabled).forEach(e => e.click()); return 1;`); await sleep(150); const none = await seen();
+      await js(`document.querySelector('[data-key="tick:g30"]').click(); return 1;`); await sleep(150); const one = await seen();
+      check(none.y > 100 && none.bottom < 0 && one.top >= 0 && one.bottom <= one.h, `Send all is in view from the first draft, at the foot of a long board`);
+      if (!(one.top >= 0)) console.log(JSON.stringify({ none, one }));
+      await js(`document.querySelector('[data-key="tick:g30"]').click(); scrollTo(0, 0); return 1;`); await setItems(base); await js(`document.getElementById("lane-you").open = true; return 1;`); await sleep(200);
+      await js(`const b = document.querySelector('[data-key="tick:b"]'); if (b && !b.checked) b.click(); return 1;`); await sleep(150);
+    }
     // A lane's count stays in one piece, however long the first line's title and however many lines
     {
       await setItems([...base, ...Array.from({ length: 191 }, (_, i) => ({ id: "f" + i, lane: "done", title: "Ask the landlord whether the shelves in the back room can stay where they are until the summer", team: "Home", doneAt: Date.now() - i * 1000 }))]);

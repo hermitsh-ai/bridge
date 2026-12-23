@@ -132,7 +132,8 @@ button:disabled { cursor: default; opacity: 0.4; }
 
 /* Replying: a line to write on, and one tap for "done" */
 .reply { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.unsent { margin: 0; font-size: 0.875rem; color: var(--red); }
+.unsent span { flex: 1; min-width: 0; line-height: 1.3; }
+.unsent { display: flex; align-items: center; gap: 0.75rem; margin: 0; font-size: 0.875rem; color: var(--red); }
 .snap { margin: 0; padding: 0 1rem 0.625rem; font-size: 0.875rem; color: var(--muted); }
 /* A reply's box: one line until more is typed, then as tall as the words, up to about ten lines */
 textarea[data-draft] { display: block; flex: 1; min-width: 0; height: 2.75rem; min-height: 2.75rem; max-height: 14rem; margin: 0; resize: none; overflow-y: auto; background: transparent; border: 0; border-bottom: 1px solid var(--secondary); border-radius: 0; padding: 0.6875rem 0.125rem 0.625rem; font: inherit; font-size: 1rem; line-height: 1.3; color: inherit; }
@@ -148,7 +149,9 @@ textarea[data-draft]:focus { outline: 0; box-shadow: inset 0 -1px 0 var(--red); 
 .choice[aria-checked="true"] .ring { border-color: var(--text); background: var(--text); }
 .choice[aria-checked="true"] .ring::after { content: ""; width: 0.3125rem; height: 0.5625rem; margin-top: -2px; border: solid var(--paper); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 /* On a line with answers, what marking one adds has its room from the start, so nothing below it moves */
+.unsent[hidden] { display: none; }
 .unsent.off { visibility: hidden; }
+.unsent .quick { visibility: visible; }
 .row.asks .tag { min-height: 0.9rem; }
 .choice .theirs { display: inline-block; margin-left: 0.4375rem; padding: 0.1875rem 0.3125rem; border: 1px solid var(--red); color: var(--red); font: 500 0.6875rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 0.125rem; white-space: nowrap; }
 .room { margin: 0; font-size: 0.875rem; color: var(--red); } .room[hidden] { display: none; }
@@ -176,6 +179,7 @@ textarea[data-draft]:focus { outline: 0; box-shadow: inset 0 -1px 0 var(--red); 
 
 html[data-mode="fullscreen"], html[data-mode="fullscreen"] body { height: var(--card-h, 100vh); overflow: hidden; }
 html[data-mode="fullscreen"] #app { position: fixed; inset: 0 0 auto 0; height: var(--card-h, 100vh); overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(4rem + var(--safe-bottom, 0px)); }
+html[data-mode="fullscreen"] .ask.live { position: sticky; bottom: calc(-4rem - var(--safe-bottom, 0px)); z-index: 2; background: var(--paper); border-top: 1px solid var(--rule); padding-bottom: 0.5rem; }
 html[data-mode="fullscreen"] .bar { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 0.5px solid var(--rule); padding-bottom: 0.5rem; margin-bottom: 0.625rem; }
 html[data-mode="fullscreen"] .lanes { columns: 22rem auto; column-gap: 1.75rem; }
 html[data-mode="fullscreen"] .lane { break-inside: avoid; margin-bottom: 0.875rem; }
@@ -420,24 +424,27 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   }
   // A press meant for something else can land on Send when Send has just come up or moved: until it has stood still this long, a tap on it does nothing
   const STILL = 600;
-  let sendAt = null, sendSince = 0;
+  const sends = {};                  // where each Send is, and since when: the one at the foot, and the one on the line being answered
   function noteSend() {
-    const b = app.querySelector('[data-act="send"]'), at = b ? S.mode + Math.round(b.getBoundingClientRect().top) : null;
-    if (at !== sendAt) { sendAt = at; sendSince = performance.now(); }
+    for (const on of ["foot", "line"]) {
+      const b = [...app.querySelectorAll(`[data-on="${on}"]`)].find(e => e.offsetHeight && getComputedStyle(e).visibility !== "hidden"), at = b ? S.mode + Math.round(b.getBoundingClientRect().top) : null;
+      if (at !== sends[on]?.at) sends[on] = { at, since: performance.now() };
+    }
   }
-  const tooEarly = e => !!(e.detail && performance.now() - sendSince < STILL);
+  const tooEarly = (e, b) => !!(e.detail && performance.now() - (sends[b.dataset.on]?.since || 0) < STILL);
   // A tap that was left out says so where the person is looking, in room that is already there, so that nothing moves
   let quickly = 0;
   function sayQuick(el, text) {
     if (!el) return;
-    clearTimeout(quickly); const was = el.textContent, off = el.classList.contains("off");
-    el.textContent = text; el.classList.remove("off"); sized();
-    quickly = setTimeout(() => { if (el.isConnected && el.textContent === text) { el.textContent = was; el.classList.toggle("off", off); } }, 3500);
+    clearTimeout(quickly); const was = el.textContent; el.classList.add("quick"); el.textContent = text; sized();
+    quickly = setTimeout(() => { el.classList.remove("quick"); if (el.textContent === text) el.textContent = was; }, 3500);
   }
   // ── end quick taps ──
-  // What a box holds, and what it says when that is nearly full: nothing typed is ever cut without a word
-  const MAX = 2000;
-  const roomSays = v => { const left = MAX - String(v || "").length; return left > 200 ? "" : left > 0 ? `Room for ${left} more character${left === 1 ? "" : "s"}.` : "This box is full. Send this, then write the rest."; };
+  // What one reply can hold, and what its box says near that and past it. Nothing typed or pasted is ever cut: a reply that is too long stays
+  // whole in its box, and doesn't go until it is shorter
+  const MAX = 2000, MOST = 7800;     // MOST: what goes into the chat at once; chat apps refuse a much longer message
+  const roomSays = v => { const left = MAX - String(v || "").length; return left > 200 ? "" : !left ? "This box is full." : left > 0 ? `Room for ${left} more character${left === 1 ? "" : "s"}.` : `${-left} character${left === -1 ? "" : "s"} too many to send. It's all still here: shorten it, or put some on another line.`; };
+  const over = id => String(S.drafts[id] || "").length > MAX;
   const roomLine = id => { const says = roomSays(S.drafts[id]); return `<p class="room" data-room="${esc(id)}" role="status" ${says ? "" : "hidden"}>${says}</p>`; };
   // As tall as its words. Past one line, a line's box takes the whole width and its button goes under it
   const fit = t => { t.style.height = "auto"; t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`; };
@@ -473,7 +480,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   // The id comes first and the title is quoted as data, so no line's own words can pass for another line's reply.
   function message(ids) {
     const lines = ids.map(id => id === NEW ? `- New: ${draftOf(NEW)}` : `- [${id}] ${JSON.stringify(S.items.find(it => it.id === id).title)}: ${draftOf(id)}`);
-    return `Board replies (${lines.length}):\n${lines.join("\n")}`.slice(0, 7800);      // chat apps refuse a much longer message
+    return `Board replies (${lines.length}):\n${lines.join("\n")}`;
   }
 
   // ── drawing ──
@@ -503,7 +510,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       if (was && was !== "new") parts.push(`<p class="was">Was in ${esc(LANES.find(x => x.id === was)?.title || was)} when you last saw this board.</p>`);
       if (S.told[it.id]) parts.push(`<p class="told">Handed to the chat.</p>`);
       if (it.choices.length) parts.push(`<div class="choices" role="radiogroup" aria-label="${esc(it.title)}">${it.choices.map((c, i) => { const on = markOn(it) === c.t; return `<button class="choice" role="radio" aria-checked="${on}" tabindex="${on || (!markOn(it) && !i) ? 0 : -1}" data-act="choose" data-id="${esc(it.id)}" data-n="${i}"><span class="ring"></span><span class="t">${esc(c.t)}${c.pick ? ' <span class="theirs">Claude\'s pick</span>' : ""}</span></button>`; }).join("")}</div>`);
-      if (l.id !== "done" || draft) parts.push(`<div class="reply"><textarea rows="1" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="${MAX}" placeholder="${it.choices.length ? markOn(it) ? "Add a note…" : "Or say it your own way…" : "Reply…"}">${esc(S.drafts[it.id] || "")}</textarea>${l.id === "you" && !it.choices.length ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${hasWord(it, draft)}">${doneWord(it) === "Done." ? "I've done this" : "I've answered"}</button>` : ""}</div>${roomLine(it.id)}<p class="unsent ${it.choices.length && !draft ? "off" : ""}" data-unsent="${esc(it.id)}" role="status" ${draft || it.choices.length ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
+      if (l.id !== "done" || draft) parts.push(`<div class="reply"><textarea rows="1" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" placeholder="${it.choices.length ? markOn(it) ? "Add a note…" : "Or say it your own way…" : "Reply…"}">${esc(S.drafts[it.id] || "")}</textarea>${l.id === "you" && !it.choices.length ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${hasWord(it, draft)}">${doneWord(it) === "Done." ? "I've done this" : "I've answered"}</button>` : ""}</div>${roomLine(it.id)}<p class="unsent ${it.choices.length && !draft ? "off" : ""}" data-unsent="${esc(it.id)}" ${draft || it.choices.length ? "" : "hidden"}><span role="status">Not sent yet.</span>${S.mode === "inline" ? ` <button class="btn small primary" data-act="send" data-on="line" ${S.sending ? "disabled" : ""}>${sendLabel()}</button>` : ""}</p>`);
       more = `<div class="more">${parts.join("")}</div>`;
     }
     return `<div class="row ${open ? "open" : ""}${open && it.choices?.length ? " asks" : ""}"><button class="row-h" data-act="row" data-id="${esc(it.id)}" aria-expanded="${open}"><span class="mark" aria-hidden="true">${l.mark}</span><span class="title">${esc(it.title)}</span><span class="tag" data-tag="${esc(it.id)}">${tagOf(it)}</span>${it.waitingOn ? `<span class="on">on ${esc(it.waitingOn)}</span>` : ""}${quietOf(it) ? `<span class="quiet-line">${quietOf(it)}</span>` : ""}</button>${more}</div>`;
@@ -562,7 +569,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const counts = full ? `<p class="counts"><span class="you">${count("you")} need you</span><span>${count("now")} in progress</span>${count("wait") ? `<span>${count("wait")} waiting</span>` : ""}<span>${count("next")} queued</span><span>${count("done")} done</span></p>` : "";
     const n = draftIds().length;
     app.innerHTML = bar + headline + snap + counts + chips + `<div class="lanes">${LANES.map(lane).join("")}</div>
-      <div class="ask"><textarea rows="1" maxlength="${MAX}" data-draft="" aria-label="Ask or tell ${esc(coordinator())} something" placeholder="Ask or tell ${esc(coordinator())}…">${esc(S.drafts[NEW] || "")}</textarea><button class="btn primary" data-act="send" ${n && !S.sending ? "" : "disabled"}>${sendLabel()}</button></div>
+      <div class="ask ${n ? "live" : ""}"><textarea rows="1" data-draft="" aria-label="Ask or tell ${esc(coordinator())} something" placeholder="Ask or tell ${esc(coordinator())}…">${esc(S.drafts[NEW] || "")}</textarea><button class="btn primary" data-act="send" data-on="foot" ${n && !S.sending ? "" : "disabled"}>${sendLabel()}</button></div>
       ${roomLine(NEW)}
       <p class="said ${S.bad ? "bad" : ""}" role="status" tabindex="-1">${esc(S.said)}</p>
       ${S.copyText ? `<textarea class="copybox" readonly aria-label="Your replies, to copy">${esc(S.copyText)}</textarea>` : ""}
@@ -581,8 +588,9 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
 
   // What typing changes, without redrawing the card under the cursor.
   function touch(id) {
-    const btn = app.querySelector('[data-act="send"]');
-    if (btn && !S.sending) { btn.disabled = !draftIds().length; btn.textContent = sendLabel(); }
+    const n = draftIds().length;
+    if (!S.sending) for (const b of app.querySelectorAll('[data-act="send"]')) { b.disabled = !n; b.textContent = sendLabel(); }
+    app.querySelector(".ask")?.classList.toggle("live", !!n);
     const box = app.querySelector(`[data-draft="${CSS.escape(id)}"]`), room = app.querySelector(`[data-room="${CSS.escape(id)}"]`);
     if (box) grow(box);
     if (room) { room.textContent = roomSays(S.drafts[id]); room.hidden = !room.textContent; }
@@ -619,7 +627,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
         S.marks = { lines, gone: Number.isInteger(d.m.gone) && d.m.gone >= 0 ? Math.min(d.m.gone, 200) : 0 };
       }
       for (const [from, to] of [[d.d, S.drafts], [d.t, S.told]]) if (isObj(from)) for (const [id, v] of Object.entries(from)) {
-        if (typeof v === "string" && (id === NEW || S.items.some(it => it.id === id)) && to[id] === undefined) to[id] = v.slice(0, MAX);
+        if (typeof v === "string" && (id === NEW || S.items.some(it => it.id === id)) && to[id] === undefined) to[id] = v.slice(0, 50000);
       }
       if (isObj(d.c)) for (const it of S.items) if (Object.hasOwn(d.c, it.id) && S.marked[it.id] === undefined && isObj(d.c[it.id])) { S.marked[it.id] = { q: d.c[it.id].q, t: d.c[it.id].t }; if (!markOn(it)) delete S.marked[it.id]; }
     } catch (e) {}
@@ -695,6 +703,11 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   async function send() {
     const ids = draftIds();
     if (S.sending || !ids.length) return;
+    const long = ids.filter(over), whole = message(ids).length;
+    if (long.length || whole > MOST) {
+      S.said = long.length ? `Not sent: ${long.length === 1 ? (long[0] === NEW ? "what you wrote at the foot is" : `the reply on ${JSON.stringify(S.items.find(it => it.id === long[0]).title)} is`) : `${long.length} replies are`} too long. Shorten ${long.length === 1 ? "it" : "them"}, then press Send.` : "Not sent: together these replies are too long for one message. Shorten one, then press Send.";
+      S.bad = true; render(); app.querySelector(".said")?.focus(); return;
+    }
     // What goes is what the boxes hold now. Anything typed while it is on its way stays a draft.
     const sent = Object.create(null);
     for (const id of ids) sent[id] = draftOf(id);
@@ -787,11 +800,11 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       // answer's place on its line, and the words come from the board
       const it = S.items.find(x => x.id === id), c = it?.choices[Number(b.dataset.n)];
       if (!c) return;
-      if (twice) return sayQuick(app.querySelector(`[data-unsent="${CSS.escape(id)}"]`), "That second tap didn't count. Tap again.");
+      if (twice) return sayQuick(app.querySelector(`[data-unsent="${CSS.escape(id)}"] span`), "That second tap didn't count. Tap again.");
       if (markOn(it) === c.t) delete S.marked[id]; else S.marked[id] = { q: askOf(it), t: c.t };
       render(); touch(id);
     }
-    else if (act === "send") { if (tooEarly(e)) sayQuick(app.querySelector(".said"), "That tap didn't count: Send had only just moved. Check your replies, then tap again."); else send(); }
+    else if (act === "send") { if (tooEarly(e, b)) sayQuick(b.dataset.on === "line" ? b.parentElement.querySelector("span") : app.querySelector(".said"), "That tap didn't count: Send had only just moved. Check your replies, then tap again."); else send(); }
     else if (act === "full") setMode("fullscreen");
     else if (act === "inline") setMode("inline");
     else if (act === "link") request("ui/open-link", { url: S.board.url }, 120000).catch(() => {});
@@ -836,7 +849,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.3" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.4" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");
