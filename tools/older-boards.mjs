@@ -47,7 +47,7 @@ try {
   const { cdp } = web;
   const js = async e => { const r = await cdp("Runtime.evaluate", { expression: `(async () => { ${e} })()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300)); return r.result.value; };
   await cdp("Page.enable"); await cdp("Runtime.enable");
-  await cdp("Emulation.setDeviceMetricsOverride", { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false });
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1040, height: 800, deviceScaleFactor: 1, mobile: false });
   const go = async c => { await cdp("Page.navigate", { url: `${origin}/board?c=${c}` }); await sleep(1500); };
   const titles = () => js(`return [...document.querySelectorAll("details.row summary .title")].map(e => e.textContent);`);
 

@@ -73,7 +73,7 @@ try {
     await choice(0); s = await look(); check(s.on === "false,false,false" && s.send === k.label(0) && !s.tag.includes(k.flag), `${at} a tap on the marked one takes it off`, s);
     await choice(1); await type("logo", "A little smaller, please"); s = await look();
     check(s.send === k.label(1) && s.on === "false,true,false", `${at} an answer and words on one line are one reply`, s);
-    await click(k.lane("now")); s = await look(); if (name === "page" || W < 500 || !s.rows.length) check(s.held === "1 not sent", `${at} its lane says so when folded`, s);
+    await click(k.lane(name === "page" && W > 1100 ? "you" : "now")); s = await look(); if (name === "page" || W < 500 || !s.rows.length) check(s.held === "1 not sent", `${at} its lane says so when folded`, s);
     await cdp("Page.reload"); await sleep(k.wait); if (!(await look()).rows.length) await click(k.lane("you")); s = await look();
     check(s.on === "false,true,false" && s.send === k.label(1), `${at} a reload keeps the mark`, s);
     const kept = await js(`return JSON.stringify(Object.entries(localStorage));`); check(kept.includes("The lettering, no picture") && !kept.includes("Pick a logo") && !kept.includes("clear when it's small"), `${at} what is kept beside the mark is no word of the question`, kept.slice(0, 400));

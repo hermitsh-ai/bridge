@@ -2,6 +2,7 @@
 // computer's, with the keyboard where a person would use it. It serves the page from its template with a stand-in
 // database and comments, and starts a headless Edge or Chrome (tools/headless.mjs, which stops only what it started):
 //  - one lane and one line are open at a time, and the page opens on the line that needs you first;
+//  - where three columns fit, the lanes stand side by side, all but Done open; each folds by itself, and none changes its column when a line opens;
 //  - a line in Working now untouched for three days says "No change since <weekday>" under its title;
 //  - a tick beside an unfinished line, reached with Tab and pressed with Space, or pressed anywhere in its target, without
 //    opening the line; it counts in "Send all (n)", survives a reload, and can be unticked;
@@ -77,7 +78,7 @@ try {
       send: document.getElementById("send-all").textContent, ticked: ["a", "b", "c", "w", "n"].filter(id => t(id)?.checked), sent: ["a", "b", "c"].filter(id => t(id)?.disabled),
       status: document.getElementById("asks").textContent };`);
   await cdp("Page.enable");
-  for (const [label, W, H, touch] of [["phone, 390 wide, touch", 390, 844, true], ["computer, 1200 wide", 1200, 800, false]]) {
+  for (const [label, W, H, touch] of [["phone, 390 wide, touch", 390, 844, true], ["computer, 1040 wide", 1040, 800, false]]) {
     console.log("-- " + label);
     await cdp("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: touch });
     await cdp("Emulation.setTouchEmulationEnabled", { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
@@ -263,6 +264,42 @@ try {
     check(ahead.stamp === ahead.want && !ahead.far, `a time ahead of the clock is left out: "${ahead.stamp}"`);
     check((await js("return window.__errors.length;")) === 0, "no script errors on the page");
   }
+
+  // Side by side
+  for (const W of [1100, 1440]) {
+    console.log("-- side by side, " + W + " wide");
+    const size = w => cdp("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
+    await size(W); await cdp("Emulation.setTouchEmulationEnabled", { enabled: false, maxTouchPoints: 1 });
+    await cdp("Page.navigate", { url }); await sleep(900); await js(`localStorage.clear(); sessionStorage.clear(); return 1;`); await cdp("Page.navigate", { url }); await sleep(1200);
+    const lines = [{ id: "a", lane: "you", title: "Sign the lease", next: "Sign it at the desk. ".repeat(6), team: "Home", order: 1 }, { id: "b", lane: "you", title: "Choose the paint", next: "Pick one.", team: "Home", order: 2 }, ...Array.from({ length: 14 }, (_, i) => ({ id: "n" + i, lane: "now", title: "Pack box " + i, next: "Tape it shut.", team: "Sam" })),
+      { id: "w", lane: "wait", title: "Move the piano", waitingOn: "the movers, Monday", team: "Sam" }, { id: "q", lane: "next", title: "Book the van", team: "Home" }, { id: "r", lane: "auto", title: "Water the plants, daily", team: "Home" }, { id: "d", lane: "done", title: "Find a flat", team: "Home" }];
+    await js(`window.__setItems(${JSON.stringify(lines)}); return 1;`); await sleep(300);
+    const spots = () => js(`return Object.fromEntries([...document.querySelectorAll("details.lane")].map(l => { const r = l.getBoundingClientRect(); return [l.id.slice(5), { x: Math.round(r.left), y: Math.round(r.top + scrollY), end: Math.round(r.bottom + scrollY), open: l.open }]; }));`);
+    const open = p => Object.keys(p).filter(k => p[k].open).join();
+    let p = await spots();
+    check(open(p) === "you,now,wait,next,auto" && !p.done.open, `every lane is open but Done (${open(p)})`);
+    check(p.you.x < p.now.x && p.now.x < p.wait.x && [p.next.x, p.auto.x, p.done.x].every(x => x === p.wait.x) && p.you.y === p.now.y && p.now.y === p.wait.y, "what needs you, what is being worked on, and the rest under each other");
+    check(p.next.y - p.wait.end < 20 && p.auto.y - p.next.end < 20 && p.done.y - p.auto.end < 20 && await js("return document.documentElement.scrollWidth <= innerWidth;"), "no gap between the lanes of the third column, however long the second is, and nothing runs off the side");
+    const xs = q => Object.keys(q).map(k => k + q[k].x).join();
+    const before = xs(p); await js(`document.querySelector('[data-key="row:n3"]').click(); return 1;`); await sleep(300); let s = await state(), q = await spots();
+    check(s.rows.join() === "row:n3" && open(q) === open(p) && xs(q) === before, `opening a line closes the other one, and no lane folds or changes its column (${s.rows})`);
+    await js(`document.querySelector('[data-key="lane:done"]').click(); return 1;`); await sleep(300); q = await spots();
+    check(open(q) === "you,now,wait,next,auto,done", "opening Done closes nothing");
+    await js(`document.querySelector('[data-key="tick:b"]').click(); document.querySelector('[data-key="lane:you"]').click(); return 1;`); await sleep(300); q = await spots();
+    const held = await js(`return document.querySelector("#lane-you .held").textContent;`);
+    check(open(q) === "now,wait,next,auto,done" && held === "1 not sent", `a lane folds by itself, and says what in it isn't sent: ${held}`);
+    await js(`window.__setItems(${JSON.stringify(lines)}); return 1;`); await sleep(300); q = await spots(); check(open(q) === "now,wait,next,auto,done", "and stays folded when the board changes");
+    // A narrower window has one lane open, and what was typed is still there on the way back
+    await js(`document.querySelector('[data-key="lane:you"]').click(); return 1;`); await sleep(250); await js(`const r = document.querySelector('[data-key="row:a"]'); r.click(); return 1;`); await sleep(250); await js(`document.querySelector('textarea[data-draft="a"]').focus(); return 1;`); await cdp("Input.insertText", { text: "On Friday" }); await sleep(150);
+    await size(1040); await sleep(400); q = await spots(); const kept = () => js(`const t = document.querySelector('textarea[data-draft="a"]'); return t ? t.value : "";`);
+    check(open(q) === "you" && await kept() === "On Friday", `narrower: one lane open (${open(q)}), and the words are kept`);
+    await size(W); await sleep(400); q = await spots(); check(open(q).split(",").length >= 5 && await kept() === "On Friday", `wide again: side by side (${open(q)}), and the words are kept`);
+    // Lanes that are empty and say nothing leave no hole
+    await js(`window.__setItems(${JSON.stringify(lines.filter(l => !["wait", "auto"].includes(l.lane)))}); return 1;`); await sleep(300); q = await spots();
+    check(!q.wait && !q.auto && q.next.y === q.you.y && q.done.y - q.next.end < 20, "without Waiting on and Runs on its own, Queued stands at the top of the third column");
+    const tag = await js(`const c = getComputedStyle(document.querySelector('[data-key="row:b"] .tag')); return c.textTransform + " " + c.fontSize;`); check(tag === "none 12px", "names and dates: normal case, 12 pixels (" + tag + ")");
+    check((await js("return window.__errors.length;")) === 0, "no script errors on the page");
+  }
 } finally { await web.close(); server.close(); }
-console.log(failed ? `${failed} failed` : "ok: one open at a time, and the tick sends exactly Done.");
+console.log(failed ? `${failed} failed` : "ok: one open at a time, or side by side where there is room, and the tick sends exactly Done.");
 process.exit(failed ? 1 : 0);

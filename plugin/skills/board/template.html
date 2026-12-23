@@ -157,6 +157,14 @@ html.is-over { overflow: hidden; }
 /* Lanes flow into columns when the pane is wide */
 .lanes { columns: 23rem auto; column-gap: 1.5rem; }
 .lane { break-inside: avoid; margin: 0 0 0.625rem; }
+/* Where three fit, the lanes stand side by side, open, each in a place of its own: what needs the person, what is being worked on, and the rest under
+   each other. Opening a line makes its own column longer and moves no lane to another. The script's WIDE is the same width */
+@media (min-width: 68.75rem) {
+  .lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; align-items: start; }
+  .lane { grid-column: 3; }
+  #lane-you { grid-column: 1; grid-row: 1 / -1; }
+  #lane-now { grid-column: 2; grid-row: 1 / -1; }
+}
 summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 .lane > summary { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.25rem 0; border-bottom: 1px solid var(--ink); font: 500 0.6875rem/1.2 var(--label); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -186,7 +194,7 @@ summary::-webkit-details-marker { display: none; }
 .line .row[open] .tag { grid-column: 1; }
 .line .mark { display: none; }
 .line .on, .line .quiet-line { grid-column: 1 / -1; }
-.quiet-line { grid-column: 2 / -1; margin-top: -0.125rem; font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
+.quiet-line { grid-column: 2 / -1; margin-top: -0.125rem; font: 400 0.75rem/1.3 var(--label); color: var(--soft); }
 .line .more { padding-left: 0; }
 @media (pointer: coarse) {
   .line { grid-template-columns: 2.75rem minmax(0, 1fr); }
@@ -198,7 +206,7 @@ summary::-webkit-details-marker { display: none; }
 .mark { font: 400 0.625rem/1 var(--label); color: var(--soft); text-align: center; }
 .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row[open] .title { white-space: normal; overflow: visible; font-weight: 500; }
-.tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 0.625rem/1.2 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+.tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 0.75rem/1.2 var(--label); color: var(--soft); white-space: nowrap; }
 .row[open] > summary { grid-template-columns: 0.625rem minmax(0, 1fr); }
 .row[open] .tag { grid-column: 2; max-width: none; white-space: normal; }
 .tag .flag { color: var(--you); font-weight: 500; }
@@ -214,7 +222,7 @@ summary::-webkit-details-marker { display: none; }
 .step b { font-weight: 500; color: var(--ink); }
 .must { margin: 0; color: var(--you); line-height: 1.35; }
 .must b { font-weight: 500; }
-.meta { margin: 0; font: 400 0.625rem/1.3 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); }
+.meta { margin: 0; font: 400 0.75rem/1.3 var(--label); color: var(--soft); }
 
 #lane-you .row > summary { background: var(--wash); box-shadow: inset 2px 0 0 var(--you); padding-left: 0.4375rem; }
 #lane-you .line { background: var(--wash); box-shadow: inset 2px 0 0 var(--you); }
@@ -301,6 +309,13 @@ summary::-webkit-details-marker { display: none; }
   // Which lane is open: one at a time, as with lines. Decided when the board first shows (see firstLane).
   var openLanes = {};
   LANES.forEach(function (l) { openLanes[l.id] = false; });
+  // Side by side (the style's width for three columns) every lane but Done starts open, and each opens and closes by itself. That isn't kept: the
+  // lane remembered here is the one a narrow window had open
+  var WIDE = matchMedia("(min-width: 68.75rem)"), wideLanes = {};
+  function laneOpen(id, list) {
+    if (!WIDE.matches) return !!openLanes[id];
+    return wideLanes[id] === undefined ? id !== "done" || list.some(function (it) { return openRows[it.id]; }) : wideLanes[id];
+  }
   var savedLanes = null;
   // Lines ticked done and not yet sent: item id -> the step it was ticked for (see stepKey). A tick is a draft of its own:
   // Send all sends "Done." for it, in front of any words typed for the same line. Kept in this browser as drafts are.
@@ -1299,6 +1314,8 @@ summary::-webkit-details-marker { display: none; }
   document.addEventListener("click", function (e) { if (whoOpen && !(e.target.closest && e.target.closest("#teams")) && e.target.isConnected) { whoOpen = false; renderTeams(); } });
   document.addEventListener("keydown", function (e) { if (whoOpen && e.key === "Escape") { whoOpen = false; renderTeams(); var b = $("teams").querySelector(".is-all"); if (b) b.focus(); } });
 
+  if (WIDE.addEventListener) WIDE.addEventListener("change", function () { if (gotItems) render(); });
+
   function renderLanes(by) {
     var main = $("lanes");
     main.textContent = "";
@@ -1307,10 +1324,11 @@ summary::-webkit-details-marker { display: none; }
       if (!list.length && !lane.empty) return;
       var sec = el("details", "lane");
       sec.id = "lane-" + lane.id;
-      sec.open = !!openLanes[lane.id];
+      sec.open = laneOpen(lane.id, list);
       sec.addEventListener("toggle", function () {
         // Browsers report "toggle" late: a copy a redraw has since removed must not change the lanes now shown.
         if (!sec.isConnected) return;
+        if (WIDE.matches) { wideLanes[lane.id] = sec.open; laneFlags(); return; }
         if (sec.open) {
           onlyLane(lane.id);
           var others = document.querySelectorAll("details.lane[open]");

@@ -18,8 +18,8 @@ The board is a private claude.ai artifact. Only you can open it unless you choos
 the Bridge connector, so the same board can appear as a card inside the chat.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/board-6-dark.png">
-  <img src="img/board-6-light.png" alt="Bridge's board page for a made-up launch of a booking site. Four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. The other lanes are closed, each with its count: sixteen being worked on, six waiting, five queued, six that run on their own and thirty-five done. Since you last looked: 2 new, 2 moved." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="img/board-7-dark.png">
+  <img src="img/board-7-light.png" alt="Bridge's board page on a computer, for a made-up launch of a booking site, its lanes side by side. On the left four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. In the middle, sixteen are being worked on, each with who is on it. On the right, six are waiting and say on what, five are queued, six run on their own, and thirty-five are done, folded away. Since you last looked: 2 new, 2 moved." width="100%">
 </picture>
 
 Bridge's board page, from its plugin. Made-up content.
@@ -45,8 +45,8 @@ Bridge's board page, from its plugin. Made-up content.
 - A tick beside every line that isn't finished, to say you did it without typing or opening the line.
 - A reply box on every line, and one at the top for anything new. Replies, ticks and marked answers are drafts until
   you press "Send all".
-- One lane open at a time, and one line: opening one closes the other. The page opens on the line that needs you
-  first.
+- On a computer the lanes stand side by side, all but Done open, and each folds by itself. In a narrower window, and on a phone, one
+  lane is open at a time. One line is open at a time everywhere, and the page opens on the line that needs you first.
 - A line that needs you, is being worked on or is waiting, and hasn't changed for more than a day, says so:
   "no change since Monday". "Last change", at the top, says when the board last moved.
 - The busiest names in a row, those with something waiting on you first. Press one to see only its lines, and again for everyone. "All" lists every name, with those that have nothing open last.
@@ -140,8 +140,8 @@ teams and lines in that shape.
 | Working now | What someone is doing right now |
 | Waiting on | What can't start until something happens: a date, someone outside, or you later. Each line says which. |
 | Queued | What starts by itself when its turn comes |
-| Runs on its own | Things on a timer. Closed at first. |
-| Done | What was finished, newest first. Closed at first. |
+| Runs on its own | Things on a timer |
+| Done | What was finished, newest first. Folded at first. |
 
 A line can also carry a step only you can take, somewhere the board can't reach: a button in another chat, a sign-in,
 a signature. It shows as "Only you, in the ___ chat:" with an "in chat" flag.

@@ -6,12 +6,12 @@
 // makes sure it stops, and touches no other process), drives them over the DevTools protocol, and writes:
 //   docs/img/main-5-*.png, site/img/main-5-light*.png  the main picture: the card full screen, compact, with the whole board and
 //                                              its foot, 1,200 wide, with what moved since the evening before (ONLY=main)
-//   docs/img/board-6-*.png   the board page's own picture, in a window 1,200 by 790 (ONLY=page)
+//   docs/img/board-7-*.png   the board page's own picture, its lanes side by side in a window 1,200 by 1,046 (ONLY=page)
 //   docs/img/since-6-*.png                     the card shown again later, saying what moved (ONLY=stills)
 //   docs/img/using-the-card-7-*.gif            an answer marked and sent, then the next showing; loops (ONLY=loop)
 //   site/img/loop-6-light.gif, loop-6-still-light.png  the landing page's own: that loop on the page's paper colour, and its
 //                                              first frame as a still (ONLY=site)
-//   site/img/two-card-1.png, two-page-1.png    the front page's pair: the card in a chat, and the board page, each 560 wide on screen (ONLY=two)
+//   site/img/two-card-1.png, two-page-2.png    the front page's pair: the card in a chat, and the board page, each 560 wide on screen (ONLY=two)
 //   site/img/og-main-6.png                     the 1280 x 640 card for link previews, saying "Made-up content", also the GitHub social preview, made
 //                                              from tools/social.html after the main picture (ONLY=og)
 // Pictures made before these are no longer made; the README's last set stays one release for caches, then goes.
@@ -292,15 +292,15 @@ async function main() {
     }
 
     // The board page's own picture, lower on the landing page and in the README beside the way to get it: the page holding
-    // the demo's whole board, as a person sees it in a window 1,200 wide, three columns at the page's own type size, the
+    // the demo's whole board, as a person sees it in a window 1,200 wide: the lanes side by side, all but Done open, at the page's own type size, the
     // line with a choice on it open and every other line closed, and what moved since it was last opened, the evening before.
     // The page's clock is held at one moment, so a rerun draws the same picture.
     if (want("page")) {
-      const W = 1200, H = 790;                // as tall as the page with the sentence beside Send all
+      const W = 1200, H = 1046;               // as tall as the page with every lane but Done open
       const fit = async () => {
         const m = await js(`const f = document.querySelector(".foot").getBoundingClientRect();
-          return { bottom: Math.ceil(f.bottom), open: document.querySelectorAll("details.row[open]").length, first: document.querySelector("details.row[open] summary")?.dataset.key || "" };`);
-        if (m.bottom > H || m.open !== 1 || m.first !== "row:cancel-cutoff") throw new Error(`The main picture would not show the board as the page first shows it: ends at ${m.bottom}, ${m.open} lines open (${m.first})`);
+          return { bottom: Math.ceil(f.bottom), open: document.querySelectorAll("details.row[open]").length, lanes: [...document.querySelectorAll("details.lane[open]")].map(l => l.id.slice(5)).join(), first: document.querySelector("details.row[open] summary")?.dataset.key || "" };`);
+        if (m.bottom > H || m.open !== 1 || m.first !== "row:cancel-cutoff" || m.lanes !== "you,now,wait,next,auto") throw new Error(`The main picture would not show the board as the page first shows it: ends at ${m.bottom}, ${m.open} lines open (${m.first})`);
       };
       const page = async (dark, scale) => {
         await view(W, H, scale);
@@ -315,7 +315,7 @@ async function main() {
       // For the README and docs only, at twice the pixels: the landing page links to the plugin's instructions instead
       for (const theme of ["light", "dark"]) {
         await page(theme === "dark", 2);
-        save(new URL(`board-6-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+        save(new URL(`board-7-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
       }
       await cdp("Emulation.setEmulatedMedia", { features: [] });
     }
@@ -330,7 +330,7 @@ async function main() {
       save(new URL("two-card-1.png", S), small(await shot({ x: 0, y: 0, width: W, height: H })));
       await go(`${board.origin}/board?v=e`); await js(`Object.keys(localStorage).forEach(k => localStorage.removeItem(k)); return 1;`);
       await go(`${board.origin}/board?v=e`); await go(`${board.origin}/board?v=1`); await sleep(400); await js(`document.querySelector('summary[data-key="row:cancel-cutoff"]').click(); return 1;`); await sleep(400);
-      save(new URL("two-page-1.png", S), small(await shot({ x: 0, y: 0, width: W, height: H })));
+      save(new URL("two-page-2.png", S), small(await shot({ x: 0, y: 0, width: W, height: H })));
       await cdp("Emulation.setEmulatedMedia", { features: [] });
     }
 

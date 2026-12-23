@@ -36,8 +36,8 @@ A reply isn't a yes to spend, send or delete. Claude is told to ask you for that
 Bridge's plugin keeps one as a page in your own claude.ai account. [How to get it](docs/board-page.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-6-dark.png">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-6-light.png" alt="Bridge's board page for a made-up launch of a booking site. Four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. The other lanes are closed, each with its count: sixteen being worked on, six waiting, five queued, six that run on their own and thirty-five done. Since you last looked: 2 new, 2 moved." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-7-dark.png">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-7-light.png" alt="Bridge's board page on a computer, for a made-up launch of a booking site, its lanes side by side. On the left four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. In the middle, sixteen are being worked on, each with who is on it. On the right, six are waiting and say on what, five are queued, six run on their own, and thirty-five are done, folded away. Since you last looked: 2 new, 2 moved." width="100%">
 </picture>
 
 The plugin's page. Made-up content.

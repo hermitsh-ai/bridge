@@ -60,8 +60,8 @@ Written by the page when you send. `item` (the line's id, or empty for the box a
 | Working now (`now`) | What someone is doing right now | Next |
 | Waiting on (`wait`) | What can't start until something happens: a date, someone outside, or you later. Each line says which. | Then |
 | Queued (`next`) | What starts by itself when its turn comes | Starts |
-| Runs on its own (`auto`) | Things on a timer. Closed at first. | When |
-| Done (`done`) | What was finished, newest first. Closed at first. | |
+| Runs on its own (`auto`) | Things on a timer | When |
+| Done (`done`) | What was finished, newest first. Folded at first. | |
 
 A page made before the Waiting on lane has no `bridge:lanes` line in its head, and leaves out any `wait` line: bring the page up to date first (SKILL.md, "Bring an older board page up to date").
 

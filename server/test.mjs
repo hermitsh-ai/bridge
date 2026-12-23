@@ -730,7 +730,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.12", sha256: "5db94f2adaa1e7821543548556c0b80dd96d5077fc2dc59eab31194368a84470" };
+const PLUGIN_LOCK = { version: "0.4.13", sha256: "9748d3a420d14aeb3d7dfd37eef97e25f3e0fa9c81c387bea19634debf6789b4" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1021,6 +1021,15 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.equal(firstLane(by, {}, ["wait", "next"]), "next", "else the lane open last time that has lines");
   assert.equal(firstLane(by, {}, null), "you", "else the first lane with lines");
   assert.equal(firstLane({ you: [], now: [], wait: [], next: [], auto: [], done: [{ id: "d" }] }, {}, null), "done");
+  // Side by side where three columns fit: the style and the script share one width, every lane but Done starts open, and none of it is kept
+  {
+    const wide = pageSource.match(/matchMedia\("\(min-width: ([\d.]+rem)\)"\), wideLanes = \{\};/)?.[1], at = pageSource.indexOf("@media (min-width: " + wide + ") {\n  .lanes { display: grid;");
+    assert.ok(wide === "68.75rem" && at > 0, "the page: one width for the style and the script");
+    const laneOpen = new Function("WIDE", "wideLanes", "openLanes", "openRows", pageBetween("  function laneOpen(id, list) {", "\n  }\n") + "\n  }\nreturn laneOpen;"), one = [{ id: "x" }];
+    assert.deepEqual(["you", "auto", "done"].map(id => laneOpen({ matches: true }, {}, { done: true }, {})(id, one)), [true, true, false], "side by side: all but Done, whatever a narrow window had open");
+    assert.ok(laneOpen({ matches: true }, {}, {}, { x: true })("done", one) && !laneOpen({ matches: true }, { you: false }, {}, {})("you", one) && laneOpen({ matches: false }, { now: false }, { now: true }, {})("now", one), "Done opens for the line that is open; a folded lane stays folded; a narrow window keeps its own");
+    assert.ok(!/setItem\([^)]*wideLanes/.test(pageSource), "what is folded side by side isn't kept");
+  }
   assert.ok(!pageSource.includes("Open every lane") && !pageSource.includes("Fewer lanes"), "no Open every lane");
   assert.ok(pageBetween("  function renderLanes(", "  function render()").includes("onlyLane(lane.id);"), "opening a lane closes the others");
   // The card: one lane open in the chat, the whole board full screen
@@ -1226,6 +1235,8 @@ const PICTURES = {
   "board-4-light.png": "16bb8cae7bb816063d3a63413a4eac34540cb83e2c83b9cc9cfc4fcf2b066cd6",
   "board-5-dark.png": "caafdb5c3917e5d120fc19b4dcbb20a966eae963c5cb2dcf47e82b1b8b29f563",
   "board-5-light.png": "f7b49aea22721208e1d20ffb798c44a177e67f2af416c3f2a75b97722c2d738e",
+  "board-7-dark.png": "ea890de6514f0b9f4bcb29757b8f3f1a57dc1fff447b058c26d08bbdc74cfac8",
+  "board-7-light.png": "3af14f87b99a144e2af0c3e7cd06dea798d11235cd26cc9d93564329b510d05c",
   "board-6-dark.png": "52d072ed6ab018534c6406aa3e921a57eed4fbcb24ec2195e7642d906e4569ff",
   "board-6-light.png": "0416024fade20abe2bba77b2675c18ae51761288c10bd664f3273a125b62e4af",
   "main-2-dark.png": "f9a573de17b608cffcc2f45aff906c8cb59c7c236785b077bf702e4c8e00a137",
@@ -1287,7 +1298,8 @@ const SITE_PICTURES = {
   "slips-2-side.svg": "85ff9f04c2c82f3528f6495a2a4510884db4bcc8194df79e611300d2edceee8a",
   "slips-2-stack.svg": "1c75aabf21c78ca9a31943a4678a4df224c517a3522ecfc17c7967118eb6de57",
   "two-card-1.png": "de87a5594a9e661633f05ff79164e07fc6cf0af7e5d03c087a28f90247b1bc03",
-  "two-page-1.png": "465447180d87cdbc51c6840d2d253cbead3552c1aa6198f57b5b1138dadd5416"
+  "two-page-1.png": "465447180d87cdbc51c6840d2d253cbead3552c1aa6198f57b5b1138dadd5416",
+  "two-page-2.png": "02c9a147020ad9cf88e42f2cc5d6d46acab14dd143a954e02ad47fc8699a3c2e"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {
   const sum = createHash("sha256").update(readFileSync(new URL(dir + f, import.meta.url))).digest("hex");
@@ -1357,6 +1369,9 @@ const replaced = {
   "Claude Code shows the result as text, not as a card.": "A terminal shows the result as text, not as a card.",
   "The page saves them and leaves a comment for Claude, which wakes the chat that keeps the board (the first time, claude.ai asks you to allow this).":
     "The page saves them and leaves a comment for Claude, which wakes the chat that made the board (the first time, claude.ai asks you to allow this).",
+  // Side by side on a computer, only Done starts folded
+  "Things on a timer.": "Things on a timer",
+  "Closed at first.": "Folded at first.",
   "One chat keeps the board (the coordinator).": "The chat that makes the board keeps it, and your replies go to that chat.",
   "**Claude says the board can't run here.** The session is missing the claude.ai artifacts connector, or Claude can't write files there.":
     "**Claude says the board can't run here.** The session is missing the tools that make a claude.ai page, or Claude can't write files there.",
