@@ -139,10 +139,11 @@ async function read(request, max) {
 
 // ── counts: how many people get how far, with nothing about who they are ──
 // Each count is written to Workers Analytics Engine, which keeps it three months:
-//   blob1  the step: view, preview, privacy, feedback, add, custom, start (a person's browser), initialize, card
-//          (Claude); tour, an app's own page that shows it before and after, and preview-tour, the preview opened from
-//          there. add is the main button: the app's page in Claude's connectors directory when it has one, else
-//          Claude's add dialog; custom is the add dialog as the second way, once there is a listing.
+//   blob1  the step: view, preview, privacy, feedback, add, add-tried, custom, start, tour, preview-tour (a person's
+//          browser), initialize, card (Claude). add is the main button: the app's page in Claude's connectors directory
+//          when it has one, else Claude's add dialog; add-tried, the same button pressed at the end of a finished try;
+//          custom, the add dialog as the second way, once there is a listing; tour, an app's own page that shows it before
+//          and after; preview-tour, the preview opened from there.
 //   blob2  for a browser step, the full name of the public site the person came from ("news.example.com"),
 //          "direct" when there was no referrer, or "other" when it was not a public web site: another scheme
 //          (file:, android-app:), a name without a dot, a numeric address in any form, or a private name such as
