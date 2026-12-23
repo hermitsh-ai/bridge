@@ -527,16 +527,24 @@ summary::-webkit-details-marker { display: none; }
   }
   // A reply that was sent shows that it was sent, or the answer once there is one. It never says the person's own
   // words back to them: they know what they said, and the line above says what is needed.
-  function saidNode(r) {
+  // A line whose step is in another chat says so again: the reply went to the chat that keeps the board, and doesn't take the step.
+  // Not after "Done.", which says that the person took it.
+  function saidNode(r, it) {
     var p = el("p", "said");
     if (r.status === "done" && str(r.answer).trim()) {
       p.appendChild(el("b", "", "Answer: "));
       p.appendChild(document.createTextNode(str(r.answer)));
     } else {
       p.appendChild(el("b", "", "Sent" + (num(r.at) ? " " + when(num(r.at)) : "") + "."));
-      p.appendChild(document.createTextNode(" " + (r.status === "done" ? "Handled." : "Waiting for " + coordinator() + ".")));
+      p.appendChild(document.createTextNode(" " + (r.status === "done" ? "Handled." : stepElsewhere(it) && !saysDone(r) ? "It went to " + coordinator() + ". Your step is still in " + stepElsewhere(it) + "." : "Waiting for " + coordinator() + ".")));
     }
     return p;
+  }
+  // "the poster chat", for a line that needs the person and whose step can only be taken there
+  function stepElsewhere(it) {
+    if (!it || it.lane !== "you" || !str(it.must).trim()) return "";
+    var first = teamsOf(it)[0];
+    return first ? "the " + teamInfo(first).chat + " chat" : "the team's chat";
   }
   // ── top answer ──
   // The box at the top gets one small line under it, for its latest message only: "Sent ... Waiting for ..." until it
@@ -551,7 +559,8 @@ summary::-webkit-details-marker { display: none; }
   }
   // ── end top answer ──
   // A "Done." sent for a line and not yet handled: its tick shows as sent.
-  function tickSent(it) { return repliesFor(it.id).some(function (r) { return r.status !== "done" && /^(Done\.|Answers are in on the survey page)/.test(str(r.text)); }); }
+  function saysDone(r) { return /^(Done\.|Answers are in on the survey page)/.test(str(r.text)); }
+  function tickSent(it) { return repliesFor(it.id).some(function (r) { return r.status !== "done" && saysDone(r); }); }
   // ── board survey ──
   // A line can carry a survey: a link to an Answers Are In survey page, kept only when it is a plain link to an artifact on
   // claude.ai, or true for a survey shown in the chat, whose button asks the chat that keeps the board for it. Its button opens the survey over the board as a live embed where the page can embed, and in its own tab
@@ -967,13 +976,13 @@ summary::-webkit-details-marker { display: none; }
   function replyBox(it, onDraft) {
     var wrap = el("div", "");
     wrap.style.display = "flex"; wrap.style.flexDirection = "column"; wrap.style.gap = "0.1875rem";
-    repliesFor(it.id).forEach(function (r) { wrap.appendChild(saidNode(r)); });
+    repliesFor(it.id).forEach(function (r) { wrap.appendChild(saidNode(r, it)); });
     var box = el("div", "reply");
     var ta = el("textarea");
     ta.rows = 1;
     ta.setAttribute("data-draft", it.id);
-    ta.setAttribute("aria-label", "Reply about " + str(it.title) + ". Send all, at the top, sends it.");
-    ta.placeholder = choicesOf(it).length ? (chosenFor(it) ? "Add a note, then Send all at the top" : "Or say it your own way, then Send all at the top") : it.lane === "you" ? "Reply here, then Send all at the top" : "Say something, then Send all at the top";
+    ta.setAttribute("aria-label", "Reply about " + str(it.title) + ". " + (stepElsewhere(it) ? "It goes to " + coordinator() + ". " : "") + "Send all, at the top, sends it.");
+    ta.placeholder = choicesOf(it).length ? (chosenFor(it) ? "Add a note, then Send all at the top" : "Or say it your own way, then Send all at the top") : stepElsewhere(it) ? "A reply here goes to " + coordinator() : it.lane === "you" ? "Reply here, then Send all at the top" : "Say something, then Send all at the top";
     ta.value = drafts[it.id] || "";
     ta.addEventListener("input", function () { grow(ta); setDraft(it.id, ta.value); onDraft(!!replyOf(it)); });
     box.appendChild(ta);
@@ -1026,18 +1035,19 @@ summary::-webkit-details-marker { display: none; }
     d.appendChild(s);
 
     var more = el("div", "more");
-    if (str(it.next)) {
-      var p = el("p", "step");
-      if (lane.label) p.appendChild(el("b", "", lane.label + ": "));
-      p.appendChild(document.createTextNode(it.next));
-      more.appendChild(p);
-    }
+    // Where only the person can take the step, that is the step: it comes first, and what follows it isn't called "Your step"
     if (str(it.must)) {
       var m = el("p", "must");
       var first = teamsOf(it)[0];
       m.appendChild(el("b", "", "Only you, in the " + (first ? teamInfo(first).chat : "team's") + " chat: "));
       m.appendChild(document.createTextNode(it.must));
       more.appendChild(m);
+    }
+    if (str(it.next)) {
+      var p = el("p", "step");
+      if (lane.label && !stepElsewhere(it)) p.appendChild(el("b", "", lane.label + ": "));
+      p.appendChild(document.createTextNode(it.next));
+      more.appendChild(p);
     }
     var sv = surveyUrl(it.survey);
     if ((sv || it.survey === true) && lane.id !== "done") more.appendChild(surveyButton(it, sv));

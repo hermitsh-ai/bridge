@@ -8,6 +8,7 @@
 //  - a save that fails leaves the ticks ticked and unsent; a save that works sends exactly "Done." for a ticked line, and
 //    "Done." then the words for a line with both, in one batch and one ring, and the ticks then show as sent;
 //  - a sent reply shows that it was sent, never the person's words back;
+//  - a line whose step is in another chat says so: the step first, where a reply goes, and once it is sent, where the step still is;
 //  - the box at the top shows one small line for its latest message: sent, then the answer for that visit only;
 //  - a tick is for one step: it goes when the line's step changes, when the line is done (and stays gone when it comes
 //    back), and a tick left by an older page as a bare id is dropped; an unchanged line keeps its tick through a reload;
@@ -238,6 +239,21 @@ try {
       await new Promise(r => setTimeout(r, 100)); const out = {}; for (const [l, id] of [["you", "b"], ["now", "c"], ["done", "d"]]) { document.getElementById("lane-" + l).open = true; await new Promise(r => setTimeout(r, 120)); const row = document.querySelector('[data-key="row:' + id + '"]'), t = row.querySelector(".title"), g = row.querySelector(".tag");
         const w = row.clientWidth; out[l] = { share: t.clientWidth / w, lines: Math.round(t.offsetHeight / parseFloat(getComputedStyle(t).lineHeight) || t.offsetHeight / 20), cut: t.scrollWidth > t.clientWidth + 1, tagCut: g.scrollWidth > g.clientWidth + 1, out: row.scrollWidth > w + 1 }; } return out;`);
     check(room.you.share > 0.5 && room.you.lines <= 5 && !room.you.cut && !room.you.tagCut && !room.you.out, `beside a long due date, what needs you is whole: ${Math.round(room.you.share * 100)}% of its line, ${room.you.lines} lines`);
+    // A step that can only be taken in another chat comes first; what follows it isn't called "Your step"; the box says where a reply goes; and
+    // a sent reply says that the step is still in that chat
+    {
+      await js(`window.__deliver([]); window.__setItems([{ id: "m", lane: "you", title: "Choose the cloth", must: "Say red or plain white.", next: "Then it goes on the list.", team: "Cakes", order: 1 }, { id: "a", lane: "you", title: "Sign the lease", next: "Sign it.", team: "Home", order: 2 }]); return 1;`); await sleep(300);
+      const look = id => js(`document.getElementById("lane-you").open = true; const s = document.querySelector('[data-key="row:${id}"]'), d = s.closest("details"); if (!d.open) s.click(); await new Promise(r => setTimeout(r, 200)); const x = document.querySelector('[data-key="row:${id}"]').closest("details"); return { more: [...x.querySelectorAll(".more > p.must, .more > p.step")].map(p => p.textContent), hint: x.querySelector("textarea").placeholder, says: x.querySelector("textarea").getAttribute("aria-label"), said: [...x.querySelectorAll(".said")].map(p => p.textContent), wide: document.documentElement.scrollWidth <= innerWidth };`);
+      const m = await look("m"), plain = await look("a");
+      check(m.more.join("|") === "Only you, in the Cakes chat: Say red or plain white.|Then it goes on the list." && plain.more.join("|") === "Your step: Sign it.", `a step for another chat comes first, and only a step is called one: "${m.more.join('" "')}"`);
+      check(m.hint === "A reply here goes to the moving chat" && m.says.includes("It goes to the moving chat.") && plain.hint === "Reply here, then Send all at the top", `its box says where a reply goes: "${m.hint}"`);
+      await js(`window.__deliver([{ id: "r1", item: "m", text: "red", at: Date.now(), status: "new", batch: "z" }, { id: "r2", item: "a", text: "ok", at: Date.now(), status: "new", batch: "z" }]); return 1;`); await sleep(300);
+      const m2 = await look("m"), plain2 = await look("a");
+      check(/^Sent .*\. It went to the moving chat\. Your step is still in the Cakes chat\.$/.test(m2.said.join("|")) && /^Sent .*\. Waiting for the moving chat\.$/.test(plain2.said.join("|")) && m2.wide, `and once sent, where the step still is: "${m2.said[0]}"`);
+      await js(`window.__deliver([{ id: "r1", item: "m", text: "Done. Said red.", at: Date.now(), status: "new", batch: "z" }]); return 1;`); await sleep(300);
+      const m3 = await look("m");
+      check(/^Sent .*\. Waiting for the moving chat\.$/.test(m3.said.join("|")), `after "Done." the step isn't said to be open: "${m3.said[0]}"`);
+    }
     check(room.now.share > 0.5 && room.done.share > 0.5 && !room.now.out && !room.done.out, `and elsewhere the title keeps its room: ${Math.round(room.now.share * 100)}% and ${Math.round(room.done.share * 100)}%`);
     // A time ahead of the clock, as when Claude guessed it, is never shown as the last change or on its line
     const ahead = await js(`const at = Date.now(), old = at - 3 * 864e5, far = at + 30 * 864e5;

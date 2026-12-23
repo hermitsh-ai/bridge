@@ -730,7 +730,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.11", sha256: "89607f684dd02b7b06ad5b9e48e115aec43474526fddbfee07673da4a7b3ece1" };
+const PLUGIN_LOCK = { version: "0.4.11", sha256: "daf21ac21e359add38f33b58b62d06fa70315bc839d69f2152324015062dcc94" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1005,8 +1005,12 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.ok(rowSrc.indexOf("line.appendChild(lab)") > 0 && rowSrc.indexOf("line.appendChild(lab)") < rowSrc.indexOf("line.appendChild(d)") && !/s\.appendChild\(lab\)/.test(rowSrc), "the tick sits beside the line's summary, not in it");
   assert.ok(/@media \(pointer: coarse\) \{\s*\.line \{ grid-template-columns: 2\.75rem/.test(pageSource) && pageSource.includes(".tick { height: 2.75rem; }"), "a thumb-sized tick on a touch screen");
   // A sent reply never says the person's words back
-  const said = pageBetween("  function saidNode(r) {", "  // A \"Done.\" sent");
+  const said = pageBetween("  function saidNode(r, it) {", "  // A \"Done.\" sent");
   assert.ok(!said.includes("r.text") && said.includes('"Answer: "') && said.includes('"Sent"'), "a sent reply shows that it was sent, or the answer");
+  // A ring wakes the chat that published the page last (seen 23 December 2026), so only the chat that keeps the board publishes it
+  assert.equal(file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ").match(/a ring wakes the chat that published the page last/gi).length, 2, "the skill: whom a ring wakes, at the first publish and at every later one");
+  // A line whose step is in another chat: nothing there says that a reply takes the step, or reaches that chat
+  assert.ok(said.includes('"It went to " + coordinator() + ". Your step is still in " + stepElsewhere(it) + "."') && pageSource.includes('stepElsewhere(it) ? "A reply here goes to " + coordinator()') && pageSource.includes("if (lane.label && !stepElsewhere(it))"), "the page: a step in another chat");
   assert.ok(!between("  function row(l, it) {", "  function lane(l) {").includes("esc(S.told"), "the card doesn't say the person's words back either");
   assert.ok(between("  function row(l, it) {", "  function lane(l) {").includes('<p class="told">Handed to the chat.</p>'), "the card says it was handed to the chat");
   // One lane open: which lane opens first, and no "Open every lane"
@@ -1347,7 +1351,9 @@ const replaced = {
   "Connect the connector, or use a session that has both.": "Use the Code tab of Claude's desktop app, which has both.",
   // The Code tab of the desktop app does show the card
   "Claude Code shows the result as text, not as a card.": "A terminal shows the result as text, not as a card.",
-  "One chat keeps the board (the coordinator).": "One chat keeps the board, and your replies go there.",
+  "The page saves them and leaves a comment for Claude, which wakes the chat that keeps the board (the first time, claude.ai asks you to allow this).":
+    "The page saves them and leaves a comment for Claude, which wakes the chat that made the board (the first time, claude.ai asks you to allow this).",
+  "One chat keeps the board (the coordinator).": "The chat that makes the board keeps it, and your replies go to that chat.",
   "**Claude says the board can't run here.** The session is missing the claude.ai artifacts connector, or Claude can't write files there.":
     "**Claude says the board can't run here.** The session is missing the tools that make a claude.ai page, or Claude can't write files there.",
   "hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in Claude, open Settings, then Connectors, add a custom connector and paste that address.":
@@ -1608,7 +1614,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "Cloudflare, which runs it, records the time and address of each request, but not what it held.": "Like any host, Cloudflare handles each request, including the address it came from, to deliver it and protect the site, under its own policy.",
     "hermitsh can see each request in Cloudflare's dashboard for about a month, with the IP address it came from, but not what it held.": "In Cloudflare's dashboard, for about a month, hermitsh can see the requests to this site: the address asked for, the time, the IP address and country each came from, the kind of browser and device, and whether it failed.",
     // A reply reaches one chat, whichever chat's line it is on
-    "Several Claude chats on your account can report in to it, each writing its own lines, and you reply to all of them from one page.": "One chat keeps the board, and your replies go there.",
+    "Several Claude chats on your account can report in to it, each writing its own lines, and you reply to all of them from one page.": "The chat that makes the board keeps it, and your replies go to that chat.",
     // Nobody can connect the tools that make the page: they come with the app Claude runs in
     "It needs the claude.ai artifacts connector.": "It works in the Code tab of Claude's desktop app, which needs a paid Claude plan.",
     // docs/board-page.md has the plugin's steps for Claude Code only

@@ -93,6 +93,9 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
    `items` and `meta` are written only by you. The page writes only `inbox`, as the person using it. The comments
    capability is how the page rings you when they send replies. The answer will note that the page has no
    preview picture. That is normal for this page.
+
+   A ring wakes the chat that published the page last. So only the chat that keeps the board publishes its page, now and
+   whenever it is brought up to date: if another chat did, the person's replies would wake that one instead.
 5. **Write the data** with `db_write`: one `set` at `meta/board`, and one `set` per line at `items/<id>`.
    - `meta/board`: at least `label` (the project's name), `coordinator` (how the page names you in a sentence, such as
      "the planning chat"), `teams` in the order the person thinks of them, and a `storageKey` of its own (letters,
@@ -327,7 +330,7 @@ From then on you report by yourself, for as long as this chat lasts. Nobody has 
 - **When the person has answered**: move the line on in the same turn.
 
 Write only your own team's lines, with `merge` and `ifVersion` as above, and set `updated`. Leave the rest of `meta/board`, other
-teams' lines and the `inbox` to the coordinator.
+teams' lines and the `inbox` to the coordinator. Never publish the board's page: the person's replies would then wake you, not the coordinator.
 
 If you can't reach the board, tell the person in one line what changed, so they can pass it on.
 
@@ -336,7 +339,8 @@ If you can't reach the board, tell the person in one line what changed, so they 
 The page is the same for every board, and it changes now and then: the `wait` lane is one such change. A page
 published from an older copy of `template.html` keeps working, but it doesn't show what it doesn't know: a line in a
 lane it lacks is left out. Updating the page keeps its link, its data and its bell. Do it when the person asks, or
-when they say yes to it (see "Which lane").
+when they say yes to it (see "Which lane"), and only from the chat that keeps the board: a ring wakes the chat that
+published the page last.
 
 1. **Find it and see how old it is.** Find the board as in step 2, then `get_artifact` with its slug: keep its
    `version` and its `read` value. Read the page's first lines with `read_artifact` (`limit: 12`). If its head has

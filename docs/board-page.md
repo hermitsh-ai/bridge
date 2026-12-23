@@ -95,7 +95,7 @@ Ask for it, or type `/hermitsh-bridge:board` in Claude Code. Three things to try
 1. Claude gathers the lines from the work in hand, publishes the page as a private artifact, and gives you the link.
 2. You open it whenever you want to know where things stand.
 3. You type replies on the lines that need you and press "Send all". The page saves them and leaves a comment for
-   Claude, which wakes the chat that keeps the board (the first time, claude.ai asks you to allow this). Claude
+   Claude, which wakes the chat that made the board (the first time, claude.ai asks you to allow this). Claude
    handles each one, answers under your words, and moves the lines. If the chat doesn't stir, say "check the board"
    in it.
 
@@ -105,7 +105,7 @@ Claude is told never to invent lines, and to fill "Needs you" only from the plac
 or finish lines because of a reply, but for anything beyond the board (sending, spending, publishing, deleting,
 signing) it is told to ask for a yes in the chat.
 
-One chat keeps the board, and your replies go there. The board shows what that chat writes on it. It doesn't watch your chats: one
+The chat that makes the board keeps it, and your replies go to that chat. The board shows what that chat writes on it. It doesn't watch your chats: one
 that stops without writing, such as at a permission question or after an error, doesn't show as waiting.
 
 ## The card in the chat

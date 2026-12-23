@@ -65,6 +65,6 @@ Written by the page when you send. `item` (the line's id, or empty for the box a
 
 A page made before the Waiting on lane has no `bridge:lanes` line in its head, and leaves out any `wait` line: bring the page up to date first (SKILL.md, "Bring an older board page up to date").
 
-A line with `must` shows "Only you, in the ___ chat:" and the step, and carries an "in chat" flag. It is for a step
+A line with `must` shows "Only you, in the ___ chat:" and the step first, then `next` as what follows, and carries an "in chat" flag. Its box says that a reply goes to the coordinator. It is for a step
 the board can't do for you: a button in another chat, a sign-in, a signature.
 

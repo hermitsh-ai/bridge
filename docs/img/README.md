@@ -63,7 +63,7 @@ of the Worker's size.
 
 `post-1.png` (1080 x 1350, made with `node tools/post.mjs`) is for a post, which fetches it from the site; no page shows it. It has the first two lines that
 need the person at two and a half times their size, and under them the whole board, full screen, every lane but the finished one open. Its alt text: Two
-views of one made-up board in Bridge, for the launch of a booking site run by twelve Claude agents. On top, enlarged, the first of four lines that need you:
+views of one made-up board in Bridge, for the launch of a booking site run by twelve Claude agents. On top, enlarged, the first two of four lines that need you:
 sign in at the payment company, due tomorrow, and answer eight questions from four agents. Below, the whole board: 16 lines being worked on, 6 waiting,
 5 queued, 6 that run on their own and 35 done.
 
