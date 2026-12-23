@@ -12,7 +12,7 @@
     asOf: "10:42 AM",
     teams: [
       { name: "Planning chat", chat: "planning" }, { name: "Design chat", chat: "design" },
-      { name: "Mailing chat", short: "Mail chat", chat: "mailing" },
+      { name: "Mailing chat", chat: "mailing" },
       { name: "Maya" }, { name: "Sam" }, { name: "Priya" }, { name: "Tom" }, { name: "Lena" }, { name: "Omar" },
       { name: "Printer" }, { name: "Café" }, { name: "Library" }
     ],

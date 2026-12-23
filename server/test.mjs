@@ -709,7 +709,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.4", sha256: "01cb80cdcadd5c45ecd892386c89a9ce0fd58b0da3620afcc8fdad588145b7c7" };
+const PLUGIN_LOCK = { version: "0.4.4", sha256: "0fcfd1731e2b72c93624b0cc2130f1e74228fd661d70b974cc25f09037d70c94" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1146,42 +1146,42 @@ for (const m of readmeNow.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.ok(m[1].
 const PICTURES = {
   "board-3-dark.png": "01794f507b59dc6b0ebea3c9ee89d723231b7b127505261541671de9cd2998d1",
   "board-3-light.png": "8fbf2f370df18bd3fe29156bee74b19f05e3ec6c971e1b96986234334fb9c45c",
-  "board-4-dark.png": "f53b3c91829cf9f582b13e684188908925270fc9faa21ad2e2305f10f25063ab",
-  "board-4-light.png": "65c65e5ae7eb1b7647ca58699ca5bc4792f6072baee2f63bc7b2e9936d355afc",
+  "board-4-dark.png": "565545c21822557a8f09f622aea5aae9313a7048cbb5e6a154dd7c7ed8a224bf",
+  "board-4-light.png": "16bb8cae7bb816063d3a63413a4eac34540cb83e2c83b9cc9cfc4fcf2b066cd6",
   "main-2-dark.png": "f9a573de17b608cffcc2f45aff906c8cb59c7c236785b077bf702e4c8e00a137",
   "main-2-light.png": "645fddc8682f8378b684585f7cc6850c64363949b5346425652a3b8d52b150f3",
-  "main-3-dark.png": "706096d0913ce26a0f630eebdd8a4db13315aaa3f83a7080bedbbc50258a21a6",
-  "main-3-light.png": "2c5051ed3369c19219869a7647c5541103128dba97d9a5d5f5323a4528db1c71",
+  "main-3-dark.png": "20a4b182e8edce9ec162a3f8082621226012472e871e737c1e2900085468bbdd",
+  "main-3-light.png": "25dc8646aeb4d750f91f66ea335d87d5a9baa36504df4880ec4b40b737b9dde4",
   "main-light.png": "19b44a3f0da0df4e2b7e4ce25456b300a3906e9c93e3a25b648f6b5c11c1c237",
   "since-4-dark.png": "142f0f14d2a9eb76cf8b4183d5e94e949d3c8f8e15f7044d64b96843e6788539",
   "since-4-light.png": "bd51871083558b08beb6257fabfa48f6d56ff2d08c611cbab4c73c1a493b7e25",
-  "since-5-dark.png": "8af5a98016b8be43e2622975ab17f577046e83c765b438ffc9ee8c03362a23d7",
-  "since-5-light.png": "9907f45df668abb986d724d67ac3be8d9cad5db7e25a09cbb6a227eb482f8d27",
+  "since-5-dark.png": "ce1b8d18d2f03fe06a490d77e74ebe445f0335dc82e941df089d7068f8bca5f0",
+  "since-5-light.png": "0a3188bec9471b10699dc9e2676e9e90b02e4d0bb64aab66e45b33e31f734319",
   "using-the-card-5-dark.gif": "1b798d235e9d7d8f9ad13601bf98302c19d923153b89b8aeb69ac5602134ac5a",
   "using-the-card-5-light.gif": "51ed8fcdf7503a3068e734b28468a5692a92373be7bd0274384fef2fd6945ed7",
-  "using-the-card-6-dark.gif": "1beb0bde50931ab6e474df9826dce56f94e846575f69cdd61b4669f53b208097",
-  "using-the-card-6-light.gif": "2831cafa20d0548101760e3fa36f1386f8d4e2942f2278a9d2d473629be49acc"
+  "using-the-card-6-dark.gif": "1289f3caa56d1f162b8820f2a44e6cb799dbd771eebf47da9988ef5e99ad10dc",
+  "using-the-card-6-light.gif": "69897f20ff96ac10b9ea2e8a9d32ac74718e63c8c6ce1f56b7384b0d569d6a3f"
 };
 const SITE_PICTURES = {
   "loop-4-dark.gif": "b9d1e6aeeaa62434dd9780d7bb5fc760c4895ef31a026f0d7fa0675dbfcf8d12",
   "loop-4-light.gif": "8f74698b50fe26d6c95514467a6d29ab611a332897a619b72ec38be87adec030",
   "loop-4-still-dark.png": "e9b84e6719dd910514ba3d39d056a8544b127f9206b77f5e42a2337a542d2073",
   "loop-4-still-light.png": "03ad017239f70c559fe04d1b9243f129376d8ddac982278e53abc3d181261ece",
-  "loop-5-dark.gif": "60b4f3843354a7db76cb1e556fec60cb9603dacbc6a616c29b8e614abba395f4",
-  "loop-5-light.gif": "8b0281f7564ce887b32536f737bc1952a45dc655ac39b2002415dfeef61528e8",
+  "loop-5-dark.gif": "5fb91705c5eaf2c8506baaef4900b3307740fae5891f0d14a6b2fa1d8494ae01",
+  "loop-5-light.gif": "39f380c1bd2b12908600f0bd17a0b63d33563cef4698c882ea056b59df7337ce",
   "loop-5-still-dark.png": "c2a15111a770bbf9007dc00a2c5dbc8694d9a68377b8d8a4d2d647e51c149ac5",
   "loop-5-still-light.png": "354d00fa8fdfc6758bf051ce4932b58d4952d7500af00df70012d2afe75761e8",
   "main-2-dark-2x.png": "14340384c57a4f1dc129ddd2f4ab7944b00ea28ce442065d3455c031caae87fa",
   "main-2-dark.png": "d397f5cd28a5b93a64bd6563994fe27bc315c1097300aa1d4bbc1522b4710315",
   "main-2-light-2x.png": "22c9d890e8a8f505a45facb27469d55e6ce503aec6166803ab424ba8e1d038bc",
   "main-2-light.png": "37b50def1e0b4726091c839ddb195ec1728c894215a0b6b29bdf988d20ebf51e",
-  "main-3-dark-2x.png": "9d18a9438f97320480631761bb034453febe36d1cc7d4f90c5fcc22946905d1d",
-  "main-3-dark.png": "14df9e0db07b3b6229b609414112ed7df9cdad65a555930a02e881e6bddcd381",
-  "main-3-light-2x.png": "7c4e5d9aba86ff95ab1df55c0ff6d26ec805d7c1b09a7201fcea10aaa0fe4eaa",
-  "main-3-light.png": "6c0709e6731594785c0abb6755e4c72ec275d77ad7de70ababfa542f4831668a",
+  "main-3-dark-2x.png": "3de7f92c3d99f838bf39390b77f411be8d566b76445702fd02ecfdf1cb9b8554",
+  "main-3-dark.png": "c23aff7f0d0a04341d3db91ed4fb6266f55d98c29adf91bf88759811a75df690",
+  "main-3-light-2x.png": "380e023607067f8d0fa4953a39e2b830e32d03ad197b50be292c740816f1aaea",
+  "main-3-light.png": "bb13baa6d80a2dc213e24ca93cb7186ece18908e0bd57975eac9147d8691c68b",
   "og-main-2.png": "2c92d39ba1ee51c894b98c5c88ff6a0a050ed6720a9be3d5a0bc1518e6aefd89",
   "og-main-3.png": "c9f213918f8744e40ccdc5c7de8d3c620737d852c2e790c1aebf4bda5823c8a2",
-  "og-main-4.png": "c8ee9c7482b551581a71df58ee6a525ec3c14e669e08b516d0266b1f87931d05",
+  "og-main-4.png": "266d789b15972c86bb5d73f09c25a07eeb673dc388356a6c14b5dffc608adf36",
   "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {
@@ -1382,10 +1382,10 @@ assert.equal((await handle(new Request("https://x.test/help", { method: "POST" }
     ["/img/directory/dark-reply-2.png", "../directory/live/4-dark-reply-2.png", [1331, 1898], "edad2188207bfc8480b57ebc5c438be8bf04367795a2296504b9535c17d9e257"],
     ["/img/directory/sent-2.png", "../directory/live/5-sent-2.png", [1331, 2086], "f5613024243e7f8172e2a8a837dae56d40d51bf05efe2234a5381d75abe0c776"],
     // Retaken with card 0.5.1, for the next listing edit
-    ["/img/directory/board-3.png", "../docs/img/main-3-light.png", [2400, 1952], "2c5051ed3369c19219869a7647c5541103128dba97d9a5d5f5323a4528db1c71"],
+    ["/img/directory/board-3.png", "../docs/img/main-3-light.png", [2400, 1952], "25dc8646aeb4d750f91f66ea335d87d5a9baa36504df4880ec4b40b737b9dde4"],
     ["/img/directory/what-moved-3.png", "../directory/screenshots/2-what-moved-3.png", [1331, 1994], "8ff1671eb8b09407bac8022e2e1569704ad26e4609042bc28c611984edddc9f9"],
-    ["/img/directory/dark-reply-3.png", "../directory/screenshots/4-dark-reply-3.png", [1331, 1858], "a41e664c84fba2c96826330e3f98ab02cd03667b55686384a770415f038ef3a0"],
-    ["/img/directory/sent-3.png", "../directory/screenshots/5-sent-3.png", [1331, 2048], "c862b4f449f44d860bfe3537e248ba35a0c683cef3406bd11d70a8cb557d2a99"]
+    ["/img/directory/dark-reply-3.png", "../directory/screenshots/4-dark-reply-3.png", [1331, 1858], "c369ecf2d686a7f32281bf52e5811417388a48b53902e0a6e560bbbff1867c6e"],
+    ["/img/directory/sent-3.png", "../directory/screenshots/5-sent-3.png", [1331, 2048], "4824b42486bc12112f658dd65f8b12ddfa862d6340ad3725bd56cf2d1d0ad68c"]
   ];
   const seenSteps = [], countEnv = { EVENTS: { writeDataPoint: p => seenSteps.push(p) } };
   for (const [path, source, size, sum] of DIRECTORY) {

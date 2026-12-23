@@ -28,7 +28,7 @@ Call `show_board` with the whole board as it stands now. The server keeps no boa
   "headline": "Two things need you.",
   "sub": "Picking the logo takes a minute.",
   "asOf": "10:42 AM",
-  "teams": [ "Planning chat", "Design chat", { "name": "Mailing chat", "short": "Mail chat" }, "Maya" ],
+  "teams": [ "Planning chat", "Design chat", { "name": "Mailing chat", "chat": "mailing" }, "Maya" ],
   "items": [
     { "id": "pick-logo", "lane": "you", "team": "Design chat", "title": "Pick a logo for the newsletter",
       "next": "Three choices are in the design chat. Reply with the one you like.", "since": "18 Dec" },
