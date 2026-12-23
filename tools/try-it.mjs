@@ -9,6 +9,7 @@
 // page and full screen, and so is the hint in the box at the foot. The way to a board of one's own shows only after a Send: under the
 // card, and in a bar at the foot of the window while that is out of sight or the card is full screen, never over the card there.
 // Exits 1 on any failure.
+import { readFileSync } from "node:fs";
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 
 const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-try-it-";
@@ -202,12 +203,16 @@ try {
   }
 
   // Two quick taps on a closed line whose survey is asked for in the chat: the first opens it, and "Answer the survey" comes up under the finger. The second
-  // is not taken for a press on it, however it is timed, and says so; once the button has stood still, a tap counts
+  // is not taken for a press on it, however it is timed, and says so; once the button has stood still, a tap counts. Whether the button comes up there hangs on how long the line's text is, so this part has a copy of the sample with a long one
   let under = 0;
+  const data = readFileSync(new URL("card/preview-data.js", ROOT), "utf8"), long = data.replace(/(id: "eight-questions", [^\n]*? next: ")[^"]*"/, (_, a) => a + 'Two each from Release, Code, Design and Pricing, all on one card in this chat. The launch date and the old bookings both wait until all of them are answered."');
+  check(long !== data, "the sample's survey line was given a long text for this part");
+  const siteL = await connector(ROOT, { previewData: long });
+  try {
   for (const w of [375, 390, 430]) for (const taps of [[100], [450], [100, 460]]) {
-    await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: 800, deviceScaleFactor: 1, mobile: true }); await open(`${site.origin}/preview?try=${Date.now()}`);
+    await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: 800, deviceScaleFactor: 1, mobile: true }); await open(`${siteL.origin}/preview?try=${Date.now()}`);
     const place = sel => js(`const f = document.querySelector("iframe").getBoundingClientRect(), r = ${card}.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return r ? { l: f.left + r.left, r: f.left + r.right, t: f.top + scrollY + r.top, b: f.top + scrollY + r.bottom } : null;`), row = '[data-act="row"][data-id="eight-questions"]', sv = '[data-act="survey"]';
-    const a = await place(row); await js(`${card}.querySelector(${JSON.stringify(row)}).click(); return 1;`); await sleep(300); const b = await place(sv); await open(`${site.origin}/preview?try=${Date.now()}`);
+    const a = await place(row); await js(`${card}.querySelector(${JSON.stringify(row)}).click(); return 1;`); await sleep(300); const b = await place(sv); await open(`${siteL.origin}/preview?try=${Date.now()}`);
     const top = Math.max(a.t, b.t), end = Math.min(a.b, b.b); if (end - top < 6) continue; under++;
     const y = await js(`scrollTo(0, ${Math.round(top)} - 400); return ${(top + end) / 2} - scrollY;`), x = (Math.max(a.l, b.l) + Math.min(a.r, b.r)) / 2;
     const tap = async () => { for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); };
@@ -216,6 +221,7 @@ try {
     check(await js(`return !document.querySelector(".went") && ${card}.querySelector(".row.open .row-h").dataset.id === "eight-questions";`) && said === "That tap didn't count. Tap again.", `${w} wide, taps at 0, ${taps.join(" and ")} ms: the line opens, nothing goes into the chat, and it says so (${said})`);
     await tap(); await sleep(1700); check(await js(`return !!document.querySelector(".went");`), `${w} wide: a tap once it has stood still counts`);
   }
+  } finally { siteL.server.close(); }
   check(under > 0, `the button really did come up under the finger (${under} times)`);
 
   // The stand-in chat, which nothing links to
