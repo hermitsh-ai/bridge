@@ -171,7 +171,7 @@ body.phone .chat { max-width: 24.5rem; }
   function showWent() {
     if (bench || !went) return;
     const d = document.createElement("div"), top = document.createElement("p"), said = document.createElement("div"); d.className = "went"; said.className = "said";
-    top.textContent = "This went into the chat, as your message:"; said.textContent = went; d.append(top, said);
+    top.textContent = "In Claude, this would go into the chat as your message:"; said.textContent = went; d.append(top, said);
     if (/^- New: .*\?\s*$/m.test(went)) { const p = document.createElement("p"); p.textContent = "In Claude, your question would be answered here, in the chat. This page can't answer it."; d.append(p); }
     frame.before(d);
   }

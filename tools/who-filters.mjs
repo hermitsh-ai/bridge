@@ -3,7 +3,7 @@
 // as fit on one line, or two on a phone; "All" lists everyone, those with nothing open last. A name picked there shows in the row while it
 // is on, and pressing it again shows everyone. The page is live: while a name is on, or the pointer or the focus is in the row, the row
 // keeps its order, and takes the new one afterwards. A press elsewhere and Escape close the list. A board with few names has no "All", and
-// one with a single name no row. Exits 1 on any failure.
+// one with a single name no row. Names, titles and replies that hold markup or script show as the plain text they are. Exits 1 on any failure.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
@@ -16,7 +16,10 @@ const items = [line("b1", "done", "Baker"), line("t1", "auto", "Timer"), line("m
   line("p1", "you", "Priya", 5), line("to1", "now", "Tom", 3), line("l1", "now", "Lena", 1), line("om1", "you", "Omar", 5), line("om2", "now", "Omar+Tom", 5), line("ps1", "next", "Print shop", 8)];
 // Needs the person: Omar (two open), Priya (one). Then two open: Sam (newer), Tom (3 min), Maya. Then one open: Lena, Print shop. Then Timer
 const ORDER = ["Omar", "Priya", "Sam", "Tom", "Maya", "Lena", "Print shop", "Timer"], IDLE = ["Baker", "The old school"];
-const boards = { ten: { items, teams: names }, unlisted: { items, teams: [] }, three: { items: items.filter(it => ["Sam", "Omar", "Priya"].includes(it.team)), teams: ["Sam", "Omar", "Priya"] }, one: { items: items.filter(it => it.team === "Sam"), teams: ["Sam"] } };
+// Names a hostile source could hand to a board
+const ODD = ['<img id="hit" src="x" onerror="window.__hit=1">', '"><b id="hit">x</b>', "<script>window.__hit=1</script>"];
+const odd = { items: [...ODD.map((n, i) => ({ ...line("h" + i, i ? "now" : "you", n), title: '<svg onload="window.__hit=1">' + n })), ...items], teams: [...ODD, ...names] };
+const boards = { odd, ten: { items, teams: names }, unlisted: { items, teams: [] }, three: { items: items.filter(it => ["Sam", "Omar", "Priya"].includes(it.team)), teams: ["Sam", "Omar", "Priya"] }, one: { items: items.filter(it => it.team === "Sam"), teams: ["Sam"] } };
 
 const template = readFileSync(new URL("plugin/skills/board/template.html", ROOT), "utf8");
 const server = createServer((q, r) => {
@@ -98,6 +101,12 @@ try {
         check(!s.row.includes("Sam") && s.all.startsWith("All 10"), `${at} a name whose work is gone leaves the row and stays in the list`, s);
         check(same(await js(`return window.__errors;`), []), `${at} no errors`);
       }
+      await show("odd"); s = await look(k); await click(k, k.all);
+      const seen = async () => js(`const d = ${k.D}, w = d.querySelector(".teams"); return { made: d.querySelectorAll("#hit, [onerror], [onload], .lanes script, .teams script, .teams img, .lanes img").length, hit: !!(window.__hit || d.defaultView.__hit), text: ODD.every(n => [...w.querySelectorAll(".who button span")].some(e => e.textContent === n)), title: [...d.querySelectorAll(".title")].some(e => e.textContent.includes("<svg onload=")) };`.replace("ODD", J(ODD)));
+      let o = await seen(); check(!o.made && !o.hit && o.text && o.title, `${at} names and titles that hold markup show as text, in the row and in the list`, o);
+      await click(k, ".who button", ODD[0]); await js(`const d = ${k.D}, t = d.querySelector('textarea[data-draft]:not([data-draft=""])'); t.value = '"><img id="hit" src="x" onerror="window.__hit=1">'; t.dispatchEvent(new Event("input", { bubbles: true })); return 1;`); await click(k, ".chip", ODD[0]); await click(k, k.all); await sleep(150);
+      o = await seen(); check(!o.made && !o.hit && o.text, `${at} so does such a name switched on, and such a reply drawn again`, o);
+      await js(`localStorage.clear(); return 1;`);
       await show("unlisted"); s = await look(k);
       check(s.row[0] === "Omar" && s.row[1] === "Priya" && s.all.startsWith("All 10"), `${at} a board that lists no names: the same, from its lines`, s);
       await show("three"); s = await look(k);
