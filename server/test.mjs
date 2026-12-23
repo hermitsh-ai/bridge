@@ -704,7 +704,7 @@ for (const old of ["hermitsh sees counts", "security rules stopped, it can also 
 assert.ok(privacyPage.includes("<li>At claude.ai and in the chats of Claude&rsquo;s desktop and phone apps, the request comes from Anthropic&rsquo;s servers, not from your device, so the connector does not see your IP address. In the desktop app&rsquo;s Code tab and in Claude Code, both on your own computer, it can come from your address, as with any website.</li>"), "privacy: the connector item");
 assert.ok(privacyPage.includes("When you use the connector at claude.ai or in the chats of Claude&rsquo;s desktop or phone apps, that IP address is Anthropic&rsquo;s, not yours. In the desktop app&rsquo;s Code tab and in Claude Code, which run on your own computer, it can be yours."), "privacy: the Cloudflare paragraph");
 assert.ok(keeps.includes("At claude.ai and in the chats of Claude's desktop and phone apps, that IP address is Anthropic's, not yours. In the desktop app's Code tab and in Claude Code, which run on your own computer, it can be yours."), "what-it-keeps");
-assert.ok(file("../plugin/README.md").includes("at claude.ai and in Claude's desktop and phone apps the address is Anthropic's; in Claude Code it can be yours."), "plugin README");
+assert.ok(file("../plugin/README.md").includes("at claude.ai and in the chats of Claude's desktop and phone apps the address is Anthropic's; in the desktop app's Code tab and in Claude Code it can be yours."), "plugin README");
 for (const [name, text] of [["privacy", privacyPage], ...everyPage, ["plugin README", file("../plugin/README.md")], ["pack", file("../directory/README.md")]]) {
   assert.ok(!/When Claude(&rsquo;|')s own apps call|when Claude's own apps call|when Claude's apps call/.test(text), name + " still says every Claude app calls from Anthropic");
 }
@@ -730,7 +730,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.14", sha256: "409f7f13806b3afb6f8757a06ebb27cf4a236df7e50a1a26b58b44b74478922f" };
+const PLUGIN_LOCK = { version: "0.4.14", sha256: "b298a3d4e4bc582aed93693dccc93942576c2569dbee4632cbd62f0d058e61ad" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
