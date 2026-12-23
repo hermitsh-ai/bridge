@@ -730,7 +730,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.10", sha256: "862a507ec9f635997acd9c1a0ee9b41d1d2b148f29462e1e675c61d122a471e3" };
+const PLUGIN_LOCK = { version: "0.4.11", sha256: "f6ae584c9c476c6681f85496266efbd72bf3e430bad649c86d5fd39a30ee8773" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1334,8 +1334,19 @@ const replaced = {
   "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown.":
     "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the On the Bridge page, the card's preview (and whether that was from On the Bridge), the privacy page or the feedback form; pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.",
   // Claude's connectors page, where Anthropic's help now sends people, in place of "Settings, then Connectors"
+  // The tools that make a page come with the app Claude runs in: nobody can connect them (23 December 2026)
   "It needs the claude.ai artifacts connector, which is the connector that lets Claude make and keep pages on claude.ai; connect it in Claude under Settings, then Connectors.":
-    "Connect it in Claude: in a browser, open https://claude.ai/customize/connectors; in the desktop app, choose Customize, then Connectors.",
+    "The board page works there: Claude has the tools to make a page on claude.ai and keep it current.",
+  "**The claude.ai artifacts connector.** The skill uses its tools `publish_files`, `read_declaration`, `declare_capabilities`, `db_list` and `db_write` to publish the page, give it a database and keep it current.":
+    "**The tools that make a claude.ai artifact.** The skill uses `publish_files`, `read_declaration`, `declare_capabilities`, `db_list` and `db_write` to publish the page, give it a database and keep it current.",
+  "Claude Code with the claude.ai artifacts connector connected has both.":
+    "The Code tab of Claude's desktop app has both.",
+  "**To claude.ai:** Claude publishes the page as an artifact through the artifacts connector, declares a database for it with three collections (`items`, `meta`, `inbox`) and the comments capability, and writes the board's lines.":
+    "**To claude.ai:** Claude publishes the page as an artifact with its artifact tools, declares a database for it with three collections (`items`, `meta`, `inbox`) and the comments capability, and writes the board's lines.",
+  "Add the plugin to Claude (see Install).": "Add the plugin to Claude (see Install), and use the Code tab of Claude's desktop app.",
+  "Connect the connector, or use a session that has both.": "Use the Code tab of Claude's desktop app, which has both.",
+  "**Claude says the board can't run here.** The session is missing the claude.ai artifacts connector, or Claude can't write files there.":
+    "**Claude says the board can't run here.** The session is missing the tools that make a claude.ai page, or Claude can't write files there.",
   "hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in Claude, open Settings, then Connectors, add a custom connector and paste that address.":
     "hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in a browser, open https://claude.ai/customize/connectors; in the desktop app, choose Customize, then Connectors.",
   "To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and add `https://<your worker's address>/mcp` to Claude as a custom connector (in Claude: Settings, then Connectors).":
@@ -1387,6 +1398,11 @@ for (const [old, now] of Object.entries(replaced)) {
   assert.ok(!nowText.includes(old) && nowText.includes(now), "replaced: " + old);
 }
 assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes(s)), [], "sentences of the old README in neither the README nor docs/");
+
+// Nobody can connect the tools that make the board page: they come with the app Claude runs in. So no page tells anyone to, and the skill
+// tells Claude not to
+for (const p of ["../README.md", "../docs/board-page.md", "../docs/help.md", "../docs/what-it-keeps.md", "../docs/developers.md", "../plugin/README.md", "../site/landing.html", "../site/help.html", "../site/on-the-bridge.html", "../site/llms.txt"]) assert.doesNotMatch(file(p), /artifacts connector/i, p + " names a connector nobody can connect");
+assert.ok(file("../plugin/skills/board/SKILL.md").includes("never tell the person to connect an artifacts connector") && file("../plugin/skills/board/SKILL.md").match(/artifacts connector/gi).length === 1, "the skill: no artifacts connector to connect");
 
 // ── the row of names: who is busy ──
 // The card and the board page rank and fit the row with the same words of code. Most active first: what needs the person, then what isn't
@@ -1588,6 +1604,8 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "hermitsh can see each request in Cloudflare's dashboard for about a month, with the IP address it came from, but not what it held.": "In Cloudflare's dashboard, for about a month, hermitsh can see the requests to this site: the address asked for, the time, the IP address and country each came from, the kind of browser and device, and whether it failed.",
     // A reply reaches one chat, whichever chat's line it is on
     "Several Claude chats on your account can report in to it, each writing its own lines, and you reply to all of them from one page.": "Your replies go to the one chat that keeps the board.",
+    // Nobody can connect the tools that make the page: they come with the app Claude runs in
+    "It needs the claude.ai artifacts connector.": "It works in the Code tab of Claude's desktop app, where Claude has the tools to make such a page.",
     // docs/board-page.md has the plugin's steps for Claude Code only
     "GitHub has the steps for claude.ai and the rest of the instructions.": "GitHub has the rest of the instructions.",
     "The one exception is the feedback form: what you choose to send there is read by hermitsh.": "The feedback form is the one place on this site where anything you write is kept.",
@@ -1645,7 +1663,7 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   // chats report to it
   const [kindCard, kindPage] = [page.match(/<h2>The card<\/h2><p>([\s\S]*?)<\/p>/)[1], page.match(/<h2>The board page<\/h2><p>([\s\S]*?)<\/p>/)[1]];
   assert.equal(kindCard, "What one chat knows, when asked. Add it once.", "landing: the card");
-  assert.equal(kindPage, 'A private page that lasts, and several chats can report to it. It takes Claude Code, a plugin and a connector. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set&nbsp;it&nbsp;up</a>', "landing: the board page");
+  assert.equal(kindPage, 'A private page that lasts, and several chats can report to it. Needs Claude&rsquo;s desktop app (Code tab) and a plugin. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set&nbsp;it&nbsp;up</a>', "landing: the board page");
   assert.equal(text.split("several").length, 2, "landing: several chats are named once, for the page");
   for (const bad of [/all (of )?your chats/i, /which (chat|session) is waiting/i, /answer all/i]) assert.ok(!bad.test(text), "landing never says " + bad);
   assert.ok(file("../card/preview.html").includes('if (first && location.hash === "#full") { frame.classList.add("full"); if (!bench) { history.replaceState(null, "", location.pathname + location.search); over(true); } }'), "/preview#full opens the board full screen, as a layer that Back closes");

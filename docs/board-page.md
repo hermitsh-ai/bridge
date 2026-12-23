@@ -26,9 +26,8 @@ Bridge's board page, from its plugin. Made-up content.
 
 ## In short
 
-1. Add the plugin to Claude (see Install). It needs the claude.ai artifacts connector, which is the connector that
-   lets Claude make and keep pages on claude.ai. Connect it in Claude: in a browser, open https://claude.ai/customize/connectors;
-   in the desktop app, choose Customize, then Connectors.
+1. Add the plugin to Claude (see Install), and use the Code tab of Claude's desktop app. The board page works there: Claude
+   has the tools to make a page on claude.ai and keep it current.
 2. Say "set up a Bridge board for this project".
 3. Open the link whenever you want to know where things stand. Reply on any line and press "Send all".
 
@@ -58,11 +57,11 @@ any board.
 
 ## Requirements
 
-- **The claude.ai artifacts connector.** The skill uses its tools `publish_files`, `read_declaration`,
+- **The tools that make a claude.ai artifact.** The skill uses `publish_files`, `read_declaration`,
   `declare_capabilities`, `db_list` and `db_write` to publish the page, give it a database and keep it current.
 - **A way to write and copy files**, to put the page in a folder before publishing it.
 
-Claude Code with the claude.ai artifacts connector connected has both. Where either is missing, Claude tells you the
+The Code tab of Claude's desktop app has both. Where either is missing, Claude tells you the
 board page can't run in that session and gives you the same board as text in the chat.
 
 The skill runs no program and installs nothing: it is instructions for Claude and one web page. The plugin also adds hermitsh's Bridge connector, described below. (`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)
@@ -119,7 +118,7 @@ To add one, ask the chat that keeps the board: "Write me the message that puts a
 chat. That chat puts its work on the board, and is told to keep its own lines true from then on: when it starts something, when it
 finishes, and before it stops to wait for you.
 
-- The other chat needs this plugin and the claude.ai artifacts connector too.
+- The other chat needs this plugin too, and the same tools (see Requirements).
 - Claude may ask you before it writes to the board, depending on your permissions in that chat.
 - The board shows what each chat writes on it. It doesn't watch your chats: one that stops without writing, such as at a
   permission question or after an error, doesn't show as waiting.

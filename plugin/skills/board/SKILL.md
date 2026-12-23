@@ -5,10 +5,10 @@ description: >-
   lanes (needs you, working now, waiting on, queued, runs on its own, done). Use it when they ask for the bridge, a status board, a tracker, a command
   centre or "who's on what" for a project, when they ask where things stand on a project that has a board, in the same turn
   as anything on a board changes, and when the board sends you replies ("Board replies"). Works for any project.
-  Needs the claude.ai artifacts connector for the live board page, or the Bridge connector for a card in the
+  Needs Claude's artifact tools for the live board page, or the Bridge connector for a card in the
   chat. With neither, it gives the same board as text.
 compatibility: >-
-  The live board page needs the claude.ai artifacts connector (tools publish_files, read_declaration,
+  The live board page needs Claude's artifact tools (publish_files, read_declaration,
   declare_capabilities, db_list, db_write). The card in the chat needs the Bridge connector (tool show_board).
   Where both are missing, the skill writes the board in chat instead.
 ---
@@ -36,10 +36,10 @@ usually carry a connector's prefix, such as `mcp__claude-artifacts__publish_file
 
 | You have | Do this |
 |---|---|
-| The artifacts connector (`publish_files`, `read_declaration`, `declare_capabilities`, `db_list`, `db_write`; `db_query` and `list_artifacts` help too) and a way to copy files | Keep the board as a page. |
+| The artifact tools (`publish_files`, `read_declaration`, `declare_capabilities`, `db_list`, `db_write`; `db_query` and `list_artifacts` help too) and a way to copy files | Keep the board as a page. |
 | The Bridge connector (`show_board`) | Show the board as a card when the person asks where things stand. |
 | Both | Keep the page, and show the card from the page's lines. |
-| Neither | Say in one sentence that the board page can't run in this session and what is missing, then write the board in chat: the lanes as short lists, "Needs you" first, one line each. |
+| Neither | Say in one sentence that the board page can't run in this session and what is missing, then write the board in chat: the lanes as short lists, "Needs you" first, one line each. The artifact tools come with the app Claude runs in, and the Code tab of Claude's desktop app has them: say that, and never tell the person to connect an artifacts connector. |
 
 With only the card, nothing is kept between chats: say so once, and rebuild the board from the real sources each time.
 Gather the lines as in step 1.1, give each a short id that you keep for the rest of the chat, and call `show_board`
@@ -64,14 +64,14 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
    what is waiting on something and on what, what is queued, what runs on a timer, what just finished. Read "Needs you comes from the real source" below first. What the person has just told you in this chat counts as a source.
    If you don't know yet what the work is, ask; don't invent lines.
 2. **Copy the page.** Make a folder in a working area of your own and copy this skill's `template.html` into it as
-   `index.html`, unchanged. This skill's folder is the one this SKILL.md is in. The connector asks you to read a file
+   `index.html`, unchanged. This skill's folder is the one this SKILL.md is in. The artifact tools ask you to read a file
    you didn't write before publishing it, so read the copy once. If the work is something the person has called
    confidential, ask before you publish.
 3. **Publish it** with `publish_files`: `title` "Bridge: <project>", `icon: "list"`, `contract` set to the runtime
    contract version that `describe_capabilities` gives (so a survey can open over the board), and one file,
    `{ "as": "index.html", "path": "<your folder>/index.html" }`. Keep the slug and the claude.ai URL it returns. The board is a plain page made from this skill's template,
-   not one of the connector's artifact types. `publish_files` warns that the page uses a database and comments. The
-   next step declares both. If the connector asks you to call
+   not one of the built-in artifact types. `publish_files` warns that the page uses a database and comments. The
+   next step declares both. If a tool's answer asks you to call
    its `guide` first, do. If `publish_files` refuses the file because of where it is, make the folder inside the
    person's working folder instead, tell them it is there, and offer to remove it afterwards.
 4. **Give it its database and its bell.** Call `read_declaration` with the slug (its `version` is the live version),
@@ -91,7 +91,7 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
    ```
 
    `items` and `meta` are written only by you. The page writes only `inbox`, as the person using it. The comments
-   capability is how the page rings you when they send replies. The connector will note that the page has no
+   capability is how the page rings you when they send replies. The answer will note that the page has no
    preview picture. That is normal for this page.
 5. **Write the data** with `db_write`: one `set` at `meta/board`, and one `set` per line at `items/<id>`.
    - `meta/board`: at least `label` (the project's name), `coordinator` (how the page names you in a sentence, such as
@@ -128,7 +128,7 @@ new ask, a job handed to a team, a step that starts waiting on the person, and a
 - Titles are short and plain, about 40 characters, so that each shows whole on one line; how far it has got goes in `next`. They name the work, not the person's private matters. Anyone who can open the board can
   read them.
 
-In a later conversation, find the board with the connector's `list_artifacts` (`query: "Bridge"`), then read
+In a later conversation, find the board with `list_artifacts` (`query: "Bridge"`), then read
 its lines with `db_list` (collection `items`, then `meta`) before you change anything. With several boards, ask which;
 with none, say so and offer to set one up.
 
@@ -296,12 +296,12 @@ Report to my Bridge board "<label>". Your name on it is "<name>". Use Bridge's b
 The board: <the page's claude.ai link>
 ```
 
-That chat needs this plugin and the artifacts connector, on the same claude.ai account. Don't message the other chat
+That chat needs this plugin and the artifact tools, on the same claude.ai account. Don't message the other chat
 yourself: the person pastes it.
 
 ## If you are not the coordinator
 
-A chat that does one team's work can report in to a board another chat keeps, when it has the artifacts connector on
+A chat that does one team's work can report in to a board another chat keeps, when it has the artifact tools on
 the same claude.ai account. When the person says "Report to my Bridge board", or asks for it in other words:
 
 1. **Find the board**: by the link they gave (its last part is the slug), or with `list_artifacts` (`query: "Bridge"`). Read

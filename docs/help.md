@@ -4,8 +4,8 @@
 
 ## If something goes wrong
 
-- **Claude says the board can't run here.** The session is missing the claude.ai artifacts connector, or Claude can't
-  write files there. Connect the connector, or use a session that has both. Claude gives you the board as text in the
+- **Claude says the board can't run here.** The session is missing the tools that make a claude.ai page, or Claude can't
+  write files there. Use the Code tab of Claude's desktop app, which has both. Claude gives you the board as text in the
   meantime.
 - **The page says "The board couldn't load".** You are looking at a copy that isn't the claude.ai artifact, or you
   aren't signed in to the account that owns it. Open the claude.ai link Claude gave you.
