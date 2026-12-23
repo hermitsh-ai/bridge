@@ -54,7 +54,8 @@ try {
     const at = `${name}, ${W} wide:`, D = k.D;
     await cdp("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: W < 500 });
     await cdp("Emulation.setTouchEmulationEnabled", { enabled: W < 500, maxTouchPoints: W < 500 ? 5 : 1 });
-    const open = async () => { await cdp("Page.navigate", { url: k.url() }); await sleep(k.wait); };
+    // On a computer the sample opens as the whole board; what is checked here is the card in the page, so it is made small first
+    const open = async () => { await cdp("Page.navigate", { url: k.url() }); await sleep(k.wait); if (await js(`return !!document.querySelector(".frame.full");`)) { await js(`${D}.querySelector('[data-act="inline"]').click(); return 1;`); await sleep(700); } };
     await open(); await js(`localStorage.clear(); sessionStorage.clear(); return 1;`); await open();
     const click = async sel => { await js(`${D}.querySelector(${J(sel)}).click(); return 1;`); await sleep(420); };
     const choice = n => js(`${D}.querySelectorAll('.choice')[${n}].click(); return 1;`).then(() => sleep(200));
@@ -83,7 +84,7 @@ try {
     await choice(1);
     // Real taps, as quick as a hand can be
     {
-      const spot = sel => js(`const f = ${name === "card" ? 'document.querySelector("iframe")' : "null"}, e = [...${D}.querySelectorAll(${J(sel)})].filter(e => e.offsetHeight)[0]; e.scrollIntoView({ block: "center" }); const o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }, r = e.getBoundingClientRect(); return [o.left + r.left + Math.min(r.width / 2, 60), o.top + r.top + r.height / 2];`);
+      const spot = sel => js(`const f = ${name === "card" ? 'document.querySelector("iframe")' : "null"}, e = [...${D}.querySelectorAll(${J(sel)})].filter(e => e.offsetHeight)[0]; e.scrollIntoView({ block: "nearest" }); const o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }, r = e.getBoundingClientRect(); return [o.left + r.left + Math.min(r.width / 2, 60), o.top + r.top + r.height / 2];`);
       const tap = async ([x, y], n = 1) => { for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: n }); };
       const says = () => js(`return [...${D}.querySelectorAll(".unsent:not(.off), .quick, .said")].filter(e => !e.hidden && e.offsetHeight).map(e => e.textContent).join("|");`);
       const one = await spot(".choice:nth-child(1)"), three = await spot(".choice:nth-child(3)"), top = () => js(`return Math.round(${D}.querySelector('${k.send}').getBoundingClientRect().top + ${D}.defaultView.scrollY);`);

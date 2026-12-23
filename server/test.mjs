@@ -650,7 +650,7 @@ const SAY = "Show me a Bridge board: everything you and your agents are on, with
 for (const bit of ["href=\"/add\"", 'No agents? <a href="/start" target="_blank" rel="noopener">Start with your week</a>.', `<p class="msg" id="msg">${SAY}</p>`, 'data-copy="msg"', "class=\"only-phone\"",
   "Use your browser, not the Claude app."]) assert.ok(front.includes(bit), "landing: " + bit);
 // The line about Allow moved to /help, so the landing page stays within 200 words with the listing
-assert.ok(!front.includes("tap Allow once") && file("../site/help.html").includes("If Claude asks to use it, tap Allow once, or Always allow to be asked less often."), "the Allow line is on /help, not the landing page");
+assert.ok(!front.includes("tap Allow once") && file("../site/help.html").includes("If Claude asks to use it, tap Allow once. The choice is yours each time."), "the Allow line is on /help, not the landing page");
 // What moved to /help is there, filled in: the address to add by hand, the add link in the walk-through, both tools as one
 const helpPage = await (await go("/help")).text();
 for (const bit of ["https://x.test/mcp", "https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Bridge&amp;connectorUrl=https%3A%2F%2Fx.test%2Fmcp",
@@ -1419,7 +1419,7 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
   for (const line of ["Free, and you need a Claude account. In Claude's connectors directory. New and in beta.",
     "Use your phone's browser for this step, not the Claude app.", "check it is signed in to the Claude account you want",
     "On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it. An owner also removes it.", "Add it as a custom connector: this opens Claude's add dialog with it filled in. Or step by step:",
-    "If Claude asks to use it, tap Allow once, or Always allow to be asked less often.", "In that chat, open + then Connectors, and check Bridge is on.",
+    "If Claude asks to use it, tap Allow once. The choice is yours each time.", "In that chat, open + then Connectors, and check Bridge is on.",
     "Add it in Claude. In a browser, open Claude's connectors page. In the Claude desktop app, choose Customize, then Connectors. Choose Add, then Add custom connector. Paste the address, give it any name, and confirm.",
     "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it. Open its three-dot menu, choose Remove, and confirm.",
     "Not in the phone app yet? Sign out of the app and in again.", "When you send a reply, Claude is told to handle it, and to show the board again if it changed.",
@@ -1438,7 +1438,7 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
   // Sentences of the landing page that /help carries in new words, and one it never carries because it was untrue
   const replacedOnHelp = {
     "Do this step in your phone's browser at claude.ai, not in the Claude app.": "Use your phone's browser for this step, not the Claude app.",
-    "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once, or Always allow to be asked less often.",
+    "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once. The choice is yours each time.",
     "To remove it: Settings, Connectors, then remove.": "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it.",
     "On a Team or Enterprise plan, only an owner can add one.": "On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it.",
     "Add it in Claude's settings.": "Add it in Claude.",
@@ -1563,7 +1563,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "Then start your first board below.": "Ask the chat that runs the work",
     "Then, in Claude": "Ask the chat that runs the work",
     "Do this step in your phone's browser at claude.ai, not in the Claude app.": "Use your phone's browser for this step, not the Claude app.",
-    "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once, or Always allow to be asked less often.",
+    "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once.",
     "To remove it: Settings, Connectors, then remove.": "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it.",
     "Or add it by hand": "Add it by hand",
     // Adding it by hand and the plans, in Anthropic's current words; and what Claude is told to do with a reply
@@ -1838,6 +1838,8 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   assert.ok(previewPage.includes('const bench = new URLSearchParams(location.search).has("bench");'), "the tools are built only at /preview?bench");
   assert.ok(previewPage.includes('matchMedia("(prefers-color-scheme: dark)")'), "/preview follows the device's light or dark");
   assert.ok(previewPage.includes("P.afterSend("), "/preview shows the board again after Send");
+  // What it is and what to do, before anything else on the page; the wording check's two promises beside it where there is room
+  assert.ok(previewPage.includes('<p class="top"><span><b>A made-up board to try.</b> <span class="how">Reply on a line or choose an answer, then press Send.</span></span><span class="wide">This page updates the board, not Claude, and nothing you type is sent anywhere. <a href="/{{VIA}}">About Bridge</a></span></p>\n<div class="chat" id="chat"></div>'), "/preview says at the top that the board is made up, and what to do");
   assert.ok(!/stand-in/.test(previewPage.match(/<meta name="claude:search" content="([^"]*)"/)[1]), "the page's description no longer calls it a stand-in chat");
   assert.ok(file("../site/help.html").includes('<p class="small"><a href="/preview{{VIA}}">See the card first</a>, with a made-up board.</p>'), "/help no longer calls it a stand-in chat");
   // The wording check: the page, not Claude, updates the board, and says so under the card and in its description

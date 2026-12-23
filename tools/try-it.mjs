@@ -39,7 +39,27 @@ try {
     const under = shown(y) && y.getBoundingClientRect().top >= f.bottom, side = document.documentElement.scrollWidth <= document.documentElement.clientWidth;
     return { panel: shown(y), bar: shown(b), barPress: press(b?.querySelector(".go")), panelPress: press(y?.querySelector(".go")), under, side, clear: !shown(b) || f.bottom <= b.getBoundingClientRect().top + 1, to: [...document.querySelectorAll('.go')].map(a => a.getAttribute("href")).join(), one: b ? b.scrollWidth <= b.clientWidth && b.querySelector("span").getClientRects().length === 1 : false };`);
   // A new visit: the sample keeps what is on it for the tab, so that is cleared first
-  const open = url => js(`try { sessionStorage.clear(); } catch (e) {} return 1;`).then(() => cdp("Page.navigate", { url })).then(() => sleep(1800));
+  // On a computer the sample opens as the whole board; most of what follows is about the card in the page, so it is made small first
+  const open = async (url, whole = url.includes("#full")) => { await js(`try { sessionStorage.clear(); } catch (e) {} return 1;`); await cdp("Page.navigate", { url }); await sleep(1800);
+    if (!whole && await js(`return !!document.querySelector(".frame.full");`)) { await js(`${card}.querySelector('[data-act="inline"]').click(); return 1;`); await sleep(700); } };
+
+  // Before anything else the page says what this is and what to do; on a computer it opens as the whole board, as its pictures promise, with that line
+  // in a strip above it, and Back leaves the page at once. On a phone it opens as the card, under the line
+  for (const [w, h] of [[375, 700], [768, 1000], [1280, 800], [1600, 900]]) for (const hash of ["", "#full"]) {
+    const at = `${w} wide${hash}:`, whole = !!hash || w >= 1100;
+    await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
+    await cdp("Page.navigate", { url: site.origin + "/help" }); await sleep(500); await js(`try { sessionStorage.clear(); } catch (e) {} return 1;`); await cdp("Page.navigate", { url: site.origin + "/preview" + hash }); await sleep(1900);
+    const v = await js(`const line = [...document.querySelectorAll(".top")].filter(e => e.getClientRects().length), full = document.querySelector(".frame.full"), e = full ? line.find(x => full.contains(x)) : line[0], q = e.getBoundingClientRect(), f = document.querySelector("iframe").getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+      return { full: !!full, says: e.innerText.replace(/\\s+/g, " "), top: q.top, clear: q.bottom <= f.top + 1, seen: !!hit && e.contains(hit), end: Math.round(innerHeight - f.bottom), side: e.scrollWidth <= e.clientWidth && document.documentElement.scrollWidth <= innerWidth, tall: e.scrollHeight <= e.clientHeight + 1 };`);
+    check(v.says.startsWith("A made-up board to try. Reply on a line or choose an answer, then press Send.") && v.top >= 0 && v.top < 30 && v.clear && v.seen && v.side && v.tall, `${at} the first line says what this is and what to do, whole and clear of the card`);
+    check(v.full === whole && (!whole || v.end === 0) && (w < 1100 || v.says.includes("This page updates the board, not Claude, and nothing you type is sent anywhere.")), `${at} it opens ${whole ? "as the whole board, to the foot of the window" : "as the card"}`);
+    if (!hash) { await js(`history.back(); return 1;`); await sleep(900); check(await js(`return location.pathname;`) === "/help", `${at} Back leaves the page at once`); }
+  }
+  // Made small, it stays small after a reload; after Send the strip says where the reply would go
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await open(`${site.origin}/preview?try=${Date.now()}`); await cdp("Page.reload"); await sleep(1800); check(await js(`return !document.querySelector(".frame.full");`), "made small on a computer, it is small after a reload");
+  await open(`${site.origin}/preview?try=${Date.now()}`, true); await js(`${card}.querySelector('[data-act="done"]').click(); return 1;`); await sleep(800); await js(`${card}.querySelector('[data-act="send"]').click(); return 1;`); await sleep(2500);
+  check(await js(`const s = document.querySelector(".frame.full .top"); return !!s && s.innerText.replace(/\\s+/g, " ").includes("In Claude, your reply would go into the chat.") && ${card}.querySelector(".headline").textContent.startsWith("Three things need you.");`), "after Send, still the whole board, and the strip says where the reply would go");
 
   for (const [w, h] of [[375, 700], [1280, 800]]) for (const scheme of ["light", "dark"]) {
     const at = `${w} wide, ${scheme}:`;
