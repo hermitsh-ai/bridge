@@ -1204,8 +1204,8 @@ const SITE_PICTURES = {
   "sky-1-middle.svg": "00efedd908dbdf324bdc58d458ad70ced0722358e220e7f2e1bf426b26294e04",
   "sky-1-phone.svg": "4673ac621413e9404adfff81530fb4ac0eed5d159afea68eefca1a14e762b29d",
   "sky-1-wide.svg": "0562e766f896f1d26d67681c4934e6b9885c44ce881c8dda32da3bf5fb78b3ec",
-  "slips-1-side.svg": "dfd23b372e1c472c9df97c9760c668d638f51622993183c53d70a8f4d509e9f2",
-  "slips-1-stack.svg": "810bffe0d32ea9942edd75ab8ee8bf040d578d1ddc0e1886d8946b1992bc35f0"
+  "slips-1-side.svg": "7f779f3c6130f89f50b5162d20d3e0100e242e02454685774a27f21c8aa0f71f",
+  "slips-1-stack.svg": "a9fde3a80b3d56bfed5c2572bd658e845e46342c81faedd7e0f77593fd1a294b"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {
   const sum = createHash("sha256").update(readFileSync(new URL(dir + f, import.meta.url))).digest("hex");
@@ -1584,9 +1584,9 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   for (const n of ["side", "stack"]) {
     const drawn = [...file(`../site/img/slips-1-${n}.svg`).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]), lane = drawn.slice(drawn.indexOf("NEEDS YOU")).join(" ");
     assert.equal(lane, "NEEDS YOU 4 " + board.items.filter(it => it.lane === "you").sort((a, b) => a.order - b.order).map(it => it.title + " " + under(it)).join(" "), "slips-1-" + n + ": the board's own lane");
-    assert.deepEqual(drawn.slice(0, drawn.indexOf("NEEDS YOU")).filter((_, i) => i % 2 === 0).sort(), ["DESIGN CHAT", "MAILING CHAT", "MAYA", "OMAR", "SAM", "THE PRINTER", "THE SCHOOL"], "slips-1-" + n + ": seven messages");
+    assert.deepEqual(drawn.slice(0, drawn.indexOf("NEEDS YOU")).filter((_, i) => i % 2 === 0).sort(), ["DESIGN CHAT", "MAILING CHAT", "MAYA", "OMAR", "PLANNING CHAT", "THE PRINTER", "THE SCHOOL"], "slips-1-" + n + ": seven messages");
   }
-  assert.ok(page.includes("Seven messages came in. Four need you.") && page.includes("On the left, seven messages as they came, scattered:"), "On the Bridge: the pair, in one line, and described");
+  assert.ok(page.includes("Seven messages came in. Four need you.") && page.includes("On the left, seven messages as they came, scattered. Three are long ones from Claude chats,"), "On the Bridge: the pair, in one line, and described");
   const count = lane => board.items.filter(it => it.lane === lane).length;
   assert.ok(page.includes(`Needs you has four items, with &ldquo;Pick a logo for the newsletter&rdquo; first and open for a reply. Working now has ${count("now")}, Waiting on has ${count("wait")}, Queued has ${count("next")}, Runs on its own has ${count("auto")} and Done has ${count("done")}.`) && count("you") === 4, "On the Bridge: the picture's words count the board");
   // The first screen says who makes it, what it costs, what Bridge sees and what is made up
