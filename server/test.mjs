@@ -730,7 +730,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.11", sha256: "daf21ac21e359add38f33b58b62d06fa70315bc839d69f2152324015062dcc94" };
+const PLUGIN_LOCK = { version: "0.4.12", sha256: "5db94f2adaa1e7821543548556c0b80dd96d5077fc2dc59eab31194368a84470" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1010,7 +1010,8 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   // A ring wakes the chat that published the page last (seen 23 December 2026), so only the chat that keeps the board publishes it
   assert.equal(file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ").match(/a ring wakes the chat that published the page last/gi).length, 2, "the skill: whom a ring wakes, at the first publish and at every later one");
   // A line whose step is in another chat: nothing there says that a reply takes the step, or reaches that chat
-  assert.ok(said.includes('"It went to " + coordinator() + ". Your step is still in " + stepElsewhere(it) + "."') && pageSource.includes('stepElsewhere(it) ? "A reply here goes to " + coordinator()') && pageSource.includes("if (lane.label && !stepElsewhere(it))"), "the page: a step in another chat");
+  assert.ok(said.includes('"It went to " + coordinator() + ". Your step is still in " + stepElsewhere(it) + "."') && pageSource.includes('stepElsewhere(it) ? "A reply here goes to " + coordinator()') && pageSource.includes("if (lane.label && !stepElsewhere(it) &&"), "the page: a step in another chat");
+  assert.ok(pageSource.includes('!(lane.id === "you" && (surveyUrl(it.survey) || it.survey === true))') && cardSource.includes('l.label && !(l.id === "you" && it.survey)'), "with a survey, the step is its button: what the line says isn't called one");
   assert.ok(!between("  function row(l, it) {", "  function lane(l) {").includes("esc(S.told"), "the card doesn't say the person's words back either");
   assert.ok(between("  function row(l, it) {", "  function lane(l) {").includes('<p class="told">Handed to the chat.</p>'), "the card says it was handed to the chat");
   // One lane open: which lane opens first, and no "Open every lane"
@@ -1154,7 +1155,10 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.ok(boardPage.includes("Once you send your answers there, the line's tick is set for you; in its own tab, tick it yourself. Send all then tells Claude to read them."), "board-page.md: who sets the tick");
   assert.ok(file("../site/privacy.html").includes("When you press Send, or ask for a survey, the card hands your words to the chat app as your own message."), "the privacy page: a survey asked for");
   // Asked to show a survey, Claude has what to do, also when this chat doesn't hold its questions
-  assert.ok(skillT.includes("call Answers Are In's `ask` with the questions written for that line. If this chat doesn't hold them, write them again from the line's step, or say you can't and ask what they want."), "the skill: showing a survey in the chat");
+  assert.ok(skillT.includes("call Answers Are In's `ask` with the questions written for that line. If this chat doesn't hold them, write them again from where they came from, or say you can't and ask what they want."), "the skill: showing a survey in the chat");
+  // The survey does the explaining: its line is a short title and a few words at most, in the skill, in the list of fields and in the tool's own text
+  assert.ok(skillT.includes("**The survey does the explaining, so its line stays short.**") && skillT.includes("Never list or sum up the questions on the line. A line with no survey still says its step in a sentence.") && !skillT.includes("Either way, keep `next` saying what is needed") && skillT.includes("one survey on one line (below), never a long line for each"), "the skill: a line with a survey stays short");
+  assert.ok(file("../plugin/skills/board/fields.md").includes("On a line with a survey: a few words at most, or leave it out"), "fields.md: next on a line with a survey");
 }
 
 // ── the README and docs/ ──
@@ -1821,7 +1825,8 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   const you = b => b.items.filter(it => it.lane === "you").map(it => it.id);
   const by = (b, id) => b.items.find(it => it.id === id);
   const doneFirst = b => b.items.filter(it => it.lane === "done").sort((a, c) => a.order - c.order)[0].id;
-  // The board is a fresh Claude's, word for word: tools/launch-board-runs.md says how it was made, and with what
+  // The board is a fresh Claude's, word for word: tools/launch-board-runs.md says how it was made, and with what. Its survey's line keeps the rule
+  { const sv = P.board.items.filter(it => it.survey); assert.ok(sv.length === 1 && sv[0].next.split(" ").length <= 8 && sv[0].title.length <= 40, "the sample's survey line is short"); }
   assert.deepEqual(JSON.parse(JSON.stringify(P.board)), JSON.parse(file("../tools/launch-board.json")), "the sample's board is the one Claude made");
   { const kept = check(JSON.parse(file("../tools/launch-board.json"))); assert.ok(kept.board && !kept.notes?.length, "and the connector takes it as it is"); }
   assert.ok(P.board.items.filter(it => it.lane !== "done").every(it => it.title.length <= 42), "every title in hand is short enough to show whole");

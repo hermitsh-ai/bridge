@@ -1,6 +1,6 @@
 // What the stand-in chat (preview.html) sends the card: a made-up board. One person is launching a booking site, and one Claude chat runs twelve agents on it.
 // It is the same made-up launch as in Answers Are In's sample, with the same facts: the line "Answer eight questions" is that sample's card. The
-// board is a fresh Claude's, made from the chat in tools/launch-board-runs.md and kept word for word (tools/launch-board.json; server/test.mjs
+// board is a fresh Claude's, made from the chat in tools/launch-board-runs.md and kept word for word, one line from a later run (tools/launch-board.json; server/test.mjs
 // compares the two). Its dates are weekdays, so none of it goes out of date.
 (() => {
   const board = {
@@ -11,7 +11,7 @@
     teams: ["Release", "Code", "Design", "Pricing", "Testing", "Support", "Help pages", "Launch email", "Billing", "Research", "German", "Photos", "Nina", "Claude"],
     items: [
       { id: "payment-sign-in", lane: "you", title: "Sign in at the payment company", team: "Billing", must: "Sign in once at https://pay.example.com/sign-in.", next: "Sign in once, by tomorrow. Billing then finishes the account.", due: "tomorrow", link: "https://pay.example.com/sign-in" },
-      { id: "eight-questions", lane: "you", title: "Answer eight questions from four agents", team: "Release+Code+Design+Pricing", next: "Two each from Release, Code, Design and Pricing, all on one card in this chat. Release can't set the launch date and Code can't move the old bookings until you've answered theirs.", survey: true },
+      { id: "eight-questions", lane: "you", title: "Answer eight questions from four agents", team: "Release+Code+Design+Pricing", next: "The launch date waits on these.", survey: true },
       { id: "cancel-cutoff", lane: "you", title: "How late can people cancel for free?", team: "Help pages", next: "Choose how late people can cancel without paying: 24 hours before, 2 hours before, or any time. 24 hours is what most similar sites do, and what Help pages would go with. It's needed by Thursday, for the page after next.", due: "Thursday", choices: [{t: "24 hours before", pick: 1},{t: "2 hours before"},{t: "Any time"}] },
       { id: "double-booking-emails", lane: "you", title: "Read two emails about a double booking", team: "Support", by: "two customers", next: "Two customers wrote to you by name about a double booking last month. Read both emails yourself, then say what to offer them." },
       { id: "code-pay-button", lane: "now", title: "Fix the pay button on older iPhones", team: "Code", next: "One of the last three tickets: 41 of 44 are closed." },

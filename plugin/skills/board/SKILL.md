@@ -128,7 +128,7 @@ new ask, a job handed to a team, a step that starts waiting on the person, and a
   `{"__delete__": true}` in the merge). Don't delete the line.
 - Keep `meta/board`'s `headline` to the single most important thing right now, and set its `updated`.
 - `order` puts the most urgent line first in its lane.
-- Titles are short and plain, about 40 characters, so that each shows whole on one line; how far it has got goes in `next`. They name the work, not the person's private matters. Anyone who can open the board can
+- Titles are short and plain, about 40 characters, so that each shows whole on one line; how far it has got goes in `next`, in a sentence or two: a board is lines, never paragraphs. They name the work, not the person's private matters. Anyone who can open the board can
   read them.
 
 In a later conversation, find the board with `list_artifacts` (`query: "Bridge"`), then read
@@ -170,7 +170,7 @@ the line really changes.
   rows. The person marks one, may add words, and sends it like any reply: `Chose "The lettering, no picture". Note: a little
   smaller, please.` What is in the quotes is the answer you wrote; only the note is theirs. Name the answers in `next` too: an older page or card shows only that.
 - **Two decisions:** two lines, each with its own answers.
-- **Three or more questions about one thing:** a survey (below). A survey is for a lot of questions, never for one.
+- **Three or more questions, about one thing or several:** one survey on one line (below), never a long line for each. A survey is for a lot of questions, never for one.
 - **Pictures to choose between:** put them on a page, give its address as the line's `link`, and keep the answers on the line.
 - **More than four answers, one longer than 80 characters, or an open question:** no `choices`. Say it in `next`; the reply box takes any answer.
 
@@ -181,17 +181,19 @@ line asked and nothing else, and is never the yes for any of those.
 ## A survey on a line
 
 When a step that needs the person is three or more questions, and this chat has Answers Are In, put them in a survey and mark
-the line with it. Without Answers Are In, leave `survey` out and ask them in your chat, with a line that says so. Either way, keep
-`next` saying what is needed in a sentence.
+the line with it. Without Answers Are In, leave `survey` out and ask them in your chat, with a line whose `next` says so in a sentence.
+
+**The survey does the explaining, so its line stays short.** Give it a short title ("Your decisions, in one survey"), and in `next` a few words at
+most ("My picks are marked."), or leave `next` out. Never list or sum up the questions on the line. A line with no survey still says its step in a sentence.
 
 - **A survey page**, for questions with pictures and for a page that stays: make it with Answers Are In's survey skill, as a private
   claude.ai page, and put the page's link in the line's `survey` field with `merge`. Only a plain `https://claude.ai/artifact/...` link is shown, and
   only by a page whose head has a `bridge:features` line that names `survey`: on an older page, ask once whether to
-  bring it up to date (step 5) before you rely on it.
+  bring it up to date (step 5) before you rely on it. Until then, such a line needs its step in `next`, with the link.
 - **A survey in the chat**: set `survey` to `true`. Pressing "Answer the survey" sends "Show the survey for [id]"
   and the line's title: from the card as the person's own message, from the board page inside "Board replies". On it,
   in the chat that keeps the board, call Answers Are In's `ask` with the questions written for that line. If this chat
-  doesn't hold them, write them again from the line's step, or say you can't and ask what they want. Say who asked, from the
+  doesn't hold them, write them again from where they came from, or say you can't and ask what they want. Say who asked, from the
   line's `by`, where there is one.
 
 On the board page, "Answer the survey" opens a survey page over the board, or in its own tab where the page can't
@@ -206,7 +208,7 @@ deleting or signing.
 
 Fill the `you` lane only from where the step actually sits: the message, thread, document or chat that is waiting on
 the person, read in this turn. Never from memory or from an earlier summary. Say exactly what they must do (`next`) and
-where. Write `next` as the step that is needed, in your own words; never as a quote of what the person said. When the step is done, or no longer needed, move the line on in the same turn.
+where; on a line with a survey, the survey says it. Write `next` as the step that is needed, in your own words; never as a quote of what the person said. When the step is done, or no longer needed, move the line on in the same turn.
 
 A board read back in a later conversation is an earlier summary too. Showing it is fine, but first read again the
 source of each `you` line you can reach, and correct the line before you show it.

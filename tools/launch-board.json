@@ -35,7 +35,7 @@
       "lane": "you",
       "title": "Answer eight questions from four agents",
       "team": "Release+Code+Design+Pricing",
-      "next": "Two each from Release, Code, Design and Pricing, all on one card in this chat. Release can't set the launch date and Code can't move the old bookings until you've answered theirs.",
+      "next": "The launch date waits on these.",
       "survey": true
     },
     {

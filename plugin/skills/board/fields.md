@@ -28,10 +28,10 @@ defaults.
 | `lane` | `you`, `now`, `wait`, `next`, `auto` or `done` |
 | `title` | The line itself, short |
 | `team` | Who is on it: one team, or several joined with `+` (`Design+Writing`) |
-| `next` | The next step, shown when the line is open |
+| `next` | The next step, shown when the line is open, in a sentence or two. On a line with a survey: a few words at most, or leave it out |
 | `waitingOn` | On a `wait` line: what it is waiting on, as it reads after "Waiting on" ("the printer's quote", "Mon 5 Jan", "you, after the trip"). Shown under the title, without opening the line. Up to 80 characters |
 | `choices` | One decision's two to four answers, on a `you` line that has neither `must` nor `survey`: each as text or as `{ "t", "pick" }`, 80 characters at most, with `pick: 1` on one recommendation at most. Shown as rows on the open line; the one marked is sent as the reply, as `Chose "the answer".`, with any words typed after "Note:". Anything else in this field is not shown, so name the answers in `next` too |
-| `survey` | A survey for three or more questions (SKILL.md, "A survey on a line"): the `https://claude.ai/artifact/...` link to an Answers Are In survey page, or `true` when the survey is shown in the chat. The line shows "Answer the survey". A page opens over the board, or in its own tab; once answered, the line's tick sends "Answers are in on the survey page for [id]." With `true`, the press sends "Show the survey for [id]" and the line's title. |
+| `survey` | A survey for three or more questions (SKILL.md, "A survey on a line"): the `https://claude.ai/artifact/...` link to an Answers Are In survey page, or `true` when the survey is shown in the chat. The survey does the explaining: keep the line's title and `next` short, and don't list its questions there. The line shows "Answer the survey". A page opens over the board, or in its own tab; once answered, the line's tick sends "Answers are in on the survey page for [id]." With `true`, the press sends "Show the survey for [id]" and the line's title. |
 | `must` | A step only you can take, somewhere the board can't reach (see below) |
 | `by` | Who asked for it |
 | `due` | When it is due, as the person would say it ("Fri 18 Dec"). Shown on the line until it is done |

@@ -506,7 +506,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (open) {
       const parts = [];
       if (it.must) parts.push(`<p class="must"><b>Only you${chatOf(it) ? `, in the ${esc(chatOf(it))} chat` : ""}:</b> ${esc(it.must)}</p>`);
-      if (it.next) parts.push(`<p class="step">${l.label ? `<b>${l.label}:</b> ` : ""}${esc(it.next)}</p>`);
+      if (it.next) parts.push(`<p class="step">${l.label && !(l.id === "you" && it.survey) ? `<b>${l.label}:</b> ` : ""}${esc(it.next)}</p>`);   // with a survey, the step is its button
       if (it.survey && l.id !== "done") parts.push(`<p class="go sv"><button class="btn small" data-act="survey" data-id="${esc(it.id)}">Answer the survey</button> <span class="label" role="status">${it.survey === "chat" ? "Shows it in this chat" : "Opens the survey page"}</span></p>`);
       if (it.link) parts.push(`<p class="go"><button class="link" data-act="go" data-id="${esc(it.id)}">Open ${esc(hostOf(it.link))}</button></p>`);
       if (it.by || it.since) parts.push(`<p class="by label">${[it.by ? `Asked by ${esc(it.by)}` : "", it.since ? `Since ${esc(it.since)}` : ""].filter(Boolean).join(" · ")}</p>`);
@@ -854,7 +854,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.4" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.5" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

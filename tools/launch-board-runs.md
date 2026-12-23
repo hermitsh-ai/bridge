@@ -1,11 +1,11 @@
 # How the sample's board was made
 
 The board at `/preview` is about a made-up launch: a booking site, one person, and twelve agents that one Claude chat runs for them. It isn't written by
-hand. A fresh Claude made it from the chat below, and it is kept word for word in `launch-board.json`. What the sample shows after Send is written
-beforehand. These are the runs, on 22 December 2026.
+hand. A fresh Claude made it from the chat below, and it is kept word for word in `launch-board.json`: run E's, with one
+line's step from run G. What the sample shows after Send is written beforehand. Runs A to E are from 22 December 2026, F and G from the day after.
 
 **The set-up.** Each run was a new Claude (Opus 5.6) in Claude Code. It was given the connector's instructions and its tool exactly as the server sends
-them (runs A to C before the change to titles, D and E after it), and the chat. It couldn't call the tool, so it wrote down the arguments it would send.
+them (runs A to C before the change to titles, D and E after it, F and G after the change to surveys), and the chat. It couldn't call the tool, so it wrote down the arguments it would send.
 It was told not to guess what a test would like to see, and not to make up lines the chat doesn't support. Claude Code also shows a new Claude the notes
 kept on the account it runs on: each was told to use none of that, and a check by eye against the chat found nothing from it on the boards. No agent really ran.
 
@@ -17,8 +17,11 @@ kept on the account it runs on: each was told to use none of that, and a check b
 | | *Then the tool's text for a title was changed, from "short and plain" to "short and plain: about 40 characters, so that it shows whole on one line. How far it has got, and any detail, go in next."* | |
 | D | As C | 69 lines. No title too long |
 | E | As C | 72 lines: the last three tickets are a line each. No title too long. **Run E made the sample's board** |
+| | *Then the tool's text for a survey was changed: the survey does the explaining, so its line has a short title and a few words at most, and doesn't list the questions.* | |
+| F | As C | 69 lines. The survey's line says "The launch date and the old bookings wait on these.", 10 words where run E had 32 |
+| G | As C | 70 lines. It says "The launch date waits on these.", 6 words. **The sample has this one in place of run E's** |
 
-In all five, four lines need the person, and they are the same four, each in the form that fits it: the sign-in at the payment company as a step only they can
+In all seven, four lines need the person, and they are the same four, each in the form that fits it: the sign-in at the payment company as a step only they can
 take, with its link; the eight questions as one line with a survey; how late people can cancel as a line with its three answers and one pick; and the two
 customers' emails as a line to reply to. That is a good sign, not a promise: Claude makes a new board each time.
 

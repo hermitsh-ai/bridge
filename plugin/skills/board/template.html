@@ -1045,7 +1045,8 @@ summary::-webkit-details-marker { display: none; }
     }
     if (str(it.next)) {
       var p = el("p", "step");
-      if (lane.label && !stepElsewhere(it)) p.appendChild(el("b", "", lane.label + ": "));
+      // Nor is a survey's few words: there the step is the button under them
+      if (lane.label && !stepElsewhere(it) && !(lane.id === "you" && (surveyUrl(it.survey) || it.survey === true))) p.appendChild(el("b", "", lane.label + ": "));
       p.appendChild(document.createTextNode(it.next));
       more.appendChild(p);
     }
