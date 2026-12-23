@@ -106,8 +106,11 @@ button.sv { width: 100%; background: none; font: inherit; text-align: left; }
 .pop-done .btn { flex: none; min-height: 2.75rem; }
 /* The survey gets all the room under the header, whatever its length, and scrolls inside itself. Left to follow its content, claude.ai
    gave it a second scroll bar while a picture was open, and afterwards a height too short for the overlay */
-.pop-body { flex: 1; min-height: 0; padding: 0.5rem; }
+.pop-body { position: relative; flex: 1; min-height: 0; padding: 0.5rem; }
 .pop-body > div { height: 100%; }
+/* A survey that was closed: out of sight and out of reach, but still drawn, since browsers all but stop a frame that isn't */
+.veil.leaving { opacity: 0; pointer-events: none; }
+.pop-body > .leaving { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 /* While a survey is open the board behind it stays still, so there is one thing to scroll. On a phone the survey gets the whole screen */
 html.is-over { overflow: hidden; }
 @media (max-width: 40rem) {
@@ -559,7 +562,7 @@ summary::-webkit-details-marker { display: none; }
   function surveyAsk(it) { return "Show the survey for [" + it.id + "] " + JSON.stringify(str(it.title)) + "."; }
   function surveyAsked(it) { return repliesFor(it.id).some(function (r) { return r.status !== "done" && str(r.text) === surveyAsk(it); }); }
   var embedNs;                 // undefined until asked; null where the page can't embed
-  var surveyOpen = null;       // { id, handle } while a survey is open over the board
+  var surveyOpen = null;       // { id, host, handle } while a survey is open over the board
   function canEmbed() { return !!embedNs && typeof embedNs.render === "function"; }
   // Once the survey says it is finished with, what happens next, in words as well as by the tick: on the line's button and in the open
   // survey's header. "Done", not "Answered": the person may have left some questions alone, and the survey page says how many
@@ -596,20 +599,20 @@ summary::-webkit-details-marker { display: none; }
     alt.href = url; alt.target = "_blank"; alt.rel = "noopener noreferrer";
     host.title = "Survey for " + str(it.title);
     host.appendChild(alt);
-    body.textContent = "";
     body.appendChild(host);
     $("survey-title").textContent = str(it.title);
     $("survey-done").hidden = true;
     if (surveySaid(it)) surveyBack(it.id);
-    $("survey-veil").hidden = false;
+    surveyVeil(true);
     document.documentElement.classList.add("is-over");
     surveyLayer(true);
-    var mine = surveyOpen = { id: it.id, handle: null };
+    var mine = surveyOpen = { id: it.id, host: host, handle: null, gone: false };
     // The survey is told one thing, that it is on a board: its last words then leave telling Claude to Send all
     try {
       Promise.resolve(embedNs.render(host, { server: "Artifacts", tool: "render_artifact", input: { slug: url, input: { board: true } } })).then(function (h) {
-        if (surveyOpen !== mine) { try { if (h && h.remove) h.remove(); } catch (e) {} return; }
         mine.handle = h;
+        if (mine.gone) surveyGone(mine);
+        if (surveyOpen !== mine) return;
         // What the survey emits is untrusted, and only two things count, from the survey that is open: { answered: true }
         // ticks its own line and no other, and { close: true } closes it (Escape pressed inside the survey, which this
         // page can't hear). Neither sends anything.
@@ -641,13 +644,28 @@ summary::-webkit-details-marker { display: none; }
   }
   addEventListener("popstate", function () { if (!surveyInHistory) return; surveyInHistory = false; if (surveyOpen) closeSurvey(); });
   try { if (history.state && history.state.survey) history.replaceState(null, ""); } catch (e) {}   // a reload opens the board, not the survey
+  // A closed survey goes from sight at once, but its frame stays three seconds more: it saves what was typed last when it is left, and the save
+  // is lost if its frame goes first. Nothing it says after it is closed counts, and neither the mouse, the keyboard nor a screen reader finds it.
+  var SURVEY_STAYS = 3000;
+  function surveyGone(s) {
+    s.gone = true;
+    if (s.handle && typeof s.handle.remove === "function") { try { s.handle.remove(); } catch (e) {} }
+    s.handle = null;
+    if (s.host.parentNode) s.host.parentNode.removeChild(s.host);
+    if (!$("survey-body").firstChild) $("survey-veil").hidden = true;
+  }
+  function surveyVeil(on) {
+    var v = $("survey-veil");
+    if (on) v.hidden = false;
+    v.classList.toggle("leaving", !on);
+    v.inert = !on;
+  }
   function closeSurvey(quiet) {
     var was = surveyOpen;
     surveyOpen = null;
-    if (was && was.handle && typeof was.handle.remove === "function") { try { was.handle.remove(); } catch (e) {} }
-    $("survey-veil").hidden = true;
+    if (was) { was.host.className = "leaving"; was.host.inert = true; setTimeout(function () { surveyGone(was); }, SURVEY_STAYS); }
+    surveyVeil(false);
     document.documentElement.classList.remove("is-over");
-    $("survey-body").textContent = "";
     surveyLayer(false);
     // The focus goes back to the line's button: the one drawn now, since a redraw may have replaced the one pressed
     if (!quiet && was) {
