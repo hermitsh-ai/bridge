@@ -99,6 +99,8 @@
       .concat({ id: "proofread-lead", lane: "now", team: "Maya", title: "Proofread the lead story", next: "By the end of the day.", order: 0 });
     let first = Math.min(0, ...items.filter(it => it.lane === "done").map(it => it.order)), top = Math.min(0, ...items.filter(it => it.lane === "now").map(it => it.order));
     for (const r of repliesOf(cur, text)) {
+      // A question gets an answer in the chat, not a line on the board; the page says so
+      if (r.id === null && /\?\s*$/.test(r.text)) continue;
       if (r.id === null) { items.push({ id: `asked-${n}-${items.length}`, lane: "now", team: "Planning chat", title: r.text.slice(0, 120), next: "The planning chat has it.", order: --top }); continue; }
       const it = items.find(x => x.id === r.id);
       if (!it) continue;

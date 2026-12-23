@@ -13,7 +13,7 @@ import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 
 const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-try-it-";
 const PAPER = { light: "rgb(245, 242, 235)", dark: "rgb(23, 23, 25)" };
-const TOOL_WORDS = ["Phone width", "Start again", "For developers", "stand-in", "Card preview", "Claude would"];
+const TOOL_WORDS = ["Phone width", "For developers", "stand-in", "Card preview", "Claude would"];
 clearEarlier(PREFIX);
 
 let site, web, failed = 0;
@@ -38,7 +38,8 @@ try {
     const press = e => { if (!shown(e)) return false; const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && !!at && e.contains(at); };
     const under = shown(y) && y.getBoundingClientRect().top >= f.bottom, side = document.documentElement.scrollWidth <= document.documentElement.clientWidth;
     return { panel: shown(y), bar: shown(b), barPress: press(b?.querySelector(".go")), panelPress: press(y?.querySelector(".go")), under, side, clear: !shown(b) || f.bottom <= b.getBoundingClientRect().top + 1, to: [...document.querySelectorAll('.go')].map(a => a.getAttribute("href")).join(), one: b ? b.scrollWidth <= b.clientWidth && b.querySelector("span").getClientRects().length === 1 : false };`);
-  const open = url => cdp("Page.navigate", { url }).then(() => sleep(1800));
+  // A new visit: the sample keeps what is on it for the tab, so that is cleared first
+  const open = url => js(`try { sessionStorage.clear(); } catch (e) {} return 1;`).then(() => cdp("Page.navigate", { url })).then(() => sleep(1800));
 
   for (const [w, h] of [[375, 700], [1280, 800]]) for (const scheme of ["light", "dark"]) {
     const at = `${w} wide, ${scheme}:`;
@@ -76,6 +77,34 @@ try {
     await press('[data-act="send"]'); await sleep(2600);
     s = await state();
     check(s.headline.startsWith("Two things need you.") && s.done.startsWith("Sign in to the mail service"), `${at} "I've done this" and Send: two left ("${s.headline}")`);
+  }
+
+  // Nothing typed is lost or hidden: a long reply is all in sight or scrolls in its own box, a folded lane says it holds one, a reload keeps it,
+  // and a full box says so. After Send, what went into the chat is there to read, and a question isn't made a line. Start again starts again
+  for (const [w, h] of [[375, 700], [1280, 800]]) {
+    const at = `${w} wide:`, LONG = "Could the fern be a little smaller, so that the name still reads on an envelope? ".repeat(4).trim();
+    await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
+    await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+    await open(`${site.origin}/preview?try=${Date.now()}`);
+    const one = await js(`return ${card}.querySelector('[data-draft="pick-logo"]').offsetHeight;`);
+    await type("pick-logo", LONG); await sleep(200);
+    const box = await js(`const t = ${card}.querySelector('[data-draft="pick-logo"]'), d = ${card}; return { h: t.offsetHeight, all: t.scrollHeight <= t.clientHeight + 1 || t.offsetHeight >= 200, side: d.documentElement.scrollWidth <= d.documentElement.clientWidth, w: t.offsetWidth, row: t.parentElement.offsetWidth };`);
+    check(one <= 46 && box.h > one * 1.5 && box.all && box.side && box.w > box.row * 0.9, `${at} the box is one line, grows with the words, and a long reply gets the whole width`);
+    await press('[data-act="lane"][data-id="now"]'); await sleep(250);
+    const folded = () => js(`const b = ${card}.querySelector('.lane.you .lane-h'); return b.getAttribute("aria-expanded") + " " + (b.querySelector(".held")?.textContent || "");`);
+    check(await folded() === "false 1 not sent", `${at} a folded lane says that it holds a reply not sent (${await folded()})`);
+    await cdp("Page.reload"); await sleep(1800);
+    check(await js(`const d = ${card}; if (!d.querySelector('[data-draft="pick-logo"]')) d.querySelector('[data-act="row"][data-id="pick-logo"]').click(); return d.querySelector('[data-draft="pick-logo"]').value === ${JSON.stringify(LONG)};`), `${at} a reload keeps words not sent yet`);
+    await type("", "x".repeat(2000)); check(await js(`return ${card}.querySelector('[data-room=""]').textContent;`) === "This box is full. Send this, then write the rest.", `${at} a full box says so`);
+    await type("", "Also, are we on time?"); await press('[data-act="send"]'); await sleep(2800);
+    const seen = () => js(`return { went: document.querySelector(".went .said")?.textContent || "", says: document.querySelector(".went")?.textContent || "", lines: [...${card}.querySelectorAll(".title, .peek")].map(e => e.textContent).join(" "), headline: ${card}.querySelector(".headline").textContent, top: Math.round(document.querySelector(".went")?.getBoundingClientRect().top ?? -1), panel: !document.querySelector(".yours").hidden };`);
+    let v = await seen();
+    check(v.went.startsWith("Board replies (2):") && v.went.includes(LONG) && v.went.includes("- New: Also, are we on time?") && v.top >= 0 && v.top < h / 2, `${at} what went into the chat is shown, word for word, at the top`);
+    check(v.says.includes("In Claude, your question would be answered here, in the chat.") && !v.lines.includes("on time"), `${at} a question is not made a line, and the page says who would answer it`);
+    await cdp("Page.reload"); await sleep(1800); v = await seen();
+    check(v.went && v.headline.startsWith("Three things need you.") && v.panel, `${at} a reload keeps the board as it stands`);
+    await js(`document.querySelector(".demo .again").click(); return 1;`); await sleep(1500); v = await seen();
+    check(!v.went && v.headline.startsWith("Four things need you.") && !v.panel, `${at} "Start again" starts from the first board, with nothing kept`);
   }
 
   // Full screen, as the landing page's picture opens it, stays full screen

@@ -57,10 +57,10 @@ h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-trans
 .headline span { font-weight: 400; color: var(--soft); }
 
 .ask, .reply { display: flex; gap: 0.375rem; align-items: flex-end; }
-.ask input, .reply textarea { flex: 1; min-width: 0; font: 400 0.9375rem/1.3 var(--display); color: var(--ink); background: var(--bg); border: 1px solid var(--ghost); border-radius: 0; padding: 0.3125rem 0.5rem; }
-.ask input { text-overflow: ellipsis; }
-.ask input::placeholder, .reply textarea::placeholder { color: var(--soft); }
-.ask input:focus-visible, .reply textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+.ask textarea, .reply textarea { flex: 1; min-width: 0; font: 400 0.9375rem/1.3 var(--display); color: var(--ink); background: var(--bg); border: 1px solid var(--ghost); border-radius: 0; padding: 0.3125rem 0.5rem; }
+.ask textarea { resize: none; height: 1.9375rem; min-height: 1.9375rem; overflow-y: auto; }
+.ask textarea::placeholder, .reply textarea::placeholder { color: var(--soft); }
+.ask textarea:focus-visible, .reply textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
 .reply textarea { resize: vertical; min-height: 1.9375rem; height: 1.9375rem; }
 .btn { font: 500 0.625rem/1 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--bg); background: var(--ink); border: 1px solid var(--ink); border-radius: 0; padding: 0.5625rem 0.625rem; cursor: pointer; }
 .btn:disabled { opacity: 0.45; cursor: default; }
@@ -130,6 +130,8 @@ summary::-webkit-details-marker { display: none; }
 .lane > summary .n { margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
 .lane > summary .peek { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .lane[open] > summary .peek { display: none; }
+.lane > summary .held { flex: none; color: var(--you); }
+.lane > summary .held[hidden] { display: none; }
 #lane-you > summary { color: var(--you); border-color: var(--you); }
 #lane-you > summary .n, #lane-you > summary::before { color: var(--you); }
 
@@ -213,7 +215,7 @@ summary::-webkit-details-marker { display: none; }
   <p class="moved" id="moved" role="status" hidden></p>
 
   <form class="ask" id="ask-form">
-    <input id="ask" type="text" autocomplete="off" aria-label="Ask or tell the coordinating chat something" placeholder="Ask or tell the coordinating chat…">
+    <textarea id="ask" rows="1" autocomplete="off" aria-label="Ask or tell the coordinating chat something" placeholder="Ask or tell the coordinating chat…"></textarea>
     <button class="btn" id="send-all" type="button" disabled>Send all (0)</button>
   </form>
   <p class="yes-first">Claude is told to ask in the chat that keeps this board before it sends, spends, publishes, deletes or signs anything.</p>
@@ -611,6 +613,7 @@ summary::-webkit-details-marker { display: none; }
     if (on) ticks[it.id] = stepKey(it); else delete ticks[it.id];
     saveTicks();
     refreshSendAll();
+    laneFlags();
   }
 
   async function ring(text, anchorEl) {
@@ -629,11 +632,30 @@ summary::-webkit-details-marker { display: none; }
     } catch (e) { return false; }
   }
 
+  // A box is as tall as its words, up to about ten lines; past that it scrolls
+  function grow(t) {
+    if (!t || !t.offsetParent) return;
+    t.style.height = "auto";
+    t.style.height = Math.min(t.scrollHeight + t.offsetHeight - t.clientHeight, 224) + "px";
+  }
+  document.addEventListener("toggle", growAll, true);   // a box in a closed line or lane has no height to measure
+  function growAll() { grow($("ask")); var all = document.querySelectorAll("textarea[data-draft]"); for (var i = 0; i < all.length; i++) grow(all[i]); }
+  // A folded lane says so when it holds a reply or a tick not sent yet
+  function laneFlags() {
+    LANES.forEach(function (l) {
+      var sec = $("lane-" + l.id), f = sec && sec.querySelector(".held");
+      if (!f) return;
+      var n = items.filter(function (it) { return it.lane === l.id && str(it.title).trim() && (hasDraft(it.id) || tickFor(it)); }).length;
+      f.textContent = n + " not sent";
+      f.hidden = sec.open || !n;
+    });
+  }
   function hasDraft(key) { return !!str(drafts[key]).trim(); }
   function setDraft(key, value) {
     if (str(value).trim()) drafts[key] = value; else delete drafts[key];
     saveDrafts();
     refreshSendAll();
+    laneFlags();
   }
 
   // Every draft worth sending, in the board's order: the box at the top first, then each line as the lanes show it
@@ -759,7 +781,7 @@ summary::-webkit-details-marker { display: none; }
     saved.forEach(function (d) {
       if (str(drafts[d.key]) === d.raw) delete drafts[d.key];
       if (d.tick) delete ticks[d.key];
-      if (d.key === "" && $("ask").value === d.raw) $("ask").value = "";
+      if (d.key === "" && $("ask").value === d.raw) { $("ask").value = ""; grow($("ask")); }
     });
     saveDrafts();
     saveTicks();
@@ -784,7 +806,7 @@ summary::-webkit-details-marker { display: none; }
     ta.setAttribute("aria-label", "Reply about " + str(it.title) + ". Send all, at the top, sends it.");
     ta.placeholder = it.lane === "you" ? "Reply here, then Send all at the top" : "Say something, then Send all at the top";
     ta.value = drafts[it.id] || "";
-    ta.addEventListener("input", function () { setDraft(it.id, ta.value); onDraft(hasDraft(it.id)); });
+    ta.addEventListener("input", function () { grow(ta); setDraft(it.id, ta.value); onDraft(hasDraft(it.id)); });
     box.appendChild(ta);
     wrap.appendChild(box);
     return wrap;
@@ -1033,9 +1055,11 @@ summary::-webkit-details-marker { display: none; }
           for (var i = 0; i < others.length; i++) if (others[i] !== sec) others[i].open = false;
         } else openLanes[lane.id] = false;
         saveLanes();
+        laneFlags();
       });
       var s = el("summary"); s.setAttribute("data-key", "lane:" + lane.id);
       s.appendChild(el("span", "", lane.title));
+      var held = el("span", "held"); held.hidden = true; s.appendChild(held);
       s.appendChild(el("span", "peek", list.length ? str(list[0].title) : ""));
       s.appendChild(el("span", "n", list.length));
       sec.appendChild(s);
@@ -1062,6 +1086,8 @@ summary::-webkit-details-marker { display: none; }
     renderLanes(by);
     renderMoved();
     refreshSendAll();
+    laneFlags();
+    growAll();
     keepSeen();
 
     if (typing != null) {
@@ -1139,7 +1165,7 @@ summary::-webkit-details-marker { display: none; }
   (function () {
     var form = $("ask-form"), input = $("ask"), btn = $("send-all");
     input.value = str(drafts[""]);
-    input.addEventListener("input", function () { setDraft("", input.value); });
+    input.addEventListener("input", function () { grow(input); setDraft("", input.value); });
     // Enter in the box doesn't send: only Send all does.
     form.addEventListener("submit", function (ev) { ev.preventDefault(); });
     btn.addEventListener("click", function () { sendAll(); });

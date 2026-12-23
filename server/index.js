@@ -34,6 +34,8 @@ import loop5Dark from "../site/img/loop-5-dark.gif";
 import still5Light from "../site/img/loop-5-still-light.png";
 import still5Dark from "../site/img/loop-5-still-dark.png";
 import phone3Light from "../site/img/phone-3-light.png";
+import phone4Light from "../site/img/phone-4-light.png";
+import phone4Dark from "../site/img/phone-4-dark.png";
 import sky1Wide from "../site/img/sky-1-wide.svg";
 import sky1Middle from "../site/img/sky-1-middle.svg";
 import sky1Phone from "../site/img/sky-1-phone.svg";
@@ -80,6 +82,8 @@ const files = {
   "/img/loop-5-still-light.png": { body: still5Light, type: "image/png" },
   "/img/loop-5-still-dark.png": { body: still5Dark, type: "image/png" },
   "/img/phone-3-light.png": { body: phone3Light, type: "image/png" },
+  "/img/phone-4-light.png": { body: phone4Light, type: "image/png" },
+  "/img/phone-4-dark.png": { body: phone4Dark, type: "image/png" },
   "/img/sky-1-wide.svg": { body: sky1Wide, type: "image/svg+xml" },
   "/img/sky-1-middle.svg": { body: sky1Middle, type: "image/svg+xml" },
   "/img/sky-1-phone.svg": { body: sky1Phone, type: "image/svg+xml" },

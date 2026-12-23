@@ -120,8 +120,13 @@ button:disabled { cursor: default; opacity: 0.4; }
 .reply { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .unsent { margin: 0; font-size: 0.875rem; color: var(--red); }
 .snap { margin: 0; padding: 0 1rem 0.625rem; font-size: 0.875rem; color: var(--muted); }
-input[type="text"] { flex: 1; min-height: 2.75rem; background: transparent; border: 0; border-bottom: 1px solid var(--secondary); border-radius: 0; padding: 0.4375rem 0.125rem; font-size: 1rem; line-height: 1.3; text-overflow: ellipsis; }
-input[type="text"]:focus { outline: 0; border-bottom: 2px solid var(--red); padding-bottom: calc(0.4375rem - 1px); }
+/* A reply's box: one line until more is typed, then as tall as the words, up to about ten lines */
+textarea[data-draft] { display: block; flex: 1; min-width: 0; height: 2.75rem; min-height: 2.75rem; max-height: 14rem; margin: 0; resize: none; overflow-y: auto; background: transparent; border: 0; border-bottom: 1px solid var(--secondary); border-radius: 0; padding: 0.6875rem 0.125rem 0.625rem; font: inherit; font-size: 1rem; line-height: 1.3; color: inherit; }
+textarea[data-draft]::placeholder { color: var(--muted); opacity: 1; }
+textarea[data-draft]:focus { outline: 0; box-shadow: inset 0 -1px 0 var(--red); border-bottom-color: var(--red); }
+.reply textarea.tall { flex-basis: 100%; }
+.room { margin: 0; font-size: 0.875rem; color: var(--red); } .room[hidden] { display: none; }
+.lane-h .held { flex: none; color: var(--red); }
 ::placeholder { color: var(--muted); opacity: 1; }
 .btn { font: 500 0.75rem/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; text-align: center; padding: 0 0.875rem; min-height: 2.75rem; border: 1px solid var(--text); color: var(--text); white-space: nowrap; flex: none; }
 .btn.primary { background: var(--text); color: var(--paper); }
@@ -317,6 +322,13 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const chatOf = it => S.teams.find(t => t.name === teamsOf(it)[0])?.chat || "";
   const coordinator = () => S.board?.coordinator || "Claude";
   const draftOf = id => one(S.drafts[id]);
+  // What a box holds, and what it says when that is nearly full: nothing typed is ever cut without a word
+  const MAX = 2000;
+  const roomSays = v => { const left = MAX - String(v || "").length; return left > 200 ? "" : left > 0 ? `Room for ${left} more character${left === 1 ? "" : "s"}.` : "This box is full. Send this, then write the rest."; };
+  const roomLine = id => { const says = roomSays(S.drafts[id]); return `<p class="room" data-room="${esc(id)}" role="status" ${says ? "" : "hidden"}>${says}</p>`; };
+  // As tall as its words. Past one line, a line's box takes the whole width and its button goes under it
+  const fit = t => { t.style.height = "auto"; t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`; };
+  const grow = t => { t.classList.remove("tall"); fit(t); if (t.offsetHeight > 56) { t.classList.add("tall"); fit(t); } };
   const draftIds = () => [...S.items.map(it => it.id), NEW].filter(id => draftOf(id));
   // In the chat one lane is open at a time, as on the board page: at first the lane that needs you, or Working now when
   // nothing does. Full screen shows the whole board, every lane open but Done, each opened and closed on its own.
@@ -377,7 +389,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       const was = S.marks?.lines[it.id];
       if (was && was !== "new") parts.push(`<p class="was">Was in ${esc(LANES.find(x => x.id === was)?.title || was)} when you last saw this board.</p>`);
       if (S.told[it.id]) parts.push(`<p class="told">Handed to the chat.</p>`);
-      if (l.id !== "done" || draft) parts.push(`<div class="reply"><input type="text" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="600" placeholder="Reply…" value="${esc(S.drafts[it.id] || "")}">${l.id === "you" ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${hasWord(it, draft)}">${doneWord(it) === "Done." ? "I've done this" : "I've answered"}</button>` : ""}</div><p class="unsent" data-unsent="${esc(it.id)}" ${draft ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
+      if (l.id !== "done" || draft) parts.push(`<div class="reply"><textarea rows="1" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="${MAX}" placeholder="Reply…">${esc(S.drafts[it.id] || "")}</textarea>${l.id === "you" ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${hasWord(it, draft)}">${doneWord(it) === "Done." ? "I've done this" : "I've answered"}</button>` : ""}</div>${roomLine(it.id)}<p class="unsent" data-unsent="${esc(it.id)}" ${draft ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
       more = `<div class="more">${parts.join("")}</div>`;
     }
     return `<div class="row ${open ? "open" : ""}"><button class="row-h" data-act="row" data-id="${esc(it.id)}" aria-expanded="${open}"><span class="mark" aria-hidden="true">${l.mark}</span><span class="title">${esc(it.title)}</span><span class="tag" data-tag="${esc(it.id)}">${tagOf(it)}</span>${it.waitingOn ? `<span class="on">on ${esc(it.waitingOn)}</span>` : ""}${quietOf(it) ? `<span class="quiet-line">${quietOf(it)}</span>` : ""}</button>${more}</div>`;
@@ -393,7 +405,9 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const rest = list.length - rows.length;
     const body = !open ? "" : list.length ? rows.map(it => row(l, it)).join("") + (rest ? `<button class="more-rows" data-act="rows" data-id="${l.id}">${rest} more</button>` : "")
       : `<p class="empty">${S.filter ? `Nothing here for ${esc(S.filter)}.` : l.empty}</p>`;
-    return `<section class="lane ${l.id}"><button class="lane-h" data-act="lane" data-id="${l.id}" aria-expanded="${open}"><span>${l.title}</span>${open ? "" : `<span class="peek">${esc(list.map(it => it.title).join(" · "))}</span>`}<span class="n">${list.length}</span></button>${body}</section>`;
+    // A folded lane says so when it holds words not sent yet
+    const held = open ? 0 : list.filter(it => draftOf(it.id)).length;
+    return `<section class="lane ${l.id}"><button class="lane-h" data-act="lane" data-id="${l.id}" aria-expanded="${open}"><span>${l.title}</span>${held ? `<span class="held">${held} not sent</span>` : ""}${open ? "" : `<span class="peek">${esc(list.map(it => it.title).join(" · "))}</span>`}<span class="n">${list.length}</span></button>${body}</section>`;
   }
 
   // Draws the card, and puts the keyboard back where it was: a redraw must never take a box out from under a hand.
@@ -416,12 +430,14 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const counts = full ? `<p class="counts"><span class="you">${count("you")} need you</span><span>${count("now")} in progress</span>${count("wait") ? `<span>${count("wait")} waiting</span>` : ""}<span>${count("next")} queued</span><span>${count("done")} done</span></p>` : "";
     const n = draftIds().length;
     app.innerHTML = bar + headline + snap + counts + chips + `<div class="lanes">${LANES.map(lane).join("")}</div>
-      <div class="ask"><input type="text" maxlength="600" data-draft="" aria-label="Ask or tell ${esc(coordinator())} something" placeholder="Ask or tell ${esc(coordinator())}…" value="${esc(S.drafts[NEW] || "")}"><button class="btn primary" data-act="send" ${n && !S.sending ? "" : "disabled"}>${sendLabel()}</button></div>
+      <div class="ask"><textarea rows="1" maxlength="${MAX}" data-draft="" aria-label="Ask or tell ${esc(coordinator())} something" placeholder="Ask or tell ${esc(coordinator())}…">${esc(S.drafts[NEW] || "")}</textarea><button class="btn primary" data-act="send" ${n && !S.sending ? "" : "disabled"}>${sendLabel()}</button></div>
+      ${roomLine(NEW)}
       <p class="said ${S.bad ? "bad" : ""}" role="status" tabindex="-1">${esc(S.said)}</p>
       ${S.copyText ? `<textarea class="copybox" readonly aria-label="Your replies, to copy">${esc(S.copyText)}</textarea>` : ""}
       <p class="hint">Replies go into this chat as your message.</p>
       <p class="yes-first">Claude is told to ask in the chat before it sends, spends, publishes, deletes or signs anything.</p>
       <p class="hint links">${b.url ? `<button class="link" data-act="link">Open the live board on claude.ai</button> ` : ""}<button class="link" data-act="feedback">Feedback</button></p>`;
+    app.querySelectorAll("textarea[data-draft]").forEach(grow);
     if (where) {
       const el = where.draft !== undefined ? app.querySelector(`[data-draft="${CSS.escape(where.draft)}"]`)
         : where.act ? app.querySelector(`[data-act="${CSS.escape(where.act)}"]${where.id !== undefined ? `[data-id="${CSS.escape(where.id)}"]` : ""}`) || app.querySelector('[data-act="full"], [data-act="inline"]') : null;
@@ -434,6 +450,9 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   function touch(id) {
     const btn = app.querySelector('[data-act="send"]');
     if (btn && !S.sending) { btn.disabled = !draftIds().length; btn.textContent = sendLabel(); }
+    const box = app.querySelector(`[data-draft="${CSS.escape(id)}"]`), room = app.querySelector(`[data-room="${CSS.escape(id)}"]`);
+    if (box) grow(box);
+    if (room) { room.textContent = roomSays(S.drafts[id]); room.hidden = !room.textContent; }
     if (id !== NEW) {
       const it = S.items.find(x => x.id === id), tag = it && app.querySelector(`[data-tag="${CSS.escape(id)}"]`);
       if (tag) tag.innerHTML = tagOf(it);
@@ -467,7 +486,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
         S.marks = { lines, gone: Number.isInteger(d.m.gone) && d.m.gone >= 0 ? Math.min(d.m.gone, 200) : 0 };
       }
       for (const [from, to] of [[d.d, S.drafts], [d.t, S.told]]) if (isObj(from)) for (const [id, v] of Object.entries(from)) {
-        if (typeof v === "string" && (id === NEW || S.items.some(it => it.id === id)) && to[id] === undefined) to[id] = v.slice(0, 600);
+        if (typeof v === "string" && (id === NEW || S.items.some(it => it.id === id)) && to[id] === undefined) to[id] = v.slice(0, MAX);
       }
     } catch (e) {}
   }
@@ -604,8 +623,8 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (S.host.displayMode && S.host.displayMode !== S.mode) applyMode(S.host.displayMode);
     else if (could !== S.canFull) render();
   }
-  addEventListener("resize", () => S.mode === "fullscreen" && root.style.setProperty("--card-h", `${innerHeight}px`));
-  addEventListener("keydown", e => { if (e.key === "Escape" && S.mode === "fullscreen" && !e.target.matches?.("input")) setMode("inline"); });
+  addEventListener("resize", () => { app.querySelectorAll("textarea[data-draft]").forEach(grow); if (S.mode === "fullscreen") root.style.setProperty("--card-h", `${innerHeight}px`); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && S.mode === "fullscreen" && !e.target.matches?.("textarea[data-draft]")) setMode("inline"); });
 
   app.addEventListener("click", e => {
     const b = e.target.closest("[data-act]");
@@ -634,12 +653,14 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   app.addEventListener("input", e => {
     const id = e.target.dataset.draft;
     if (id === undefined) return;
+    // A reply is one line of plain text when it is sent, so words pasted with line breaks are shown that way too
+    if (/[\r\n]/.test(e.target.value)) { const at = e.target.selectionStart; e.target.value = e.target.value.replace(/[\r\n]+/g, " "); try { e.target.setSelectionRange(at, at); } catch (x) {} }
     S.drafts[id] = e.target.value;
     touch(id);
   });
   // Enter never sends: a reply goes when Send is pressed, so nothing leaves by a slip of the hand.
   app.addEventListener("keydown", e => {
-    if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || !e.target.matches?.("input[data-draft]")) return;
+    if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || !e.target.matches?.("textarea[data-draft]")) return;
     e.preventDefault();
     const n = draftIds().length;
     if (!n) return;
@@ -659,7 +680,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.1" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.2" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

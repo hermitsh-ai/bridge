@@ -33,6 +33,8 @@ export const FILES = [
   ["/img/loop-5-still-dark.png", "site/img/loop-5-still-dark.png", "image/png"],
   // The "On the Bridge" page's own: the card on a phone, the sky, one drawing for each width of window, and the morning's messages
   ["/img/phone-3-light.png", "site/img/phone-3-light.png", "image/png"],
+  ["/img/phone-4-light.png", "site/img/phone-4-light.png", "image/png"],
+  ["/img/phone-4-dark.png", "site/img/phone-4-dark.png", "image/png"],
   ["/img/sky-1-wide.svg", "site/img/sky-1-wide.svg", "image/svg+xml"],
   ["/img/sky-1-middle.svg", "site/img/sky-1-middle.svg", "image/svg+xml"],
   ["/img/sky-1-phone.svg", "site/img/sky-1-phone.svg", "image/svg+xml"],

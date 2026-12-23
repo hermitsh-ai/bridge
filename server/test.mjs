@@ -726,7 +726,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.4", sha256: "0fcfd1731e2b72c93624b0cc2130f1e74228fd661d70b974cc25f09037d70c94" };
+const PLUGIN_LOCK = { version: "0.4.5", sha256: "fe0d07d6a08523c33b0add6322c5da7ed2a909a56427cb684f513f7464efefa3" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1201,6 +1201,8 @@ const SITE_PICTURES = {
   "og-main-4.png": "266d789b15972c86bb5d73f09c25a07eeb673dc388356a6c14b5dffc608adf36",
   "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff",
   "phone-3-light.png": "bf5695cb0e6b838f931499ff966ea117886c3cf567904b83fabcdde90d8b611a",
+  "phone-4-light.png": "35a23099fb594b9adcfd916de79d7ce039a96dd990c59ba5bf91d925c358ba1f",
+  "phone-4-dark.png": "128590e3e6c85feb4327806670c114dfa0a92fa06a1c8f47b62f4764f17023f0",
   "sky-1-middle.svg": "00efedd908dbdf324bdc58d458ad70ced0722358e220e7f2e1bf426b26294e04",
   "sky-1-phone.svg": "4673ac621413e9404adfff81530fb4ac0eed5d159afea68eefca1a14e762b29d",
   "sky-1-wide.svg": "0562e766f896f1d26d67681c4934e6b9885c44ce881c8dda32da3bf5fb78b3ec",
@@ -1515,16 +1517,16 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   const words = text.split(" ").filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   assert.ok(words <= 200, "the landing page has " + words + " words; the standard allows 200");
   // Under the button, the three sentences, exactly
-  assert.ok(page.includes('<a class="btn primary" href="/add" target="_blank" rel="noopener">Add to Claude</a>\n<p class="under">Free, and you need a Claude account. In Claude&rsquo;s connectors directory. New and in beta.</p>'), "landing: the button and the three sentences under it");
+  assert.ok(page.includes('<a class="btn primary" href="/preview">Try a sample board</a>\n<a class="btn second" href="/add" target="_blank" rel="noopener">Add to Claude</a>\n<p class="under">Free, and you need a Claude account. In Claude&rsquo;s connectors directory. New and in beta.</p>'), "landing: the button and the three sentences under it");
   // Step 1 says what a person signed out meets, without naming the listing's button; the custom route is on /help, beside
   // the free-plan sentence, so the landing page links there rather than straight to /add/custom
-  assert.ok(page.includes('Add to Claude</a>. In Claude&rsquo;s connectors directory, sign in if it asks, add it, then Connect if shown.</p><p class="note">No luck? <a href="/help#by-hand">Add it by hand</a>.</p>'), "landing: step 1, and the way by hand");
+  assert.ok(page.includes('Add to Claude</a>. Sign in if it asks, add it, then Connect if shown.</p><p class="note">No luck? <a href="/help#by-hand">Add it by hand</a>.</p>'), "landing: step 1, and the way by hand");
   assert.ok(!page.includes("/add/custom") && !page.includes('<svg class="draw"'), "landing: no straight link to the custom route, and no drawing of the add dialog's buttons");
   // The whole board, first: the card full screen, the site's own picture, its size set, said to be made up, and a tap opens
   // the same board in the demo, full screen
   assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/main-3-dark.png 1040w, /img/main-3-dark-2x.png 2080w"') && page.includes('<img src="/img/main-3-light.png" srcset="/img/main-3-light.png 1040w, /img/main-3-light-2x.png 2080w"') && page.includes('width="1040" height="846" alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved."') && file("../README.md").includes('alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved."'), "landing: the whole board, on the card, with the README's words");
   assert.ok(page.indexOf('class="board edge"') < page.indexOf("<ol>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="board edge"'), "landing: the board comes after the button and before the steps");
-  assert.ok(page.includes('<figcaption><a href="/preview#full">Try this made-up board</a> · <a href="/on-the-bridge">Before and after</a></figcaption>'), "landing: the board's caption");
+  assert.ok(page.includes('<figcaption>A made-up board. <a href="/on-the-bridge">Before and after</a></figcaption>'), "landing: the board's caption");
   // Lower, a line that says where a board that lasts between chats comes from, and links to it
   assert.ok(page.indexOf('<p class="page-pic">') > page.indexOf("</ol>") && page.includes('<p class="page-pic">Want a board that lasts between chats? Bridge&rsquo;s plugin keeps one as a page in your own claude.ai account. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">How to get it</a></p>'), "landing: the way to the board page, lower");
   assert.ok(!page.includes("/img/board-2-"), "landing: the board page's picture is in the README and docs, not here");
@@ -1556,6 +1558,13 @@ for (const [name, page] of [["landing", front], ["/help", await (await go("/help
 // The privacy page names the counted steps as the pages name them, and says who feedback goes to
 assert.ok(privacyPage.includes("pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.") && keeps.includes("pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown."), "the counted steps, by the pages' names");
 assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doesn&rsquo;t name."), "privacy: the feedback is given to no one it doesn't name");
+// A reply's box says when it is nearly full and when it is full; both boxes and what is kept in the browser share the one limit
+{
+  const { roomSays, MAX } = new Function(between("  const MAX = ", "  const roomLine = ") + "\nreturn { roomSays, MAX };")();
+  assert.equal(MAX, 2000);
+  assert.deepEqual([0, MAX - 201, MAX - 200, MAX - 1, MAX].map(n => roomSays("x".repeat(n))), ["", "", "Room for 200 more characters.", "Room for 1 more character.", "This box is full. Send this, then write the rest."], "the card: nothing typed is cut without a word");
+  assert.equal(cardSource.match(/maxlength="\$\{MAX\}"/g).length, 2); assert.ok(!/maxlength="\d|slice\(0, 600\)/.test(cardSource) && !/maxlength/i.test(pageSource), "one limit on the card, and none on the board page");
+}
 // ── try-it page ──
 // ── On the Bridge: one busy morning before and after the card, under a star chart. It has no script, and its own pictures ──
 {
@@ -1629,6 +1638,7 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   assert.deepEqual(you(b2), ["cover-paper", "cafe-offer"], "a second Send counts down again");
   assert.ok(by(b2, "sign-in-mailer").lane === "done" && !by(b2, "sign-in-mailer").must && !by(b2, "sign-in-mailer").link, "a done line keeps no step only you can take");
   assert.ok(by(b2, "interview").lane === "now" && by(b2, "interview").next === "You: Can it wait a week?", "a reply on a line that did not need you stays with it");
+  assert.deepEqual(P.afterSend(P.board, "Board replies (1):\n- New: Also, are we on time?", 1).items.filter(it => /on time/.test(it.title)), [], "a question is not a line on the board: it gets an answer in the chat");
   const asked = b2.items.filter(it => it.title === "Ask Tom about the fair");
   assert.ok(asked.length === 1 && asked[0].lane === "now" && asked[0].team === "Planning chat", "what you asked becomes a line the planning chat is on");
   assert.deepEqual([b2.headline, b2.sub], ["Two things need you.", "The cover paper is due Thursday."], "two left");
