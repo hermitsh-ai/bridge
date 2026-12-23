@@ -113,6 +113,12 @@ try {
     const esc = await js(`return { hidden: window.__out() && getComputedStyle(document.documentElement).overflowY !== "hidden", heard: window.__keys, removed: window.__removed, focus: document.activeElement.getAttribute("data-key"), ticked: document.querySelector('[data-key="tick:pick-cover"]').checked, sent: window.__writes.length };`);
     check(inside === "IFRAME" && esc.heard === 0 && esc.hidden && esc.removed === 0 && esc.focus === "survey:pick-cover" && !esc.ticked && esc.sent === 0, "Escape pressed inside the survey closes it, ticks nothing and gives the focus back");
     await sleep(3100);   // the survey closed above has gone too, so what is counted next is only what is closed next
+    // A line that opens can put its survey button under a finger that meant something else: pressed the moment it comes up, it asks for nothing and says so
+    const fresh = await js(`const row = document.querySelector('[data-key="row:venue"]'); document.querySelector('[data-key="row:pick-cover"]').parentElement.open = true; await new Promise(r => setTimeout(r, 200)); row.click(); await new Promise(r => setTimeout(r, 60)); const r = document.querySelector('[data-key="survey:venue"]').getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height / 2, sent: window.__writes.length + window.__rang.length };`);
+    for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x: fresh.x, y: fresh.y, button: "left", clickCount: 1 }); await sleep(200);
+    const early = await js(`return { sent: window.__writes.length + window.__rang.length, said: document.querySelector('[data-key="survey:venue"] .sv-d').textContent };`);
+    check(early.sent === fresh.sent && early.said === "That tap didn\u2019t count. Tap again.", "pressed the moment it comes up, it asks for nothing, and says so: " + early.said);
+    await js(`document.querySelector('[data-key="row:pick-cover"]').parentElement.open = true; return 1;`); await sleep(300);
     // Words typed a moment before the survey is closed are kept: its frame stays, out of sight, until the save is through, and then it goes
     for (const [how, close] of [["the button", 'document.getElementById("survey-close").click();'], ["Back", "history.back();"]]) {
       await js(`window.__stored = []; document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(500); await at(0, 60, 40);

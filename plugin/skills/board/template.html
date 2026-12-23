@@ -1043,7 +1043,7 @@ summary::-webkit-details-marker { display: none; }
     if ((sv || it.survey === true) && lane.id !== "done") more.appendChild(surveyButton(it, sv));
     var link = safeLink(it.link);
     if (link) {
-      var go = el("p", "go"), a = el("a", "", "Open " + new URL(link).host);
+      var go = el("p", "go"), a = el("a", "", "Open " + new URL(link).host); a.setAttribute("data-go", it.id);
       a.href = link;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
@@ -1260,6 +1260,29 @@ summary::-webkit-details-marker { display: none; }
     clearTimeout(quickly); p.textContent = text;
     quickly = setTimeout(function () { p.textContent = ""; }, 3500);
   }
+  // A line that has just opened, or moved, can put its survey button or its link under a finger that meant something else. Those ask Claude for something
+  // or take the person off the board, so a tap on one does nothing until it has stood still for 600 ms, nor as the second half of a double tap
+  var stands = {};
+  function standKey(b) { return b.getAttribute("data-key") || "go:" + b.getAttribute("data-go"); }
+  function noteStands() {
+    var now = {}, all = document.querySelectorAll(".sv, a[data-go]");
+    for (var i = 0; i < all.length; i++) {
+      if (!all[i].offsetHeight) continue;
+      var k = standKey(all[i]), at = Math.round(all[i].getBoundingClientRect().top + scrollY), was = stands[k];
+      now[k] = was && was.at === at ? was : { at: at, since: performance.now() };
+    }
+    stands = now;
+  }
+  document.addEventListener("toggle", noteStands, true);
+  addEventListener("resize", noteStands);
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".sv, a[data-go]"), s = b && stands[standKey(b)];
+    if (!b || !e.detail || !(second(e) || !s || performance.now() - s.since < 600)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var p = b.querySelector(".sv-d") || b, was = p.getAttribute("data-was") || p.textContent;
+    p.setAttribute("data-was", was); p.setAttribute("role", "status"); p.textContent = "That tap didn\u2019t count. Tap again.";
+    clearTimeout(p.quick); p.quick = setTimeout(function () { p.textContent = was; p.removeAttribute("data-was"); p.removeAttribute("role"); }, 3500);
+  }, true);
   // ── end quick taps ──
   // A press anywhere else, or Escape, closes the list of names
   document.addEventListener("click", function (e) { if (whoOpen && !(e.target.closest && e.target.closest("#teams")) && e.target.isConnected) { whoOpen = false; renderTeams(); } });
@@ -1315,7 +1338,7 @@ summary::-webkit-details-marker { display: none; }
     renderMoved();
     refreshSendAll();
     laneFlags();
-    growAll();
+    growAll(); noteStands();
     keepSeen();
 
     if (typing != null) {

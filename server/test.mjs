@@ -728,7 +728,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.10", sha256: "2fd2b11395dd98c64498f7ad8369bd2bcfaa9d8e43689b1db68f19d6b0621a9b" };
+const PLUGIN_LOCK = { version: "0.4.10", sha256: "862a507ec9f635997acd9c1a0ee9b41d1d2b148f29462e1e675c61d122a471e3" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();

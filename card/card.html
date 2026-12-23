@@ -109,6 +109,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 .go.sv { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; }
 .go.sv .btn { border-color: var(--text); color: var(--text); }
 .go.sv .label { white-space: nowrap; }
+.go.sv .label.quick { letter-spacing: 0; text-transform: none; color: var(--red); }
 .more { padding: 0 0.25rem 0.625rem 1.25rem; display: flex; flex-direction: column; gap: 0.375rem; }
 .step { margin: 0; color: var(--secondary); font-size: 0.9375rem; line-height: 1.4; }
 .step b { font-weight: 600; color: var(--text); }
@@ -420,16 +421,21 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     S.tap = e.detail ? now : null;
     return !!(e.detail && last && now.at - last.at < DOUBLE && Math.hypot(now.x - last.x, now.y - last.y) < NEAR);
   }
-  // A press meant for something else can land on Send when Send has just come up or moved: until it has stood still this long, a tap on it does nothing
+  // A press meant for something else can land on a button that has just come up or moved. Where that would speak for the person (Send, "Answer the
+  // survey") or take them off the board (a survey's page, a line's link), a tap does nothing until the button has stood still this long
   const STILL = 600;
-  const sends = {};                  // where each Send is, and since when: the one at the foot, and the one on the line being answered
+  let stands = {};                   // where each of those buttons is, and since when
+  const standKey = b => b.dataset.on || `${b.dataset.act} ${b.dataset.id}`;
   function noteSend() {
-    for (const on of ["foot", "line"]) {
-      const b = [...app.querySelectorAll(`[data-on="${on}"]`)].find(e => e.offsetHeight && getComputedStyle(e).visibility !== "hidden"), at = b ? S.mode + Math.round(b.getBoundingClientRect().top) : null;
-      if (at !== sends[on]?.at) sends[on] = { at, since: performance.now() };
+    const now = {};
+    for (const b of app.querySelectorAll('[data-on], [data-act="survey"], [data-act="go"]')) {
+      if (!b.offsetHeight || getComputedStyle(b).visibility === "hidden") continue;
+      const k = standKey(b), at = S.mode + Math.round(b.getBoundingClientRect().top);
+      now[k] = stands[k]?.at === at ? stands[k] : { at, since: performance.now() };
     }
+    stands = now;
   }
-  const tooEarly = (e, b) => !!(e.detail && performance.now() - (sends[b.dataset.on]?.since || 0) < STILL);
+  const tooEarly = (e, b) => !!(e.detail && performance.now() - (stands[standKey(b)]?.since ?? Infinity) < STILL);
   // A tap that was left out says so where the person is looking, in room that is already there, so that nothing moves
   let quickly = 0;
   function sayQuick(el, text) {
@@ -501,7 +507,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       const parts = [];
       if (it.must) parts.push(`<p class="must"><b>Only you${chatOf(it) ? `, in the ${esc(chatOf(it))} chat` : ""}:</b> ${esc(it.must)}</p>`);
       if (it.next) parts.push(`<p class="step">${l.label ? `<b>${l.label}:</b> ` : ""}${esc(it.next)}</p>`);
-      if (it.survey && l.id !== "done") parts.push(`<p class="go sv"><button class="btn small" data-act="survey" data-id="${esc(it.id)}">Answer the survey</button> <span class="label">${it.survey === "chat" ? "Shows it in this chat" : "Opens the survey page"}</span></p>`);
+      if (it.survey && l.id !== "done") parts.push(`<p class="go sv"><button class="btn small" data-act="survey" data-id="${esc(it.id)}">Answer the survey</button> <span class="label" role="status">${it.survey === "chat" ? "Shows it in this chat" : "Opens the survey page"}</span></p>`);
       if (it.link) parts.push(`<p class="go"><button class="link" data-act="go" data-id="${esc(it.id)}">Open ${esc(hostOf(it.link))}</button></p>`);
       if (it.by || it.since) parts.push(`<p class="by label">${[it.by ? `Asked by ${esc(it.by)}` : "", it.since ? `Since ${esc(it.since)}` : ""].filter(Boolean).join(" · ")}</p>`);
       const was = S.marks?.lines[it.id];
@@ -806,6 +812,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     else if (act === "full") setMode("fullscreen");
     else if (act === "inline") setMode("inline");
     else if (act === "link") request("ui/open-link", { url: S.board.url }, 120000).catch(() => {});
+    else if ((act === "survey" || act === "go") && (twice || tooEarly(e, b))) sayQuick(act === "go" ? b : b.parentElement.querySelector(".label"), "That tap didn't count. Tap again.");
     else if (act === "survey") { const it = S.items.find(x => x.id === id); if (it?.survey === "chat") askSurvey(it); else if (it?.survey) request("ui/open-link", { url: it.survey }, 120000).catch(() => {}); }
     else if (act === "go") { const it = S.items.find(x => x.id === id); if (it?.link) request("ui/open-link", { url: it.link }, 120000).catch(() => {}); }
     else if (act === "feedback") request("ui/open-link", { url: "https://bridge.hermitsh.ai/feedback" }, 120000).catch(() => {});

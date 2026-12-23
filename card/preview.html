@@ -175,7 +175,7 @@ body.phone .chat { max-width: 24.5rem; }
     if (first && location.hash === "#full") { frame.classList.add("full"); if (!bench) { history.replaceState(null, "", location.pathname + location.search); over(true); } }
     if (full || (first && !bench && !small)) frame.classList.add("full");   // opened so by itself, it is the page, not a layer: Back leaves
     first = false;
-    iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html?v=2e191298";
+    iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html?v=d97915f6";
     if (!bench) { const line = top.cloneNode(true); if (sends) line.querySelector(".how").textContent = "In Claude, your reply would go into the chat."; frame.appendChild(line); }
     frame.appendChild(iframe); chat.appendChild(frame);
     if (bench && P.after) add("ai", P.after);
