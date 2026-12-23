@@ -1586,6 +1586,10 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "It can do one thing only, show this card: it cannot read your chats or your files.": "It cannot read your chats or your files.",
     "Cloudflare, which runs it, records the time and address of each request, but not what it held.": "Like any host, Cloudflare handles each request, including the address it came from, to deliver it and protect the site, under its own policy.",
     "hermitsh can see each request in Cloudflare's dashboard for about a month, with the IP address it came from, but not what it held.": "In Cloudflare's dashboard, for about a month, hermitsh can see the requests to this site: the address asked for, the time, the IP address and country each came from, the kind of browser and device, and whether it failed.",
+    // A reply reaches one chat, whichever chat's line it is on
+    "Several Claude chats on your account can report in to it, each writing its own lines, and you reply to all of them from one page.": "Your replies go to the one chat that keeps the board.",
+    // docs/board-page.md has the plugin's steps for Claude Code only
+    "GitHub has the steps for claude.ai and the rest of the instructions.": "GitHub has the rest of the instructions.",
     "The one exception is the feedback form: what you choose to send there is read by hermitsh.": "The feedback form is the one place on this site where anything you write is kept.",
     "In your own browser, the card keeps your unsent replies, the replies you sent from it, and which lines it has shown you.": "Where the chat app allows it, the card keeps a few things in your browser's storage: words you have typed and answers you have marked but not sent, the replies you sent from it, and, for each board, the id and lane of each line, so that next time it can mark what is new or has moved.",
     "hermitsh counts how many people get to each step, from opening this page to seeing a first board: a step name, the time and the full name of the site you came from.": "Each count is the name of the step and the time.",
