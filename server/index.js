@@ -64,6 +64,7 @@ import sky4Stars from "../site/img/sky-4-stars.svg";
 import globe2 from "../site/img/globe-2.svg";
 import lintel1 from "../site/img/lintel-1.svg";
 import console2 from "../site/img/console-2.svg";
+import console3 from "../site/img/console-3.svg";
 import lampOff1 from "../site/img/lamp-1-off.svg";
 import lampLit1 from "../site/img/lamp-1-lit.svg";
 import whole1 from "../site/img/whole-1.png";
@@ -148,6 +149,7 @@ const files = {
   "/img/globe-2.svg": { body: globe2, type: "image/svg+xml" },
   "/img/lintel-1.svg": { body: lintel1, type: "image/svg+xml" },
   "/img/console-2.svg": { body: console2, type: "image/svg+xml" },
+  "/img/console-3.svg": { body: console3, type: "image/svg+xml" },
   "/img/lamp-1-off.svg": { body: lampOff1, type: "image/svg+xml" },
   "/img/lamp-1-lit.svg": { body: lampLit1, type: "image/svg+xml" },
   "/img/whole-1.png": { body: whole1, type: "image/png" },

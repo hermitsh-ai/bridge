@@ -1261,6 +1261,7 @@ const PICTURES = {
 };
 const SITE_PICTURES = {
   "console-2.svg": "014dd47a2335b528afcd90be4c0af4c3596e736d105a19d83896c54a8a31c114",
+  "console-3.svg": "81f787fd3fed74371815590d23cb270dac2f943e1cbb71cf6461510889c7b472",
   "globe-1.svg": "ceb91a6d269e5fa2aa9120c737f570011188da8dd9bec2c79d6f68d1bc7e3ad9",
   "globe-2.svg": "c8e89b9d4dbe7725dbd5a37f66c7aa420cadbffe40075451d6826e348642fddd",
   "lamp-1-lit.svg": "971679109e51f8d82507bbd96ad2213ecf8f4d9d1de1d0847ef686c93fe7c51f",
@@ -1706,22 +1707,20 @@ const LAUNCH = (() => { const w = {}; new Function("window", file("../card/previ
 const BOARD_ALT = `A Bridge board for a made-up launch of a booking site, run by twelve Claude agents. Needs you has four lines, and the third is open: how late can people cancel for free, with three answers and Claude&rsquo;s pick marked. Working now has ${lane("now")}, Waiting on has ${lane("wait")} and says on what, Queued has ${lane("next")}, Runs on its own has ${lane("auto")} and Done has ${lane("done")}.`;
 assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].id === "cancel-cutoff" && LAUNCH.items.find(it => it.id === "cancel-cutoff").choices.length === 3, "the board is as the pictures' words say");
 {
-  const page = front, text = flat(page.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<div class="lamps" aria-hidden="true">[\s\S]*?<\/div>/, " ")   // the lamps' names are part of the picture
-    .replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").replaceAll("&rsquo;", "'").replaceAll("&ldquo;", '"').replaceAll("&rdquo;", '"'));
+  const page = front, text = flat(page.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").replaceAll("&rsquo;", "'").replaceAll("&ldquo;", '"').replaceAll("&rdquo;", '"'));
   const words = text.split(" ").filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   assert.ok(words <= 140, "the landing page has " + words + " words: round its pictures it keeps a headline, a line and a button, 140 words in all");
   // Beside the board, the two buttons and the small print, exactly
-  assert.ok(page.includes('<p class="go"><a href="/preview">Try a sample board</a><a href="/add" target="_blank" rel="noopener">Add to Claude</a></p></div>') && page.includes('</div><p class="small">Free, with a Claude account. In beta. Made-up content.</p></div>\n</div>'), "landing: the buttons, and the small print on the console");
+  assert.ok(page.includes('<p class="go"><a href="/preview">Try a sample board</a><a href="/add" target="_blank" rel="noopener">Add to Claude</a></p></div>') && page.includes('<div class="console"><p class="small">Free, with a Claude account. In beta. Made-up content.</p></div>\n</div>'), "landing: the buttons, and the small print on the console");
   // What a person signed out meets, and the custom route, are on /help, beside the free-plan sentence
   assert.ok(page.includes('<h2><a href="/add" target="_blank" rel="noopener">Add to Claude</a>, then say:</h2><p class="msg" id="msg">'), "landing: add it, then what to say");
   assert.ok(file("../site/help.html").includes("sign in if it asks, press the button at the top to add it, then Connect if it is shown.") && file("../site/help.html").includes('<details id="by-hand">'), "/help: what a person signed out meets, and the way by hand");
   assert.ok(!page.includes("/add/custom") && !page.includes('<svg class="draw"'), "landing: no straight link to the custom route, and no drawing of the add dialog's buttons");
   // The whole board, first, on the glass of the ship's window: the card full screen, the site's own picture, its size set; a tap opens the same board in
   // the demo, full screen. Its words count the made-up board
-  assert.ok(page.includes('<div class="window">\n<img class="globe" src="/img/globe-2.svg" width="876" height="876" alt=""><div class="struts" aria-hidden="true">') && ["sky-4-stars", "lintel-1", "console-2", "lamp-1-off", "lamp-1-lit"].every(n => page.includes(`url("/img/${n}.svg")`)), "landing: the ship's window, the planet and the stars beyond it, and the console");
-  // A lamp for each open line of the board in the picture, by lane, under the lane's own name
-  assert.deepEqual([...page.matchAll(/<p(?: class="lit")? style="--n:(\d+)"><i><\/i>([^<]+)<\/p>/g)].map(m => [m[2], +m[1]]), [["Needs you", lane("you")], ["Working now", lane("now")], ["Waiting on", lane("wait")], ["Queued", lane("next")], ["Runs on its own", lane("auto")]], "landing: a lamp for each open line");
-  assert.ok(page.includes('<div class="lamps" aria-hidden="true">') && page.split('class="lit"').length === 2, "landing: the lamps are part of the picture; lit are the ones that need you");
+  assert.ok(page.includes('<div class="window">\n<img class="globe" src="/img/globe-2.svg" width="876" height="876" alt=""><div class="struts" aria-hidden="true">') && ["sky-4-stars", "lintel-1", "console-3"].every(n => page.includes(`url("/img/${n}.svg")`)), "landing: the ship's window, the planet and the stars beyond it, and the console");
+  // The panel is scenery: nothing on it stands for a line on the board, and none of it is in the page's own words
+  assert.ok(!/lamp-1|class="lamps"/.test(page) && page.includes('<div class="console"><p class="small">'), "landing: the panel is only a drawing");
   const WHOLE_ALT = BOARD_ALT.replace(/Needs you has four lines.*$/, `Every lane is in view: Needs you has ${lane("you")} lines, Working now has ${lane("now")}, Waiting on has ${lane("wait")} and says on what, Queued has ${lane("next")}, Runs on its own has ${lane("auto")} and Done has ${lane("done")}.`);
   assert.ok(page.includes('<a class="card" href="/preview#full"><picture><source media="(max-width:899px)" srcset="/img/whole-1-phone.png" width="1656" height="1602"><img src="/img/whole-1.png" srcset="/img/whole-1.png 1240w, /img/whole-1-2x.png 2480w"') && page.includes('width="1240" height="616" alt="' + WHOLE_ALT + '"'), "landing: the whole board at once, every lane in view, first");
   // The other page has a sky of its own, and the board nearer, with one line open
@@ -1838,7 +1837,7 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   for (const u of asked) assert.equal((await get(u)).status, 200, "On the Bridge shows " + u);
   assert.deepEqual(asked.filter(u => u.endsWith(".svg")), ["/img/sky-2-phone.svg", "/img/sky-1-middle.svg", "/img/sky-1-wide.svg", "/img/slips-2-stack.svg", "/img/slips-2-side.svg"], "On the Bridge: its drawings");
   // A drawing is an image and nothing more: no script, no link, nothing from outside, and no style that its own policy would refuse
-  for (const n of ["sky-1-wide", "sky-1-middle", "sky-2-phone", "sky-3-stars", "globe-1", "sky-4-stars", "globe-2", "lintel-1", "console-2", "lamp-1-off", "lamp-1-lit", "slips-2-side", "slips-2-stack"]) {
+  for (const n of ["sky-1-wide", "sky-1-middle", "sky-2-phone", "sky-3-stars", "globe-1", "sky-4-stars", "globe-2", "lintel-1", "console-2", "console-3", "lamp-1-off", "lamp-1-lit", "slips-2-side", "slips-2-stack"]) {
     const svg = file(`../site/img/${n}.svg`);
     assert.ok(!/<script|<foreignObject|<image|<a[\s>]|<style|\sstyle=|\son\w+=|javascript:|data:/i.test(svg), n + ": only a drawing");
     assert.deepEqual([...svg.matchAll(/(?:href|url)\s*[=(]\s*["']?([^"')\s]+)/g)].map(m => m[1]).filter(u => !u.startsWith("#")), [], n + ": nothing from outside");

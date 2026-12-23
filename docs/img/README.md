@@ -54,8 +54,8 @@ board, in a window 1,200 by 790, at the page's own type size, with the same line
 The site has its own pictures in `site/img/`, served at `/img/`. The front page opens with the whole board at once: the card full
 screen with every lane but Done open, as it opens in a window 1,600 wide (`whole-1.png`, `whole-1-2x.png`, 1240 x 616 and 2480 x 1232), and for a phone in a window
 1,104 wide, nearly square (`whole-1-phone.png`, 1656 x 1602), all made with `node tools/whole-board.mjs`. It stands on the glass of a
-starship's window: the great planet (`globe-2.svg`) and the stars (`sky-4-stars.svg`) beyond, the window's upper edge (`lintel-1.svg`), and the console below (`console-2.svg`), with a
-lamp for each open line of the board (`lamp-1-off.svg`, `lamp-1-lit.svg`), all drawn by `tools/sky.mjs`, the same at every width. The struts are the page's own styles. `node tools/planet-picture.mjs` puts board and planet
+starship's window: the great planet (`globe-2.svg`) and the stars (`sky-4-stars.svg`) beyond, the window's upper edge (`lintel-1.svg`), and an instrument panel below (`console-3.svg`), all
+drawn by `tools/sky.mjs`, the same at every width. The struts are the page's own styles. `node tools/planet-picture.mjs` puts board and planet
 in one picture for other pages and posts (`planet-2.png`, 2080 x 1236, and `planet-2-phone.png`, 1074 x 1236). "On the Bridge" shows the board nearer, with one line open
 (`main-5-light.png`, `main-5-light-2x.png`, 1040 x 846 and 2080 x 1692, made with `ONLY=main`; on phones `phone-5-light.png`, 1098 x 3639, made with `node tools/on-the-bridge.mjs`),
 and a sky of its own. Both pages are always light, so there are no dark ones. The front page also has the loop with the page's paper colour behind the chat (`loop-6-light.gif`, 1008 x 1216), a still of

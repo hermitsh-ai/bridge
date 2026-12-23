@@ -38,7 +38,9 @@ function globe({ cx, cy, r, step = 2.3, tilt = -34, nod = 26, box, wmax = 1.5, c
   return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${PAPER}"/><path d="${main}" fill="${ink}"/>${x2 ? `<path d="${x2}" fill="#5c1d18"/>` : ""}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${INK}" stroke-width=".75"/>`; }
 
 // ── instruments, drawn as real hardware. each fits a 150 x 76 plate ──
-const T = () => "";   // no words or numbers on the instruments: with them, they could pass for the product's own controls
+// words and numbers on the instruments: none on "On the Bridge", where they could pass for the product's own controls; engraved, too small to read as
+// anything but engraving, on the front page's panel
+let engraved = false; const T = (x, y, s, size = 4.4) => engraved && s !== undefined && s !== "" ? `<text x="${f(x)}" y="${f(y)}" font-size="${size}" text-anchor="middle">${s}</text>` : "";
 const C = (x, y, r, a = "") => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" ${a}/>`;
 const hex = (x, y, r, rot = 0) => { let d = ""; for (let i = 0; i < 6; i++) d += (i ? "L" : "M") + f(x + r * Math.cos((i * 60 + rot) * D)) + " " + f(y + r * Math.sin((i * 60 + rot) * D)); return `<path d="${d}Z"/>`; };
 const lamp = (x, y, r, on) => C(x, y, r + 1.5) + C(x, y, r, `fill="${on === 2 ? RED : on ? BR : DESK}" ${on === 2 ? `fill-opacity=".62"` : ""}`) + `<path d="M${f(x - r * .55)} ${f(y - r * .1)}A${f(r * .6)} ${f(r * .6)} 0 0 1 ${f(x - r * .05)} ${f(y - r * .58)}" stroke="${on ? PAPER : BR}" stroke-width=".6"/>`;
@@ -111,6 +113,52 @@ function scene(o) {
   return `<svg class="art ${id}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${S}</svg>`;
 }
 
+// ── the instrument panel: plates 50 high, packed edge to edge along the sill's bend, in the chart's own ink ──
+function panel() {
+  engraved = true; const R = rng(41), W = 1920, HP = 50, H = 118, bend = x => .000012 * (x - W / 2) ** 2, GR = "#6a6252";
+  const txt = (x, y, s, z = 2.9, a = "middle") => `<text x="${f(x)}" y="${f(y)}" font-size="${z}" text-anchor="${a}">${s}</text>`, line = d => `<path d="${d}"/>`;
+  const ticks = (x, y, r, n, a0, a1, long, l0 = 1.3, l1 = 2.4) => { let d = ""; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * D, l = i % long ? l0 : l1; d += `M${f(x + r * Math.cos(a))} ${f(y + r * Math.sin(a))}L${f(x + (r - l) * Math.cos(a))} ${f(y + (r - l) * Math.sin(a))}`; } return line(d); };
+  // the shade on the lower right of anything round
+  const shade = (x, y, r, n = 5, g = .8) => { let d = ""; for (let i = 0; i < n; i++) { const o = r * .42 + i * g, h = Math.sqrt(Math.max(0, r * r - o * o)) * .82; d += `M${f(x + o * .707 - h * .707)} ${f(y + o * .707 + h * .707)}L${f(x + o * .707 + h * .707)} ${f(y + o * .707 - h * .707)}`; } return `<path d="${d}" stroke-width=".22"/>`; };
+  const dial = (x, y, r, deg, name, nums = 0) => { const a = (deg - 90) * D; let n = ""; if (nums) for (let i = 0; i <= nums; i++) { const b = (-225 + 270 * i / nums) * D; n += txt(x + (r - 4.4) * Math.cos(b), y + (r - 4.4) * Math.sin(b) + .8, i * 2, 2.1); }
+    return C(x, y, r + 1.7, `fill="${DESK}"`) + C(x, y, r + .7, 'stroke-width=".25"') + C(x, y, r, `fill="${PAPER}"`) + ticks(x, y, r - .4, 30, -225, 45, 5) + n + shade(x, y, r + 1.2, 3, .7) + line(`M${f(x - 2 * Math.cos(a))} ${f(y - 2 * Math.sin(a))}L${f(x + (r - 2.6) * Math.cos(a))} ${f(y + (r - 2.6) * Math.sin(a))}`) + C(x, y, .9, `fill="${GR}"`) + txt(x, y + r + 5, name); };
+  const kn = (x, y, r, deg, marks = 9) => { const a = (deg - 90) * D; let g = ""; for (let i = 0; i < 24; i++) { const b = i * 15 * D; g += `M${f(x + (r - .9) * Math.cos(b))} ${f(y + (r - .9) * Math.sin(b))}L${f(x + r * Math.cos(b))} ${f(y + r * Math.sin(b))}`; } return ticks(x, y, r + 3, marks, -225, 45, 4, 1, 1.7) + C(x, y, r, `fill="${PAPER}"`) + line(g) + C(x, y, r - 1.7) + shade(x, y, r - 1.7, 4, .6) + line(`M${f(x + 1 * Math.cos(a))} ${f(y + 1 * Math.sin(a))}L${f(x + (r - .6) * Math.cos(a))} ${f(y + (r - .6) * Math.sin(a))}`); };
+  const sw = (x, y, up) => { const e = y + (up ? -3.9 : 3.9); return hex(x, y, 2.5, 30) + C(x, y, 1.6) + `<path fill="${PAPER}" d="M${f(x - .6)} ${f(y)}L${f(x - .95)} ${f(e)}A.95 .95 0 0 ${up ? 1 : 0} ${f(x + .95)} ${f(e)}L${f(x + .6)} ${f(y)}Z"/>`; };
+  const pick = a => a[Math.floor(R() * a.length)], WORDS = ["HYD", "FUEL", "O2", "GYRO", "BUS", "CABIN", "RCS", "MAIN", "AUX", "PUMP", "VENT", "DOCK", "COMM", "NAV", "RADAR", "HEAT", "COOL", "XFER", "SEAL", "LOCK", "SYNC", "TANK", "VALVE", "IGN"];
+  // each plate: its width, its name, and what is on it, drawn from its own corner
+  const P = {
+    dials: (n, names) => [n * 27 + 5, "", row(n, 16, n * 27 - 11, (x, i) => dial(x, 22, 10, -120 + 240 * R(), names[i]))],
+    big: (name, deg) => [50, "", dial(25, 23.5, 16, deg, name, 5)],
+    breakers: (c, r, name) => [c * 7.2 + 8, name, Array.from({ length: r }, (_, j) => row(c, 7.6, c * 7.2 + .4, x => { const o = R() > .12; return C(x, 13 + j * 12.6, 2.6) + C(x, 13 + j * 12.6, 1.7, `fill="${o ? PAPER : DESK}"`) + (o ? "" : C(x, 13 + j * 12.6, .7)) + txt(x, 19 + j * 12.6, pick([1, 2, 3, 5, 5, 10, 15]), 2.4); })).join("")],
+    toggles: (c, name) => [c * 9 + 8, name, [0, 1].map(j => row(c, 8.5, c * 9 - .5, x => txt(x, 11.4 + j * 19.4, pick(WORDS), 2) + sw(x, 18.6 + j * 19.4, R() > .35))).join("")],
+    tapes: (n, name) => [n * 12 + 8, name, row(n, 12, n * 12, (x, i) => { let d = ""; for (let t = 0; t <= 16; t++) d += `M${f(x - 3)} ${f(10.5 + t * 1.9)}h${t % 4 ? 1.5 : 2.8}`; const y = 14 + 23 * R(); return `<rect x="${f(x - 3)}" y="9" width="6" height="33.4" fill="${PAPER}"/>` + line(d) + `<path d="M${f(x + 3)} ${f(y - 1.5)}L${f(x + .4)} ${f(y)}L${f(x + 3)} ${f(y + 1.5)}Z" fill="${GR}"/>` + txt(x, 46.4, ["A", "B", "C", "D", "E", "F"][i], 2.6); })],
+    legends: (c, r, name) => [c * 13 + 7, name, Array.from({ length: r }, (_, j) => row(c, 4, c * 13 - 9, x => `<rect x="${f(x)}" y="${f(9.4 + j * 7.2)}" width="11.6" height="5.8" fill="${R() > .2 ? PAPER : DESK}"/>` + txt(x + 5.8, 13.2 + j * 7.2, pick(WORDS), 2.4))).join("")],
+    orbit: () => { const x = 27, y = 25, r = 17; let g = ""; for (const q of [.35, .7]) g += `M${f(x - r * q * .62)} ${y}A${f(r * q * .62)} ${f(r * .62)} 0 0 1 ${f(x + r * q * .62)} ${y}A${f(r * q * .62)} ${f(r * .62)} 0 0 1 ${f(x - r * q * .62)} ${y}`; for (const q of [-.5, 0, .5]) { const h = Math.sqrt(1 - q * q) * r * .62; g += `M${f(x - h)} ${f(y + q * r * .62)}h${f(2 * h)}`; }
+      return [54, "", `<rect x="4.5" y="3.5" width="45" height="43" rx="5" fill="${DESK}"/>` + C(x, y, r + 1.8) + C(x, y, r, `fill="${PAPER}"`) + ticks(x, y, r + 1.6, 48, -90, 270, 4, 1, 1.8) + C(x, y, r * .62) + `<path d="${g}" stroke-width=".22"/>` + shade(x, y, r * .62, 5, .8) + `<ellipse cx="${x}" cy="${y}" rx="${f(r * .92)}" ry="${f(r * .34)}" transform="rotate(-24 ${x} ${y})"/>` + C(x + 12.6, y - 9.2, 1.1, `fill="${GR}"`)]; },
+    rose: () => { const x = 27, y = 25, r = 18.5; let n = ""; for (let i = 0; i < 12; i++) { const a = (i * 30 - 90 + 14) * D; n += txt(x + (r - 5) * Math.cos(a), y + (r - 5) * Math.sin(a) + 1, i * 30, 2.7); }
+      return [54, "", `<rect x="4.5" y="3.5" width="45" height="43" rx="5" fill="${DESK}"/>` + C(x, y, r + 1.4) + C(x, y, r, `fill="${PAPER}"`) + ticks(x, y, r - .3, 72, -76, 284, 2, 1.1, 2.2) + n + C(x, y, 8.4, 'stroke-width=".25"') + C(x, y, 3.2) + line(`M${x} ${y - 8.4}v5.2M${x} ${y + 3.2}v5.2M${x - 8.4} ${y}h5.2M${x + 3.2} ${y}h5.2`) + C(x, y, .6, `fill="${GR}"`)]; },
+    counters: () => [47, "ELAPSED", ["0417", "0018", "0046"].map((s, j) => [...s].map((c, i) => `<rect x="${9 + i * 5.6}" y="${9.6 + j * 11.6}" width="5.2" height="7.4" fill="${PAPER}"/>` + txt(11.6 + i * 5.6, 15.2 + j * 11.6, c, 5)).join("") + txt(33.4, 14.6 + j * 11.6, ["DAY", "HR", "MIN"][j], 2.5, "start")).join("")],
+    chart: () => { let g = "", a = "", b = ""; for (let x = 0; x <= 48; x += 4) g += `M${6 + x} 9v31`; for (let y = 0; y <= 31; y += 3.9) g += `M6 ${f(9 + y)}h48`; let u = 16, v = 30; for (let i = 0; i <= 48; i++) { u += (R() - .5) * 2.4 + (17 - u) * .12; v += (R() - .5) * 1.8 + (31 - v) * .14; a += (i ? "L" : "M") + (6 + i) + " " + f(u); b += (i ? "L" : "M") + (6 + i) + " " + f(v); }
+      return [70, "TRACE", `<rect x="6" y="9" width="48" height="31" fill="${PAPER}"/><path d="${g}" stroke-width=".16"/>` + line(a + b) + `<path d="M6 42.4h48M6 44h48" stroke-width=".25"/>` + kn(62, 16, 3, 40, 6) + kn(62, 32, 3, -70, 6)]; },
+    knobs: (n, name) => [n * 20 + 6, name, row(n, 13, n * 20 - 7, (x, i) => kn(x, 21, 5, -130 + 260 * R()) + txt(x, 35, pick(WORDS), 2.6) + txt(x - 7, 29.4, "LO", 2) + txt(x + 7, 29.4, "HI", 2) + sw(x, 41.6, i % 2)) ],
+    grille: w => { let d = ""; for (let j = 0; j < 12; j++) for (let x = 6; x < w - 7; x += 5) d += `M${f(x + (j % 2) * 2.5)} ${f(8 + j * 3.1)}h2.4`; return [w, "", `<path d="${d}" stroke-width="1" stroke-linecap="round" opacity=".55"/>`]; },
+    placard: () => { let o = ""; for (let j = 0; j < 9; j++) o += txt(5, 12.6 + j * 3.9, Array.from({ length: 4 }, () => pick(WORDS)).join(" ").slice(0, 17), 2.3, "start"); return [36, "CHECK", o]; } };
+  // a plate from the other console at two thirds of its size
+  const old = (body, name) => [100, "", `<g transform="scale(.667)">${T(75, 9.6, name, 4.7)}${body}</g>`];
+  const rows = [
+    [P.breakers(12, 3, "CIRCUIT BREAKERS"), P.dials(3, ["VOLTS", "AMPS", "FREQ"]), P.toggles(9, "LIGHTING"), P.tapes(5, "TANKS"), old(KIT.patch(), "PATCH"), P.legends(5, 5, "STATUS"), P.knobs(3, "INTERCOM"), P.dials(2, ["PRESS", "TEMP"]), P.chart(), P.toggles(8, "PUMPS"), P.big("THRUST", 48), P.counters(), P.tapes(4, "TRIM"), P.orbit(), P.rose(), P.big("RANGE", -62), old(KIT.keys(), "ENTRY"), P.legends(4, 5, "CAUTION"), P.dials(2, ["FLOW", "LEVEL"]), P.toggles(10, "BUS TIE"), P.knobs(2, "RADAR"), P.placard(), old(KIT.trim(), "TRIM"), P.breakers(9, 3, "HEATERS"), P.dials(3, ["CABIN", "SUIT", "O2"]), P.grille(44), P.tapes(5, "COOLANT"), P.toggles(7, "VENTS"), P.big("ALT", 105), P.legends(5, 5, "DOCKING"), P.breakers(10, 3, "AUX POWER")]];
+  let out = "";
+  // each row is as wide as the drawing, so that on a wider screen it goes on without a seam
+  rows.forEach(plates => { const wide = () => plates.reduce((n, p) => n + p[0] + 2, 0); while (wide() > W) plates.pop(); const gap = 2 + (W - wide()) / plates.length; let x = gap / 2;
+    for (const [w, name, body] of plates) { const sc = [[2.6, 2.6], [w - 2.6, 2.6], [2.6, HP - 2.6], [w - 2.6, HP - 2.6]].map(([a, b], i) => C(a, b, 1.1) + line(`M${f(a - .8)} ${f(b + (i % 2 ? .5 : -.5))}L${f(a + .8)} ${f(b - (i % 2 ? .5 : -.5))}`)).join("");
+      out += `<g transform="translate(${f(x)} ${f(27 + bend(x))}) rotate(${f(Math.atan2(bend(x + w) - bend(x), w) / D)})"><path d="M.9 ${HP + .7}H${f(w + .7)}V1" stroke-width=".9" opacity=".5"/><rect width="${f(w)}" height="${HP}" rx="1.2" fill="${DESK}" stroke-width=".55"/><rect x="1.1" y="1.1" width="${f(w - 2.2)}" height="${HP - 2.2}" rx=".7" stroke-width=".18"/>${sc}${name ? txt(w / 2, 5.6, name, 3) : ""}${body}</g>`; x += w + gap; } });
+  // the face the plates are set in: close lines, so the gaps read as depth
+  let face = ""; for (let y = 24; y < H; y += 1.6) face += `M0 ${f(y + bend(0))}Q${W / 2} ${f(y - bend(0))} ${W} ${f(y + bend(0))}`;
+  engraved = false;
+  const base = scene({ id: "N", W, H, x0: W / 2, head: [-60, 0], sill: [2, .000007], edge: [14, .000012], P: { cx: -900, cy: -900, r: 1, step: 2 }, M: { x: -900, y: -900, r: 1 }, title: [], pole: { x: 0, y: -9000, r0: 10, r1: 9, dr: 1, da: 200 }, dust: [0, 0, 1, 1, 1, 0], field: 0, tick: 4.1, stars: [], lines: [], plates: [] }).replace(new RegExp(`<g ${MONO.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} font-size="5.2"[\\s\\S]*?</g>`), "");
+  return base.replace("</svg>", `<g ${MONO} letter-spacing=".12" fill="none" stroke="${INK}" stroke-width=".3" opacity=".62"><path d="${face}" stroke-width=".28" opacity=".5"/>${out.replaceAll(`fill="${BR}"`, `fill="${PAPER}"`).replaceAll(`style="fill:${PAPER}"`, "").replaceAll(RED, GR).replaceAll(BR, GR).replace(/<text /g, `<text fill="${INK}" stroke="none" `)}</g></svg>`);
+}
+
 const RATIO = 1952 / 2400;
 // wide: 1440 units across
 const cw = 880, cx = 352, cyy = 44, x0 = cx + cw / 2, WH = 936;
@@ -151,7 +199,10 @@ const front = {
     for (let i = -6; i <= 6; i++) { const o = i * .95, h = Math.sqrt(Math.max(0, 33 - o * o)); if (o > (lit ? 1.2 : -1.5)) cut += `M${f(15 + o * .707 - h * .707)} ${f(15 + o * .707 + h * .707)}L${f(15 + o * .707 + h * .707)} ${f(15 + o * .707 - h * .707)}`; }
     if (lit) for (const [r, n, w] of [[12.4, 30, .45], [14.2, 36, .3]]) for (let i = 0; i < n; i++) { const t = (i + (n === 36 ? .5 : 0)) * 2 * Math.PI / n; ring += C(15 + r * Math.cos(t), 15 + r * Math.sin(t), w); }
     return [name, `<svg viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg"><g fill="${RED}" opacity=".8">${ring}</g>${C(15.7, 16, 10.4, `fill="${INK}" opacity=".28"`)}${C(15, 15, 10.4, `fill="${PAPER}" stroke="${INK}" stroke-width=".8"`)}<path d="${knurl}" stroke="${INK}" stroke-width=".45"/>${C(15, 15, 8.2, `fill="#ddd5c4" stroke="${INK}" stroke-width=".6"`)}${C(15, 15, 6.7, `fill="${lit ? "#9c2f25" : "#cfc7b5"}" stroke="${INK}" stroke-width=".8"`)}<path d="${cut}" stroke="${lit ? "#5a1711" : INK}" stroke-width=".42" opacity="${lit ? .9 : .5}"/><path d="M10.8 13.6A4.7 4.7 0 0 1 14.2 10.5" fill="none" stroke="#fffaf0" stroke-width="${lit ? 1.25 : .95}" stroke-linecap="round" opacity="${lit ? .95 : .8}"/>${C(16.1, 10.3, .5, `fill="#fffaf0"`)}</svg>`]; })),
-  // the console under the window, 1920 across and shown from the middle
+  // the instrument panel under the window, 1920 across and shown from the middle: a row of plates, small and close, as on an engraving of a real one. It is
+  // scenery: no part of it stands for anything on the board
+  "console-3": panel(),
+  // the console before it, 1920 across and shown from the middle
   "console-2": scene({ id: "K", W: 1920, H: 116, x0: 960, head: [-60, 0], sill: [2, .000007], edge: [14, .000012], P: { cx: -900, cy: -900, r: 1, step: 2 }, M: { x: -900, y: -900, r: 1 }, title: [], pole: { x: 0, y: -9000, r0: 10, r1: 9, dr: 1, da: 200 }, dust: [0, 0, 1, 1, 1, 0], field: 0, tick: 8.2, stars: [], lines: [], plates: [...names, ...names.slice(1, 4)].map((n, i) => [960 - 75 + (i - 6) * 157, 20, ...n]) })
 };
 
@@ -209,7 +260,7 @@ const stack = morning({ id: "t", W: 346, size: 15, small: 10.5, h: 53, stars: 19
 
 for (const [name, svg] of [["1-wide", wide], ["1-middle", middle], ["2-phone", phone], ["4-stars", front.stars]]) writeFileSync(new URL(`../site/img/sky-${name}.svg`, import.meta.url), svg.replace(/^<svg class="[^"]*"/, "<svg").replace(' aria-hidden="true"', ""));
 writeFileSync(new URL("../site/img/globe-2.svg", import.meta.url), front.globe);
-for (const n of ["console-2", "lintel-1", "lamp-1-off", "lamp-1-lit"]) writeFileSync(new URL(`../site/img/${n}.svg`, import.meta.url), front[n]);
-console.log("wrote site/img/sky-1-wide.svg, sky-1-middle.svg and sky-2-phone.svg, and the front page's sky-4-stars.svg, globe-2.svg, console-2.svg, lintel-1.svg, lamp-1-off.svg and lamp-1-lit.svg");
+for (const n of ["console-2", "console-3", "lintel-1", "lamp-1-off", "lamp-1-lit"]) writeFileSync(new URL(`../site/img/${n}.svg`, import.meta.url), front[n]);
+console.log("wrote site/img/sky-1-wide.svg, sky-1-middle.svg and sky-2-phone.svg, and the front page's sky-4-stars.svg, globe-2.svg, console-2.svg, console-3.svg, lintel-1.svg, lamp-1-off.svg and lamp-1-lit.svg");
 for (const [name, svg] of [["side", side], ["stack", stack]]) writeFileSync(new URL(`../site/img/slips-2-${name}.svg`, import.meta.url), svg);
 console.log("wrote site/img/slips-2-side.svg and -stack");

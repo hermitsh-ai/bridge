@@ -64,6 +64,7 @@ export const FILES = [
   ["/img/globe-2.svg", "site/img/globe-2.svg", "image/svg+xml"],
   ["/img/lintel-1.svg", "site/img/lintel-1.svg", "image/svg+xml"],
   ["/img/console-2.svg", "site/img/console-2.svg", "image/svg+xml"],
+  ["/img/console-3.svg", "site/img/console-3.svg", "image/svg+xml"],
   ["/img/lamp-1-off.svg", "site/img/lamp-1-off.svg", "image/svg+xml"],
   ["/img/lamp-1-lit.svg", "site/img/lamp-1-lit.svg", "image/svg+xml"],
   ["/img/whole-1.png", "site/img/whole-1.png", "image/png"],
