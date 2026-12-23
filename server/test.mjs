@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { handle, boardUrl, safeLink, CARD_URI, FIRST_PROMPT } from "./mcp.js";
+import { handle, check, boardUrl, safeLink, CARD_URI, FIRST_PROMPT } from "./mcp.js";
 import { FILES, readFiles } from "./files.mjs";
 
 // Text as it is in the repository: a checkout may give files at the top and in plugin/ CRLF endings.
@@ -726,7 +726,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.8", sha256: "4f2be23ce980a333eff2b16eddcd2e60cc368176c36cfc75fadccbeda98ea6c9" };
+const PLUGIN_LOCK = { version: "0.4.8", sha256: "76eae9fbe5f595b522bbff4f8b8334e5bb42321aa971a505af32ee4ca5298c24" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -948,16 +948,16 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   const surveyFns = new Function(pageBetween("  function surveyUrl(", "  var embedNs;") + "\nreturn { surveyUrl, surveyText };")();
   const stepFns = (ticks, items, gotItems = true) => new Function("ticks", "items", "gotItems", "str", "saveTicks", "surveyUrl",
     pageBetween("  // ── board tick step ──", "  // ── end board tick step ──") + "\nreturn { stepKey, tickFor, takeTicks, pruneTicks, get ticks() { return ticks; } };")(ticks, items, gotItems, strP, () => {}, surveyFns.surveyUrl);
-  const pendingOf = (items, drafts, ticks) => new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft", "tickFor", "surveyUrl", "surveyText",
+  const pendingOf = (items, drafts, ticks) => new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft", "tickFor", "surveyUrl", "surveyText", "replyOf", "chosenFor",
     pageBetween("  function pending() {", "  function refreshSendAll()") + "\nreturn pending();")(
-    items, drafts, ticks, LANES_P, strP, list => list, k => !!(typeof drafts[k] === "string" && drafts[k].trim()), stepFns(ticks, items).tickFor, surveyFns.surveyUrl, surveyFns.surveyText);
+    items, drafts, ticks, LANES_P, strP, list => list, k => !!(typeof drafts[k] === "string" && drafts[k].trim()), stepFns(ticks, items).tickFor, surveyFns.surveyUrl, surveyFns.surveyText, it => strP(drafts[it.id]).trim(), () => "");
   const items = [{ id: "a", lane: "you", title: "A" }, { id: "b", lane: "now", title: "B" }, { id: "c", lane: "next", title: "C" }, { id: "d", lane: "done", title: "D" }];
   const key = stepFns({}, items).stepKey;
   const sent = pendingOf(items, { "": "Something new", a: "  The second one ", c: "Later" }, { a: key(items[0]), b: key(items[1]), d: key({ ...items[3], lane: "now" }) });
   assert.deepEqual(sent.map(d => [d.key, d.text, d.tick]), [["", "Something new", undefined], ["a", "Done. The second one", true], ["b", "Done.", true], ["c", "Later", false]]);
   assert.ok(sent.every(d => !d.tick || d.text === "Done." || d.text.startsWith("Done. ")), "a tick sends Done. and nothing else of its own");
   // The tick is kept as drafts are, and swept with them
-  assert.ok(pageSource.includes('["lanes", "drafts", "ticks", "thread", "seen", "topseen", "bridge-at"]'), "the sweep drops ticks and the last answer seen too");
+  assert.ok(pageSource.includes('["lanes", "drafts", "ticks", "chosen", "thread", "seen", "topseen", "bridge-at"]'), "the sweep drops ticks, marked answers and the last answer seen too");
   // The box at the top: one small line for its latest message only; an answer once seen isn't shown on the next visit
   const topOf = (seen, shown) => new Function("topSeen", "topShown", pageBetween("  function topReply(", "  // ── end top answer ──") + "\nreturn topReply;")(seen, shown);
   const sentR = { id: "r1", status: "new" }, doneR = { id: "r2", status: "done", answer: "Friday." };
@@ -967,7 +967,7 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   assert.equal(topOf("r2", {})([sentR, doneR]), null, "but not on the next visit");
   assert.equal(topOf("", {})([]), null);
   assert.ok(pageBetween("  function renderAsks()", "  function renderBar(").includes("var top = topReply(repliesFor(\"\"));"), "the top shows one line, not every reply");
-  assert.ok(pageSource.includes('hot.snapshot(function () { return { drafts: drafts, ticks: ticks, ask: $("ask").value, open: openRows }; });'), "a new version of the page keeps ticks");
+  assert.ok(pageSource.includes('hot.snapshot(function () { return { drafts: drafts, ticks: ticks, chosen: chosen, ask: $("ask").value, open: openRows }; });'), "a new version of the page keeps ticks");
   // A tick is for one step: it goes when the line's lane, title, step or "only you" changes, when the line is done or gone,
   // and when it was kept by an older page as a bare id. Never before the lines have arrived. The words are never kept.
   {
@@ -1113,9 +1113,9 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   const lines = [{ id: "pick-cover", lane: "you", title: "Choose the cover photo", survey: good }, { id: "a", lane: "you", title: "A" }];
   const k = fns({}, lines).stepKey;
   const ticks = { "pick-cover": k(lines[0]), a: k(lines[1]) };
-  const sent = new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft", "tickFor", "surveyUrl", "surveyText",
+  const sent = new Function("items", "drafts", "ticks", "LANES", "str", "sortLane", "hasDraft", "tickFor", "surveyUrl", "surveyText", "replyOf", "chosenFor",
     pageBetween("  function pending() {", "  function refreshSendAll()") + "\nreturn pending();")(
-    lines, { "pick-cover": "The first one." }, ticks, LANES_S, strP, l => l, key => key === "pick-cover", fns(ticks, lines).tickFor, surveyUrl, surveyText);
+    lines, { "pick-cover": "The first one." }, ticks, LANES_S, strP, l => l, key => key === "pick-cover", fns(ticks, lines).tickFor, surveyUrl, surveyText, it => it.id === "pick-cover" ? "The first one." : "", () => "");
   assert.deepEqual(sent.map(d => d.text), ["Answers are in on the survey page for [pick-cover]. The first one.", "Done."]);
   // A line without a survey keeps the key it had, so ticks kept before this page are kept; adding a survey changes it
   const fnv = parts => { let h = 2166136261; const t = parts.join("\u0001"); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
@@ -1133,7 +1133,7 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   // board, and scrolls inside itself. The overlay never takes its height from the survey
   assert.ok(/\.pop \{[^}]*overflow: hidden;/.test(pageSource) && pageSource.includes(".pop-body > div { height: 100%; }") && !/\.pop-body \{[^}]*overflow/.test(pageSource) && pageSource.includes('id="survey-back">Back to the board</button>'), "the survey's header stays in place");
   // The page says it can show a survey, in its first lines, for Claude to see
-  assert.ok(pageSource.split("\n").slice(0, 12).join("\n").includes('<meta name="bridge:features" content="tick survey">'), "bridge:features in the page's first 12 lines");
+  assert.ok(pageSource.split("\n").slice(0, 12).join("\n").includes('<meta name="bridge:features" content="tick survey choices">'), "bridge:features in the page's first 12 lines");
   const skillT = file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ");
   assert.ok(skillT.includes("## A survey on a line") && skillT.includes('"Answers are in on the survey page for [id]."') && skillT.includes("it is never the yes for sending, spending, publishing, deleting or signing"), "the skill: a survey on a line");
   assert.ok(file("../plugin/skills/board/fields.md").includes("| `survey` |"), "fields.md: survey");
@@ -1329,9 +1329,9 @@ const replaced = {
     "The connector is a small Cloudflare Worker with no storage: it holds each request in memory only long enough to answer it, and it writes no logs of its own.",
   // What is kept in the browser goes when a page or card next opens, not at 30 days exactly
   "Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only, and dropped once the board has gone 30 days unused.":
-    "Drafts you haven't sent (words and ticks), which lane is open, the comment thread's id, and which lines and answers the page has shown you are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.",
+    "Drafts you haven't sent (words, ticks and marked answers), which lane is open, the comment thread's id, and which lines and answers the page has shown you are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.",
   "The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each after 30 days.":
-    "The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each once it is 30 days old, the next time a card opens in that browser.",
+    "The card keeps unsent replies (words, and answers you have marked), what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each once it is 30 days old, the next time a card opens in that browser.",
   // Nobody can know who has installed it, and a version number there goes out of date
   "As of 22 December 2026, nobody has installed `hermitsh-bridge@hermitsh` from GitHub.":
     "On 22 December 2026, hermitsh installed `hermitsh-bridge@hermitsh-bridge` from GitHub, beside Answers Are In's plugin, and both worked.",
@@ -1355,7 +1355,7 @@ const replaced = {
   // The page can load a survey the person opens over the board (the wording check)
   "It loads nothing from anywhere else: no fonts, no scripts, no analytics.": "Apart from a survey you open over the board, which is another page on claude.ai, it loads nothing from anywhere else: no fonts, no scripts, no analytics.",
   // A tick beside each unfinished line is a draft too; a sent reply no longer says the person's words back
-  "Replies are drafts until you press \"Send all\".": "Replies and ticks are drafts until you press \"Send all\".",
+  "Replies are drafts until you press \"Send all\".": "Replies, ticks and marked answers are drafts until you press \"Send all\".",
   "Each line keeps its last few replies: \"You, 10:42 AM: ...\" and then \"Waiting for ...\" or Claude's answer.": "Each line shows its last few replies without your words: \"Sent 10:42 AM. Waiting for ...\", then Claude's answer.",
 };
 const nowText = readmeUnits(everyPage.map(([, t]) => t).join("\n\n")).join("\n");
@@ -1554,7 +1554,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "Cloudflare, which runs it, records the time and address of each request, but not what it held.": "Like any host, Cloudflare handles each request, including the address it came from, to deliver it and protect the site, under its own policy.",
     "hermitsh can see each request in Cloudflare's dashboard for about a month, with the IP address it came from, but not what it held.": "In Cloudflare's dashboard, for about a month, hermitsh can see the requests to this site: the address asked for, the time, the IP address and country each came from, the kind of browser and device, and whether it failed.",
     "The one exception is the feedback form: what you choose to send there is read by hermitsh.": "The feedback form is the one place anything you write is kept.",
-    "In your own browser, the card keeps your unsent replies, the replies you sent from it, and which lines it has shown you.": "Where the chat app allows it, the card keeps a few things in your browser's storage: words you have typed but not sent, the replies you sent from it, and, for each board, the id and lane of each line, so that next time it can mark what is new or has moved.",
+    "In your own browser, the card keeps your unsent replies, the replies you sent from it, and which lines it has shown you.": "Where the chat app allows it, the card keeps a few things in your browser's storage: words you have typed and answers you have marked but not sent, the replies you sent from it, and, for each board, the id and lane of each line, so that next time it can mark what is new or has moved.",
     "hermitsh counts how many people get to each step, from opening this page to seeing a first board: a step name, the time and the full name of the site you came from.": "Each count is the name of the step and the time.",
     "The counts hold nothing about who you are; Cloudflare's request log, above, does.": "The counts hold nothing else: no address, no browser, no text from a board.",
     "All of it, in detail: privacy.": "The connector stores nothing from your board.",
@@ -1638,6 +1638,41 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
 }
 // What the sample keeps: said on the privacy page and in the docs, in the same words
 assert.ok(privacyPage.includes("The sample on this site also keeps its made-up board as you left it, and what you sent from it, for that tab. Opening the sample in a new tab, or pressing Start again, clears all of this for the sample.") && file("../docs/what-it-keeps.md").includes("The sample on Bridge's site also keeps its made-up board as you left it, and what you sent from it, for that tab. Opening the sample in a new tab, or pressing Start again, clears all of this for the sample."), "privacy: what the sample keeps, and what clears it");
+// ── answers on a line ──
+// A line that is one decision carries its two to four answers. The server, the card and the board page read them with the same code, and a
+// line that a reply can't settle, or that has a survey, carries none
+{
+  const same = s => s.slice(s.indexOf("// ── choices ("), s.indexOf("// ── end choices ──")).split("\n").map(l => l.trim()).join("\n");
+  const inServer = same(file("../server/mcp.js"));
+  assert.ok(inServer.length > 500 && inServer === same(cardSource) && inServer === same(pageSource), "one rule for a line's answers, in three places");
+  const line = extra => { const r = check({ items: [{ id: "a", lane: "you", title: "Pick a logo", ...extra }] }); return [r.board.items[0].choices, r.notes.join(" "), r.dropped.length]; };
+  assert.deepEqual(line({ choices: ["Matt", { t: "Gloss", pick: 1 }] }), [[{ t: "Matt" }, { t: "Gloss", pick: 1 }], "", 0]);
+  assert.deepEqual(line({ choices: [{ t: "A\u202E\nB" }, { t: "x".repeat(80) }] })[0], [{ t: "A B" }, { t: "x".repeat(80) }], "one plain line each, up to 80 characters");
+  assert.deepEqual([line({ choices: ["A", { t: "B", d: "More", now: 1 }] })[0], /a choice shows only t and pick: anything else on the choices of line 1 was not shown/.test(line({ choices: ["A", { t: "B", d: "More", now: 1 }] })[1])], [[{ t: "A" }, { t: "B" }], true], "a detail from Answers Are In's own options is left out, and Claude is told");
+  assert.deepEqual(line({ choices: [{ t: "A", pick: 1 }, { t: "B", pick: true }] })[0], [{ t: "A", pick: 1 }, { t: "B" }], "one pick");
+  assert.match(line({ choices: [{ t: "A", pick: 1 }, { t: "B", pick: true }] })[1], /line 1 has more than one pick/);
+  for (const [why, extra] of [["one answer", { choices: ["A"] }], ["five", { choices: ["1", "2", "3", "4", "5"] }], ["the same twice", { choices: ["Yes", "yes "] }], ["an empty one", { choices: ["A", " "] }], ["one too long, which is never cut", { choices: ["A", "x".repeat(81)] }], ["not a list", { choices: "A or B" }], ["not text", { choices: [1, null] }],
+    ["a step only they can take", { choices: ["Yes", "No"], must: "Sign it." }], ["a survey", { choices: ["Yes", "No"], survey: true }], ["another lane", { choices: ["Yes", "No"], lane: "now" }]]) {
+    const [c, note, dropped] = line(extra);
+    assert.ok(c === undefined && /the choices on line 1 were left out, so the person answers in words: choices are 2 to 4 different answers of up to 80 characters each/.test(note) && !dropped, "no answers, and Claude is told: " + why);
+  }
+  assert.deepEqual(line({ choices: [] }), [undefined, "", 0], "an empty list is no answers, and nothing to say");
+  assert.deepEqual(line({}), [undefined, "", 0], "a board from before is read as before");
+  const field = (await rpc("tools/list")).result.tools[0].inputSchema.properties.items.items.properties;
+  assert.ok(field.choices.description.includes("Never offer sending, spending, publishing, deleting or signing as an answer: that step goes in must.") && field.choices.description.includes("Two decisions are two lines; for three or more, use survey."), "the field says what it is not for");
+  assert.ok(field.survey.description.startsWith("For three or more questions about this line"), "a survey is for a lot of questions");
+  // Answers Are In's own rule for quick taps, with its numbers: the second half of a double tap, and a Send that has only just moved
+  assert.ok(cardSource.includes("const DOUBLE = 450, NEAR = 24;") && cardSource.includes("const STILL = 600;") && /thisTap\.at - lastTap\.at < 450 && Math\.hypot\([^)]*\) < 24/.test(pageSource), "quick taps: the same rule as Answers Are In");
+  // What a marked answer sends, by the card's own code and the page's
+  const S1 = { marked: { a: "The fern", b: "Really?" }, drafts: { a: " A little\nsmaller ", c: "Words" } }, oneOf = v => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  const draftOf = new Function("S", "one", "return " + between("  const draftOf = ", "\n").slice("  const draftOf = ".length).replace(/;\s*$/, ""))(S1, oneOf);
+  assert.deepEqual(["a", "b", "c", "d"].map(draftOf), ["The fern. Note: A little smaller", "Really?", "Words", ""], "the card: the answer, then the words as a note to it");
+  const replyOf = new Function("chosenFor", "drafts", "str", pageBetween("  function replyOf(it) {", "\n") + "\nreturn replyOf;")(it => S1.marked[it.id] || "", { a: "A little smaller", b: "", c: "Words" }, v => typeof v === "string" ? v : "");
+  assert.deepEqual(["a", "b", "c", "d"].map(id => replyOf({ id })), ["The fern. Note: A little smaller", "Really?", "Words", ""], "the board page: the same");
+  const skillC = file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ");
+  for (const s of ["A survey is for a lot of questions, never for one.", "Never offer sending, spending, publishing, deleting or signing as an answer: that step goes in `must`.", "is never the yes for any of those", "**Two decisions:** two lines, each with its own answers."]) assert.ok(skillC.includes(s), "the skill: " + s);
+  assert.ok(privacyPage.includes("words you have typed and answers you have marked but not sent,"), "the privacy page: marked answers are kept too");
+}
 // ── try-it page ──
 // ── On the Bridge: one busy morning before and after the card, under a star chart. It has no script, and its own pictures ──
 {

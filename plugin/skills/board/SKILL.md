@@ -155,20 +155,36 @@ The page and the card mark a line in `you`, `now` or `wait` that has not changed
 since Monday"). That mark is a prompt to check the line, not a reason to touch `updated`: set `updated` only when
 the line really changes.
 
+## A decision on a line
+
+- **One decision with two to four short answers:** put the answers on the line, in `choices`:
+  `[{ "t": "The fern", "pick": 1 }, { "t": "The lettering, no picture" }]`. `pick` marks your recommendation, one at most. The line shows them as
+  rows. The person marks one, may add words, and sends it like any reply: "The lettering, no picture. Note: a little
+  smaller, please." Name the answers in `next` too: an older page or card shows only that.
+- **Two decisions:** two lines, each with its own answers.
+- **Three or more questions about one thing:** a survey (below). A survey is for a lot of questions, never for one.
+- **Pictures to choose between:** put them on a page, give its address as the line's `link`, and keep the answers on the line.
+- **More than four answers, one longer than 80 characters, or an open question:** no `choices`. Say it in `next`; the reply box takes any answer.
+
+Answers go only on a line in `you` that has neither `must` nor `survey`; anywhere else they are left out. Never offer
+sending, spending, publishing, deleting or signing as an answer: that step goes in `must`. A marked answer settles what its
+line asked and nothing else, and is never the yes for any of those.
+
 ## A survey on a line
 
-When a step that needs the person is a choice best made with pictures or mockups, or is several questions at once,
-and this chat has Answers Are In, put it in a survey and mark the line with it. Without Answers Are In, leave `survey`
-out and say the choice in `next`. Either way, keep `next` saying what is needed in a sentence.
+When a step that needs the person is three or more questions, and this chat has Answers Are In, put them in a survey and mark
+the line with it. Without Answers Are In, leave `survey` out and ask them in your chat, with a line that says so. Either way, keep
+`next` saying what is needed in a sentence.
 
-- **A survey page**, for pictures and for a page that stays: make it with Answers Are In's survey skill, as a private
+- **A survey page**, for questions with pictures and for a page that stays: make it with Answers Are In's survey skill, as a private
   claude.ai page, and put the page's link in the line's `survey` field with `merge`. Only a plain `https://claude.ai/artifact/...` link is shown, and
   only by a page whose head has a `bridge:features` line that names `survey`: on an older page, ask once whether to
   bring it up to date (step 5) before you rely on it.
 - **A survey in the chat**: set `survey` to `true`. Pressing "Answer the survey" sends "Show the survey for [id]"
   and the line's title: from the card as the person's own message, from the board page inside "Board replies". On it,
   in the chat that keeps the board, call Answers Are In's `ask` with the questions written for that line. If this chat
-  doesn't hold them, write them again from the line's step, or say you can't and ask what they want.
+  doesn't hold them, write them again from the line's step, or say you can't and ask what they want. Say who asked, from the
+  line's `by`, where there is one.
 
 On the board page, "Answer the survey" opens a survey page over the board, or in its own tab where the page can't
 embed; in the chat, the card opens it in its own tab. When the person sends their answers on a survey page shown over
@@ -286,7 +302,7 @@ when they say yes to it (see "Which lane").
 1. **Find it and see how old it is.** Find the board as in step 2, then `get_artifact` with its slug: keep its
    `version` and its `read` value. Read the page's first lines with `read_artifact` (`limit: 12`). If its head has
    `<meta name="bridge:lanes" content="you now wait next auto done">` and a `bridge:features` line that names
-   `survey`, it is current: stop here.
+   `survey` and `choices`, it is current: stop here.
 2. **Keep this browser's things.** Each browser keeps the person's unsent words, which lanes are open and the comment
    thread under `meta/board`'s `storageKey`. Read `meta/board` with `db_list`. If it has no `storageKey`, find
    `DEFAULT_STORE` in the old page (`read_artifact`) and `merge` that value in as `storageKey`, with `ifVersion`,

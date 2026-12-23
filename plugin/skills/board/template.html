@@ -6,7 +6,7 @@
 <title>Bridge</title>
 <meta name="claude:search" content="Bridge: a live, compact status board for a small team of people or AI chats. Each piece of work is one line: what is waiting on the owner, what each team is working on now, what is waiting on something else, what is queued, what runs on its own and what was finished. Lines and sections open as drop-downs for detail, and each line has a box to reply to the coordinator. Dense ledger rows on warm paper in ink and one red, also called a command center, activity monitor or team tracker.">
 <meta name="bridge:lanes" content="you now wait next auto done">
-<meta name="bridge:features" content="tick survey">
+<meta name="bridge:features" content="tick survey choices">
 <style>
 /* Bridge. Everything that names a person, a team or a project comes from the board's own data (meta/board),
    never from this file, so one page serves any board. Layout idea: a dense ledger. Every item is one line that opens for detail and a reply box; lanes are drop-downs that flow into as many columns as the pane fits. */
@@ -74,6 +74,18 @@ h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-trans
 .said.is-bad { color: var(--you); }
 #asks { display: flex; flex-direction: column; gap: 0.125rem; }
 /* A line's survey: one button on the open line. It opens over the board, or in its own tab where the page can't embed */
+/* One decision, answered on its line: Answers Are In's rows, ring and mark for Claude's pick */
+.choices { max-width: 30rem; border-top: 1px solid var(--ghost); }
+.choice { display: flex; width: 100%; gap: 0.5625rem; align-items: center; min-height: 2rem; padding: 0.3125rem 0.25rem 0.3125rem 0.4375rem; background: none; border: 0; border-bottom: 1px solid var(--ghost); font: 400 0.9375rem/1.3 var(--display); text-align: left; color: var(--ink); cursor: pointer; }
+.choice .t { flex: 1; min-width: 0; }
+.choice .ring { flex: none; width: 1rem; height: 1rem; border: 1.5px solid var(--soft); border-radius: 50%; display: grid; place-items: center; }
+.choice[aria-checked="true"] { background: var(--bg); box-shadow: inset 2px 0 0 var(--ink); }
+.choice[aria-checked="true"] .ring { border-color: var(--ink); background: var(--ink); }
+.choice[aria-checked="true"] .ring::after { content: ""; width: 0.25rem; height: 0.5rem; margin-top: -2px; border: solid var(--bg); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.choice .theirs { display: inline-block; margin-left: 0.4375rem; padding: 0.125rem 0.25rem; border: 1px solid var(--you); color: var(--you); font: 500 0.5625rem/1.1 var(--label); letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 0.0625rem; white-space: nowrap; }
+.quick { margin: 0; min-height: 1.1875rem; font-size: 0.875rem; line-height: 1.3; color: var(--you); }
+.choice:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (pointer: coarse) { .choice { min-height: 2.75rem; } }
 .sv { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 0.75rem; max-width: 30rem; margin: 0.125rem 0; padding: 0.5rem 0.625rem; border: 1px solid var(--ink); color: var(--ink); text-decoration: none; cursor: pointer; }
 button.sv { width: 100%; background: none; font: inherit; text-align: left; }
 .sv-t { font-weight: 500; }
@@ -288,6 +300,8 @@ summary::-webkit-details-marker { display: none; }
   // Lines ticked done and not yet sent: item id -> the step it was ticked for (see stepKey). A tick is a draft of its own:
   // Send all sends "Done." for it, in front of any words typed for the same line. Kept in this browser as drafts are.
   var ticks = Object.create(null);
+  // The answer marked on a line with choices, in its own words, by line id: a draft like any other until Send all.
+  var chosen = Object.create(null);
   var thread = null;
 
   // This browser keeps four things per board: which lanes are open, the comment thread that rings the coordinator,
@@ -298,6 +312,7 @@ summary::-webkit-details-marker { display: none; }
   function stamp() { if (store) { try { localStorage.setItem(sk("bridge-at"), String(Date.now())); } catch (e) {} } }
   function saveLanes() { if (store) { try { localStorage.setItem(sk("lanes"), JSON.stringify(openLanes)); } catch (e) {} stamp(); } }
   function saveDrafts() { if (store) { try { localStorage.setItem(sk("drafts"), JSON.stringify(drafts)); } catch (e) {} stamp(); } }
+  function saveChosen() { if (store) { try { localStorage.setItem(sk("chosen"), JSON.stringify(chosen)); } catch (e) {} stamp(); } }
   function saveTopSeen() { if (store) { try { localStorage.setItem(sk("topseen"), topSeen); } catch (e) {} stamp(); } }
   function saveTicks() { if (store) { try { localStorage.setItem(sk("ticks"), JSON.stringify(ticks)); } catch (e) {} stamp(); } }
   function keepThread(id) { thread = id || null; if (store) { try { if (thread) localStorage.setItem(sk("thread"), thread); else localStorage.removeItem(sk("thread")); } catch (e) {} stamp(); } }
@@ -317,7 +332,7 @@ summary::-webkit-details-marker { display: none; }
         var at = Number(localStorage.getItem(m[0]));
         if (!(at > 0 && now - at < KEEP_FOR)) stale.push(m[1]);
       }
-      stale.forEach(function (p) { ["lanes", "drafts", "ticks", "thread", "seen", "topseen", "bridge-at"].forEach(function (n) { localStorage.removeItem(p + "-" + n); }); });
+      stale.forEach(function (p) { ["lanes", "drafts", "ticks", "chosen", "thread", "seen", "topseen", "bridge-at"].forEach(function (n) { localStorage.removeItem(p + "-" + n); }); });
     } catch (e) {}
   }
   // ── end board sweep ──
@@ -348,6 +363,8 @@ summary::-webkit-details-marker { display: none; }
     } catch (e) {}
     pruneTicks();
     saveTicks();
+    try { takeChosen(JSON.parse(localStorage.getItem(sk("chosen")) || "null")); } catch (e) {}
+    pruneChosen();
     if (!$("ask").value) $("ask").value = str(drafts[""]);
   }
 
@@ -642,6 +659,48 @@ summary::-webkit-details-marker { display: none; }
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return it.lane + ":" + h.toString(36);
   }
+  // ── choices (the same in server/mcp.js, card/card.html and the board page: server/test.mjs runs all three on the same values) ──
+  // A line's choices: two to four different answers, each one plain line of up to 80 characters, with at most one pick. None is cut short.
+  // Anything else is no choices at all: an answer never goes missing without a word.
+  function readChoices(v, one) {
+    if (!Array.isArray(v) || v.length < 2 || v.length > 4) return [];
+    var out = [], seen = {}, picked = false;
+    for (var i = 0; i < v.length; i++) {
+      var o = v[i], t = one(typeof o === "string" ? o : o && typeof o === "object" ? o.t : ""), k = "=" + t.toLowerCase();
+      if (!t || t.length > 80 || seen[k]) return [];
+      seen[k] = true;
+      var pick = !picked && !!o && typeof o === "object" && (o.pick === 1 || o.pick === true);
+      if (pick) picked = true;
+      out.push(pick ? { t: t, pick: 1 } : { t: t });
+    }
+    return out;
+  }
+  // ── end choices ──
+  // One plain line, as the server and the card make one
+  function plain(v) { return str(v).normalize("NFKC").replace(new RegExp(HIDDEN.source, "gu"), " ").replace(/\s+/g, " ").trim(); }
+  // Only on a line that needs the person and that a reply can settle; a survey asks its own questions
+  function choicesOf(it) { return it.lane === "you" && !str(it.must).trim() && it.survey !== true && !surveyUrl(it.survey) ? readChoices(it.choices, plain) : []; }
+  function chosenFor(it) { var c = it.id ? str(chosen[it.id]) : ""; return c && choicesOf(it).some(function (o) { return o.t === c; }) ? c : ""; }
+  function takeChosen(v) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return;
+    Object.keys(v).forEach(function (k) { if (k && typeof v[k] === "string" && v[k].length <= 80) chosen[k] = v[k]; });
+  }
+  // An answer its line no longer offers goes, as a tick goes when the step changes
+  function pruneChosen() {
+    if (!gotItems) return;
+    var keep = Object.create(null), gone = false;
+    Object.keys(chosen).forEach(function (id) { var it = items.filter(function (x) { return x.id === id; })[0]; if (it && chosenFor(it)) keep[id] = chosen[id]; else gone = true; });
+    if (gone) { chosen = keep; saveChosen(); }
+  }
+  // What a line would send besides its tick: the answer marked on it, then what is typed. With both, the words are a note to the
+  // answer, as Answers Are In writes one.
+  function replyOf(it) { var c = chosenFor(it), words = it.id ? str(drafts[it.id]).trim() : ""; return !c ? words : words ? c + (/[.!?\u2026]$/.test(c) ? "" : ".") + " Note: " + words : c; }
+  function choose(it, t, e) {
+    if (second(e)) return sayQuick(e.currentTarget.parentNode.nextSibling, "That second tap didn't count. Tap again.");
+    if (chosenFor(it) === t) delete chosen[it.id]; else chosen[it.id] = t;
+    saveChosen();
+    render();
+  }
   function tickFor(it) { return !!it.id && it.lane !== "done" && ticks[it.id] === stepKey(it); }
   function takeTicks(v) {
     if (!v || typeof v !== "object" || Array.isArray(v)) return;
@@ -694,7 +753,7 @@ summary::-webkit-details-marker { display: none; }
     LANES.forEach(function (l) {
       var sec = $("lane-" + l.id), f = sec && sec.querySelector(".held");
       if (!f) return;
-      var n = items.filter(function (it) { return it.lane === l.id && str(it.title).trim() && (hasDraft(it.id) || tickFor(it)); }).length;
+      var n = items.filter(function (it) { return it.lane === l.id && str(it.title).trim() && (hasDraft(it.id) || chosenFor(it) || tickFor(it)); }).length;
       f.textContent = n + " not sent";
       f.hidden = sec.open || !n;
     });
@@ -717,11 +776,11 @@ summary::-webkit-details-marker { display: none; }
     items.forEach(function (it) { if (Object.prototype.hasOwnProperty.call(by, it.lane) && str(it.title).trim()) by[it.lane].push(it); });
     LANES.forEach(function (l) {
       sortLane(by[l.id], l.id).forEach(function (it) {
-        var tick = tickFor(it), words = it.id ? str(drafts[it.id]).trim() : "";
+        var tick = tickFor(it), words = replyOf(it);
         // A tick sends exactly "Done.", put in front of any words typed for the same line: one reply for the line.
         // A line with a survey sends the survey's own message instead: Claude then reads the survey page's answers.
         var said = surveyUrl(it.survey) ? surveyText(it) : "Done.";
-        if (it.id && (words || tick)) out.push({ key: it.id, title: str(it.title), raw: str(drafts[it.id]), tick: !!tick, text: tick ? (words ? said + " " + words : said) : words });
+        if (it.id && (words || tick)) out.push({ key: it.id, title: str(it.title), raw: str(drafts[it.id]), chosen: chosenFor(it), tick: !!tick, text: tick ? (words ? said + " " + words : said) : words });
       });
     });
     return out;
@@ -830,10 +889,12 @@ summary::-webkit-details-marker { display: none; }
     saved.forEach(function (d) {
       if (str(drafts[d.key]) === d.raw) delete drafts[d.key];
       if (d.tick) delete ticks[d.key];
+      if (d.chosen && chosen[d.key] === d.chosen) delete chosen[d.key];
       if (d.key === "" && $("ask").value === d.raw) { $("ask").value = ""; grow($("ask")); }
     });
     saveDrafts();
     saveTicks();
+    saveChosen();
     // Show what was saved straight away; the board's own copy replaces these when it next arrives.
     saved.forEach(function (d) { if (!replies.some(function (r) { return r.id === d.id; })) replies.push({ id: d.id, item: d.key, title: d.title, text: d.text, at: now, status: "new", batch: batch }); });
     var rang = saved.length ? await within(ring(ringText(batch, saved), $("ask-form"))) : false;
@@ -841,6 +902,29 @@ summary::-webkit-details-marker { display: none; }
     status = statusFor(saved.length, rang, failed);
     if (!status.bad) { noteSent(status.text); status = null; }
     if (gotData) render(); else { renderAsks(); refreshSendAll(); }
+  }
+
+  // A line's answers: a tap marks one, another changes it, and a tap on the marked one takes it off. The arrow keys move between
+  // them without marking; Space or Enter marks. Send all, at the top, sends it.
+  function choiceRows(it, list) {
+    var box = el("div", "choices"), on = chosenFor(it);
+    box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", str(it.title));
+    list.forEach(function (o, i) {
+      var b = el("button", "choice"), t = el("span", "t", o.t);
+      b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", on === o.t ? "true" : "false"); b.setAttribute("data-key", "choose:" + it.id + ":" + i);
+      b.tabIndex = on === o.t || (!on && !i) ? 0 : -1;
+      b.appendChild(el("span", "ring"));
+      if (o.pick) { t.appendChild(document.createTextNode(" ")); t.appendChild(el("span", "theirs", "Claude's pick")); }
+      b.appendChild(t);
+      b.addEventListener("click", function (e) { choose(it, o.t, e); });
+      box.appendChild(b);
+    });
+    box.addEventListener("keydown", function (e) {
+      var step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], all = [].slice.call(box.children), at = all.indexOf(document.activeElement);
+      if (!step || at < 0) return;
+      e.preventDefault(); all[(at + step + all.length) % all.length].focus();
+    });
+    return box;
   }
 
   // A line's box only holds a draft: Send all, at the top, sends it.
@@ -853,9 +937,9 @@ summary::-webkit-details-marker { display: none; }
     ta.rows = 1;
     ta.setAttribute("data-draft", it.id);
     ta.setAttribute("aria-label", "Reply about " + str(it.title) + ". Send all, at the top, sends it.");
-    ta.placeholder = it.lane === "you" ? "Reply here, then Send all at the top" : "Say something, then Send all at the top";
+    ta.placeholder = choicesOf(it).length ? (chosenFor(it) ? "Add a note, then Send all at the top" : "Or say it your own way, then Send all at the top") : it.lane === "you" ? "Reply here, then Send all at the top" : "Say something, then Send all at the top";
     ta.value = drafts[it.id] || "";
-    ta.addEventListener("input", function () { grow(ta); setDraft(it.id, ta.value); onDraft(hasDraft(it.id)); });
+    ta.addEventListener("input", function () { grow(ta); setDraft(it.id, ta.value); onDraft(!!replyOf(it)); });
     box.appendChild(ta);
     wrap.appendChild(box);
     return wrap;
@@ -889,7 +973,7 @@ summary::-webkit-details-marker { display: none; }
     s.appendChild(el("span", "title", str(it.title)));
     var tag = el("span", "tag");
     var draftFlag = el("span", "flag", "draft \u00B7 ");
-    draftFlag.hidden = !hasDraft(it.id);
+    draftFlag.hidden = !replyOf(it);
     var mk = markOf(it);
     if (mk) tag.appendChild(el("span", "fresh", (mk === "new" ? "new" : "moved") + " \u00B7 "));
     tag.appendChild(draftFlag);
@@ -941,6 +1025,8 @@ summary::-webkit-details-marker { display: none; }
     var t = lane.id === "done" ? when(past(doneTime(it))) : (lane.id === "auto" ? "" : when(past(num(it.updated))));
     if (t) bits.push((lane.id === "done" ? "done " : "updated ") + t);
     more.appendChild(el("p", "meta", bits.join(" \u00B7 ")));
+    var offers = choicesOf(it);
+    if (offers.length) { more.appendChild(choiceRows(it, offers)); var quick = el("p", "quick"); quick.setAttribute("role", "status"); more.appendChild(quick); }
     more.appendChild(replyBox(it, function (has) { draftFlag.hidden = !has; }));
     d.appendChild(more);
     line.appendChild(d);
@@ -1126,6 +1212,19 @@ summary::-webkit-details-marker { display: none; }
     if (list) list.style.left = Math.max(0, Math.min(more.offsetLeft, wrap.clientWidth - list.offsetWidth)) + "px";
   }
   addEventListener("resize", placeRow);
+  // ── quick taps (the rule and its numbers are Answers Are In's) ──
+  // The second half of a double tap, within 450 ms of the last one and on the same spot: on an answer it would undo what the first half did, or mark
+  // what a line has just put under the finger, so it is left out there, and the page says so. Every other quick tap counts. A key press
+  // or a script has no spot. Send all needs no such care here: it is above the lines, and marking an answer moves nothing.
+  var lastTap = null, thisTap = null, quickly = 0;
+  document.addEventListener("click", function (e) { lastTap = thisTap; thisTap = e.detail ? { x: e.screenX, y: e.screenY, at: performance.now() } : null; }, true);
+  function second(e) { return !!(e && e.detail && lastTap && thisTap && thisTap.at - lastTap.at < 450 && Math.hypot(thisTap.x - lastTap.x, thisTap.y - lastTap.y) < 24); }
+  function sayQuick(p, text) {
+    if (!p) return;
+    clearTimeout(quickly); p.textContent = text;
+    quickly = setTimeout(function () { p.textContent = ""; }, 3500);
+  }
+  // ── end quick taps ──
   // A press anywhere else, or Escape, closes the list of names
   document.addEventListener("click", function (e) { if (whoOpen && !(e.target.closest && e.target.closest("#teams")) && e.target.isConnected) { whoOpen = false; renderTeams(); } });
   document.addEventListener("keydown", function (e) { if (whoOpen && e.key === "Escape") { whoOpen = false; renderTeams(); var b = $("teams").querySelector(".is-all"); if (b) b.focus(); } });
@@ -1229,7 +1328,7 @@ summary::-webkit-details-marker { display: none; }
   function takeItems(snap) {
     items = rowsOf(snap);
     gotItems = true;
-    pruneTicks();
+    pruneTicks(); pruneChosen();
     if (!metaKnown && !metaWait) metaWait = setTimeout(function () { if (!metaKnown) takeMeta(null); }, 4000);
     refresh();
   }
@@ -1269,12 +1368,13 @@ summary::-webkit-details-marker { display: none; }
   var hot = null;
   try { hot = window.claude && window.claude.hot ? window.claude.hot : null; } catch (e) { hot = null; }
   try {
-    if (hot && hot.snapshot) hot.snapshot(function () { return { drafts: drafts, ticks: ticks, ask: $("ask").value, open: openRows }; });
+    if (hot && hot.snapshot) hot.snapshot(function () { return { drafts: drafts, ticks: ticks, chosen: chosen, ask: $("ask").value, open: openRows }; });
     if (hot && hot.ready) hot.ready(function (d) {
       if (!d || typeof d !== "object") return;
       if (d.drafts && typeof d.drafts === "object") Object.keys(d.drafts).forEach(function (k) { if (typeof d.drafts[k] === "string" && d.drafts[k].trim()) drafts[k] = d.drafts[k]; });
       takeTicks(d.ticks);
-      pruneTicks();
+      takeChosen(d.chosen);
+      pruneTicks(); pruneChosen();
       saveTicks();
       if (d.open && typeof d.open === "object") openRows = firstOpen(items, d.open);
       if (typeof d.ask === "string" && d.ask.trim() && !hasDraft("")) drafts[""] = d.ask;

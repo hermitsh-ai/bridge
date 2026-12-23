@@ -2,9 +2,9 @@
 // The server keeps no board. Claude sends the board as it stands; the card shows it; replies go from the card
 // into the chat as the person's own message. rpc.js has the plumbing.
 
-import { isObj, text, cut, safeId, some, serve } from "./rpc.js";
+import { isObj, text, one, cut, safeId, some, serve } from "./rpc.js";
 
-export const CARD_VERSION = "0.5.2";
+export const CARD_VERSION = "0.5.3";
 export const CARD_URI = `ui://bridge/card-${CARD_VERSION}.html`;
 // In the order the card shows them. "wait" came later: a board without it is as valid as ever.
 const LANES = ["you", "now", "wait", "next", "auto", "done"];
@@ -53,7 +53,8 @@ const SHOW = {
         due: { type: "string", description: "When it is due, as the person would say it: \"Fri 18 Dec\", \"tomorrow noon\". Shown on the line until it is done." },
         link: { type: "string", description: "An https address for where the step sits: the message, document, page or pull request. The card shows its host and opens it when pressed. No user name or password in it; up to 500 characters once written out with its non-ASCII characters percent-encoded." },
         since: { type: "string", description: "When the line last changed, as it reads after \"Since\": a date (\"18 Dec\") for an earlier day, a time (\"9:15 AM\") for today. On a you, now or wait line, a date shows on the line as \"no change since 18 Dec\". Optional." },
-        survey: { anyOf: [{ type: "boolean" }, { type: "string" }], description: "A question for the person that is best answered on a survey, such as a choice between pictures: the https://claude.ai/artifact/... link to the survey page, or true when the survey is shown in this chat. The line says \"survey\" and has \"Answer the survey\": with a link it opens the page; with true it sends, as the person's message, \"Show the survey for [id]\" and the line's title. A reply that starts \"Answers are in on the survey page for [id].\" means they have answered on that page. Leave it out when there is no survey." },
+        choices: { type: "array", minItems: 2, maxItems: 4, items: { anyOf: [{ type: "string" }, { type: "object", required: ["t"], properties: { t: { type: "string", description: "The answer, short. Up to 80 characters." }, pick: { type: "integer", enum: [0, 1], description: "1 on your recommendation. At most one." } } }] }, description: "On a you line whose step is one decision: its 2 to 4 answers, as text or as { t, pick }. The card shows them on the line. The person marks one, may add words, and it comes back as the line's reply: the answer, then \"Note:\" and their words. Name the answers in next too, for a card that can't show them. Two decisions are two lines; for three or more, use survey. Never offer sending, spending, publishing, deleting or signing as an answer: that step goes in must. Not on a line with must or survey." },
+        survey: { anyOf: [{ type: "boolean" }, { type: "string" }], description: "For three or more questions about this line, answered on a survey: the https://claude.ai/artifact/... link to the survey page, or true when the survey is shown in this chat. The line says \"survey\" and has \"Answer the survey\": with a link it opens the page; with true it sends, as the person's message, \"Show the survey for [id]\" and the line's title. A reply that starts \"Answers are in on the survey page for [id].\" means they have answered on that page. Leave it out when there is no survey." },
         order: { type: "number", description: "Its place in its lane, lowest first. Without it, lines keep the order they are sent in." }
       } } }
     }
@@ -82,6 +83,24 @@ export function safeLink(v) {
   return u.href;
 }
 
+// ── choices (the same in server/mcp.js, card/card.html and the board page: server/test.mjs runs all three on the same values) ──
+// A line's choices: two to four different answers, each one plain line of up to 80 characters, with at most one pick. None is cut short.
+// Anything else is no choices at all: an answer never goes missing without a word.
+function readChoices(v, one) {
+  if (!Array.isArray(v) || v.length < 2 || v.length > 4) return [];
+  var out = [], seen = {}, picked = false;
+  for (var i = 0; i < v.length; i++) {
+    var o = v[i], t = one(typeof o === "string" ? o : o && typeof o === "object" ? o.t : ""), k = "=" + t.toLowerCase();
+    if (!t || t.length > 80 || seen[k]) return [];
+    seen[k] = true;
+    var pick = !picked && !!o && typeof o === "object" && (o.pick === 1 || o.pick === true);
+    if (pick) picked = true;
+    out.push(pick ? { t: t, pick: 1 } : { t: t });
+  }
+  return out;
+}
+// ── end choices ──
+
 /** The live board's link, kept only when it is a plain link to an artifact on claude.ai. */
 export function boardUrl(v) {
   return typeof v === "string" && /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]{6,80}$/.test(v) ? v : "";
@@ -91,7 +110,7 @@ export function boardUrl(v) {
 // person should never get a board with lines quietly missing. `notes` are things worth fixing that don't stop it.
 // Lines are named by where they are, never by text the caller sent.
 export function check(args) {
-  const dropped = [], notes = [], items = [], ids = new Set(), badLinks = [], badSurveys = [], noWait = [];
+  const dropped = [], notes = [], items = [], ids = new Set(), badLinks = [], badSurveys = [], noWait = [], badChoices = [], manyPicks = [], unshown = [];
   if (!isObj(args) || !Array.isArray(args.items)) return { dropped: ["give an object with items, the board's lines"], notes, board: null };
   if (!args.items.length) dropped.push("the board has no lines. Don't show an empty board: ask the person what work they mean");
   if (args.items.length > MAX_ITEMS) dropped.push(`there are more than ${MAX_ITEMS} lines: send at most ${MAX_ITEMS}, leaving out the oldest done lines first`);
@@ -109,6 +128,12 @@ export function check(args) {
     if (it.link !== undefined && it.link !== "") { const l = safeLink(it.link); if (l) out.link = l; else badLinks.push(i + 1); }
     if (it.survey === true) out.survey = true;
     else if (it.survey !== undefined && it.survey !== false && it.survey !== "") { const u = boardUrl(it.survey); if (u) out.survey = u; else badSurveys.push(i + 1); }
+    if (it.choices !== undefined && !(Array.isArray(it.choices) && !it.choices.length)) {
+      const c = out.lane === "you" && !out.must && !out.survey ? readChoices(it.choices, one) : [];
+      if (c.length) out.choices = c; else badChoices.push(i + 1);
+      if (c.length && it.choices.filter(o => isObj(o) && o.pick).length > 1) manyPicks.push(i + 1);
+      if (c.length && it.choices.some(o => isObj(o) && Object.keys(o).some(k => k !== "t" && k !== "pick"))) unshown.push(i + 1);
+    }
     if (typeof it.order === "number" && Number.isFinite(it.order)) out.order = it.order;
     items.push(out);
   }
@@ -119,6 +144,9 @@ export function check(args) {
     .map(t => ({ name: cut(t.name, 60), ...(text(t.short) ? { short: cut(t.short, 20) } : {}), ...(text(t.chat) ? { chat: cut(t.chat, 60) } : {}) }));
   if (noWait.length) notes.push(`line${noWait.length > 1 ? "s" : ""} ${some(noWait.map(String), 6).join(", ")} ${noWait.length > 1 ? "are" : "is"} in wait without waitingOn: say what ${noWait.length > 1 ? "each is" : "it is"} waiting on, so the person sees it without opening the line`);
   if (badSurveys.length) notes.push(`the survey on line${badSurveys.length > 1 ? "s" : ""} ${some(badSurveys.map(String), 6).join(", ")} was left out: survey must be true, or the https://claude.ai/artifact/... link to the survey page`);
+  if (badChoices.length) notes.push(`the choices on line${badChoices.length > 1 ? "s" : ""} ${some(badChoices.map(String), 6).join(", ")} were left out, so the person answers in words: choices are 2 to 4 different answers of up to 80 characters each, on a line in you that has neither must nor survey. Shorten them, or use a survey for more`);
+  if (manyPicks.length) notes.push(`line${manyPicks.length > 1 ? "s" : ""} ${some(manyPicks.map(String), 6).join(", ")} ${manyPicks.length > 1 ? "have" : "has"} more than one pick: only the first is marked`);
+  if (unshown.length) notes.push(`a choice shows only t and pick: anything else on the choices of line${unshown.length > 1 ? "s" : ""} ${some(unshown.map(String), 6).join(", ")} was not shown`);
   if (badLinks.length) notes.push(`the link on line${badLinks.length > 1 ? "s" : ""} ${some(badLinks.map(String), 6).join(", ")} was left out: a link must be a plain https address, with no user name or password, up to 500 characters`);
   if (board.teams?.length) {
     const names = new Set(board.teams.map(t => t.name));

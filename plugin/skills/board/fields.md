@@ -16,7 +16,7 @@ Every field is optional. Leave one out and the page uses its default.
 | `heading` | The heading | `What's going on` |
 | `coordinator` | Who the page rings, as it reads in a sentence: "Ask or tell ___ something", "Waiting for ___." | `the coordinating chat` |
 | `teams` | The teams in order. The page shows the busiest in a row and everyone in a list, and keeps this order only between equals. Each is a name, or `{ "name", "short", "chat" }`: `short` is the label on a line, `chat` is the name used in "Only you, in the ___ chat:". The first team is also where a line with no team belongs. | the teams in the order they first appear in `items`, each labelled with its full name |
-| `storageKey` | The key this browser keeps your drafts (words and ticks), the open lane, the comment thread and the last answer it showed you under, so two boards never share them. Letters, digits, `.`, `_` and `-`. | `bridge` |
+| `storageKey` | The key this browser keeps your drafts (words, ticks and marked answers), the open lane, the comment thread and the last answer it showed you under, so two boards never share them. Letters, digits, `.`, `_` and `-`. | `bridge` |
 
 When the database can't be reached at all, `meta/board` can't be read either, so the few messages shown then use the
 defaults.
@@ -30,7 +30,8 @@ defaults.
 | `team` | Who is on it: one team, or several joined with `+` (`Design+Writing`) |
 | `next` | The next step, shown when the line is open |
 | `waitingOn` | On a `wait` line: what it is waiting on, as it reads after "Waiting on" ("the printer's quote", "Mon 5 Jan", "you, after the trip"). Shown under the title, without opening the line. Up to 80 characters |
-| `survey` | A survey for a choice made with pictures, or several questions at once (SKILL.md, "A survey on a line"): the `https://claude.ai/artifact/...` link to an Answers Are In survey page, or `true` when the survey is shown in the chat. The line shows "Answer the survey". A page opens over the board, or in its own tab; once answered, the line's tick sends "Answers are in on the survey page for [id]." With `true`, the press sends "Show the survey for [id]" and the line's title. |
+| `choices` | One decision's two to four answers, on a `you` line that has neither `must` nor `survey`: each as text or as `{ "t", "pick" }`, 80 characters at most, with `pick: 1` on one recommendation at most. Shown as rows on the open line; the one marked is sent as the reply, with any words after "Note:". Anything else in this field is not shown, so name the answers in `next` too |
+| `survey` | A survey for three or more questions (SKILL.md, "A survey on a line"): the `https://claude.ai/artifact/...` link to an Answers Are In survey page, or `true` when the survey is shown in the chat. The line shows "Answer the survey". A page opens over the board, or in its own tab; once answered, the line's tick sends "Answers are in on the survey page for [id]." With `true`, the press sends "Show the survey for [id]" and the line's title. |
 | `must` | A step only you can take, somewhere the board can't reach (see below) |
 | `by` | Who asked for it |
 | `due` | When it is due, as the person would say it ("Fri 18 Dec"). Shown on the line until it is done |

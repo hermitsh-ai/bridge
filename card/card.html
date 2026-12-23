@@ -139,6 +139,18 @@ textarea[data-draft] { display: block; flex: 1; min-width: 0; height: 2.75rem; m
 textarea[data-draft]::placeholder { color: var(--muted); opacity: 1; }
 textarea[data-draft]:focus { outline: 0; box-shadow: inset 0 -1px 0 var(--red); border-bottom-color: var(--red); }
 .reply textarea.tall { flex-basis: 100%; }
+/* One decision, answered on its line: the rows, the ring and the mark of Claude's pick are Answers Are In's own */
+.choices { border-top: 0.5px solid var(--rule); }
+.choice { display: flex; width: 100%; gap: 0.625rem; align-items: center; min-height: 2.75rem; padding: 0.5rem 0.25rem 0.5rem 0.5rem; border-bottom: 0.5px solid var(--rule); text-align: left; font-size: 1rem; line-height: 1.3; color: var(--text); }
+.choice .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.choice .ring { flex: none; width: 1.125rem; height: 1.125rem; border: 1.5px solid var(--secondary); border-radius: 50%; display: grid; place-items: center; }
+.choice[aria-checked="true"] { background: var(--paper); box-shadow: inset 2px 0 0 var(--text); }
+.choice[aria-checked="true"] .ring { border-color: var(--text); background: var(--text); }
+.choice[aria-checked="true"] .ring::after { content: ""; width: 0.3125rem; height: 0.5625rem; margin-top: -2px; border: solid var(--paper); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+/* On a line with answers, what marking one adds has its room from the start, so nothing below it moves */
+.unsent.off { visibility: hidden; }
+.row.asks .tag { min-height: 0.9rem; }
+.choice .theirs { display: inline-block; margin-left: 0.4375rem; padding: 0.1875rem 0.3125rem; border: 1px solid var(--red); color: var(--red); font: 500 0.6875rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 0.125rem; white-space: nowrap; }
 .room { margin: 0; font-size: 0.875rem; color: var(--red); } .room[hidden] { display: none; }
 .lane-h .held { flex: none; color: var(--red); }
 ::placeholder { color: var(--muted); opacity: 1; }
@@ -190,6 +202,8 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   html[data-mode="fullscreen"] .title { font-size: 0.9375rem; }
   html[data-mode="fullscreen"] .tag { font-size: 0.625rem; }
   html[data-mode="fullscreen"] .step, html[data-mode="fullscreen"] .must { font-size: 0.875rem; }
+  html[data-mode="fullscreen"] .choice { min-height: 1.875rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 0.9375rem; }
+  html[data-mode="fullscreen"] .choice .ring { width: 1rem; height: 1rem; }
 }
 </style>
 </head>
@@ -258,7 +272,9 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     openRows: Object.create(null),
     allRows: Object.create(null),     // lanes shown in full inline
     drafts: Object.create(null),      // unsent words, by line id (NEW is the box at the bottom)
+    marked: Object.create(null),      // the answer marked on a line with choices, in its own words, by line id: not sent either
     told: Object.create(null),        // what was sent from this card, by line id
+    tap: null,                        // where and when the last tap was
     filter: "", who: false,           // the one name whose lines show, and whether the list of every name is open
     mode: "inline", host: {}, canFull: false,
     sending: false, flight: null, said: "", bad: false, copyText: "",
@@ -288,6 +304,23 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     return u.href;
   };
   // ── end safeLink ──
+  // ── choices (the same in server/mcp.js, card/card.html and the board page: server/test.mjs runs all three on the same values) ──
+  // A line's choices: two to four different answers, each one plain line of up to 80 characters, with at most one pick. None is cut short.
+  // Anything else is no choices at all: an answer never goes missing without a word.
+  function readChoices(v, one) {
+    if (!Array.isArray(v) || v.length < 2 || v.length > 4) return [];
+    var out = [], seen = {}, picked = false;
+    for (var i = 0; i < v.length; i++) {
+      var o = v[i], t = one(typeof o === "string" ? o : o && typeof o === "object" ? o.t : ""), k = "=" + t.toLowerCase();
+      if (!t || t.length > 80 || seen[k]) return [];
+      seen[k] = true;
+      var pick = !picked && !!o && typeof o === "object" && (o.pick === 1 || o.pick === true);
+      if (pick) picked = true;
+      out.push(pick ? { t: t, pick: 1 } : { t: t });
+    }
+    return out;
+  }
+  // ── end choices ──
   const hostOf = link => { try { return new URL(link).host; } catch (e) { return ""; } };
 
   function load(board) {
@@ -298,6 +331,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       team: one(it.team).slice(0, 120), next: one(it.next).slice(0, 500), must: one(it.must).slice(0, 500), by: one(it.by).slice(0, 80), since: one(it.since).slice(0, 40), due: one(it.due).slice(0, 40), link: safeLink(it.link),
       waitingOn: it.lane === "wait" ? one(it.waitingOn).slice(0, 80) : "",
       survey: it.survey === true ? "chat" : boardUrl(it.survey),     // "chat", a claude.ai survey page, or none
+      choices: it.lane === "you" && !one(it.must) && !(it.survey === true || boardUrl(it.survey)) ? readChoices(it.choices, one) : [],
       order: typeof it.order === "number" && Number.isFinite(it.order) ? it.order : i
     })).filter(it => it.id && it.lane && it.title && !seen.has(it.id) && seen.add(it.id));
     const view = { label: one(board.label).slice(0, 80), headline: one(board.headline).slice(0, 200), sub: one(board.sub).slice(0, 200),
@@ -317,11 +351,13 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     // Words typed for a line that is no longer on the board are kept: they move to the box at the bottom.
     for (const id of Object.keys(S.drafts)) {
       if (id === NEW || items.some(it => it.id === id)) continue;
-      const text = one(S.drafts[id]), old = before.find(it => it.id === id);
+      const text = one(S.drafts[id]), whole = draftOf(id), old = before.find(it => it.id === id);
       // Unless those words are on their way to the chat this moment: then they have been said.
-      if (text && !(S.flight && S.flight[id] === text)) S.drafts[NEW] = [one(S.drafts[NEW]), `About ${JSON.stringify(old ? old.title : id)}: ${text}`].filter(Boolean).join(" ");
+      if (text && !(S.flight && S.flight[id] === whole)) S.drafts[NEW] = [one(S.drafts[NEW]), `About ${JSON.stringify(old ? old.title : id)}: ${text}`].filter(Boolean).join(" ");
       delete S.drafts[id];
     }
+    // A marked answer that its line no longer offers is not an answer to it any more
+    for (const id of Object.keys(S.marked)) if (!items.some(it => it.id === id && it.choices.some(c => c.t === S.marked[id]))) delete S.marked[id];
     for (const id of Object.keys(S.told)) if (!items.some(it => it.id === id)) delete S.told[id];
     if (S.filter && !teams.some(t => t.name === S.filter)) S.filter = "";
     if (!before.length) { recall(); mark(); }
@@ -365,7 +401,36 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const shortOf = name => S.teams.find(t => t.name === name)?.short || name;
   const chatOf = it => S.teams.find(t => t.name === teamsOf(it)[0])?.chat || "";
   const coordinator = () => S.board?.coordinator || "Claude";
-  const draftOf = id => one(S.drafts[id]);
+  // What a line would send: the answer marked on it, then what is typed. With both, the words are a note to the answer, as Answers Are In
+  // writes one. A line with neither has nothing to send.
+  const draftOf = id => { const m = S.marked[id], words = one(S.drafts[id]); return !m ? words : words ? `${m}${/[.!?\u2026]$/.test(m) ? "" : "."} Note: ${words}` : m; };
+  // ── quick taps (the rule and its numbers are Answers Are In's) ──
+  // The second half of a double tap: within 450 ms of the last tap and on the same spot. On an answer or on "I've done this" it would undo what the
+  // first half did, or mark what a line has just put under the finger, so it is left out there, and the card says so. Every other quick
+  // tap counts. A key press or a script has no spot.
+  const DOUBLE = 450, NEAR = 24;
+  function second(e) {
+    const last = S.tap, now = { x: e.screenX, y: e.screenY, at: performance.now() };
+    S.tap = e.detail ? now : null;
+    return !!(e.detail && last && now.at - last.at < DOUBLE && Math.hypot(now.x - last.x, now.y - last.y) < NEAR);
+  }
+  // A press meant for something else can land on Send when Send has just come up or moved: until it has stood still this long, a tap on it does nothing
+  const STILL = 600;
+  let sendAt = null, sendSince = 0;
+  function noteSend() {
+    const b = app.querySelector('[data-act="send"]'), at = b ? S.mode + Math.round(b.getBoundingClientRect().top) : null;
+    if (at !== sendAt) { sendAt = at; sendSince = performance.now(); }
+  }
+  const tooEarly = e => !!(e.detail && performance.now() - sendSince < STILL);
+  // A tap that was left out says so where the person is looking, in room that is already there, so that nothing moves
+  let quickly = 0;
+  function sayQuick(el, text) {
+    if (!el) return;
+    clearTimeout(quickly); const was = el.textContent, off = el.classList.contains("off");
+    el.textContent = text; el.classList.remove("off"); sized();
+    quickly = setTimeout(() => { if (el.isConnected && el.textContent === text) { el.textContent = was; el.classList.toggle("off", off); } }, 3500);
+  }
+  // ── end quick taps ──
   // What a box holds, and what it says when that is nearly full: nothing typed is ever cut without a word
   const MAX = 2000;
   const roomSays = v => { const left = MAX - String(v || "").length; return left > 200 ? "" : left > 0 ? `Room for ${left} more character${left === 1 ? "" : "s"}.` : "This box is full. Send this, then write the rest."; };
@@ -433,10 +498,11 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       const was = S.marks?.lines[it.id];
       if (was && was !== "new") parts.push(`<p class="was">Was in ${esc(LANES.find(x => x.id === was)?.title || was)} when you last saw this board.</p>`);
       if (S.told[it.id]) parts.push(`<p class="told">Handed to the chat.</p>`);
-      if (l.id !== "done" || draft) parts.push(`<div class="reply"><textarea rows="1" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="${MAX}" placeholder="Reply…">${esc(S.drafts[it.id] || "")}</textarea>${l.id === "you" ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${hasWord(it, draft)}">${doneWord(it) === "Done." ? "I've done this" : "I've answered"}</button>` : ""}</div>${roomLine(it.id)}<p class="unsent" data-unsent="${esc(it.id)}" ${draft ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
+      if (it.choices.length) parts.push(`<div class="choices" role="radiogroup" aria-label="${esc(it.title)}">${it.choices.map((c, i) => { const on = S.marked[it.id] === c.t; return `<button class="choice" role="radio" aria-checked="${on}" tabindex="${on || (!S.marked[it.id] && !i) ? 0 : -1}" data-act="choose" data-id="${esc(it.id)}" data-n="${i}"><span class="ring"></span><span class="t">${esc(c.t)}${c.pick ? ' <span class="theirs">Claude\'s pick</span>' : ""}</span></button>`; }).join("")}</div>`);
+      if (l.id !== "done" || draft) parts.push(`<div class="reply"><textarea rows="1" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="${MAX}" placeholder="${it.choices.length ? S.marked[it.id] ? "Add a note…" : "Or say it your own way…" : "Reply…"}">${esc(S.drafts[it.id] || "")}</textarea>${l.id === "you" && !it.choices.length ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${hasWord(it, draft)}">${doneWord(it) === "Done." ? "I've done this" : "I've answered"}</button>` : ""}</div>${roomLine(it.id)}<p class="unsent ${it.choices.length && !draft ? "off" : ""}" data-unsent="${esc(it.id)}" role="status" ${draft || it.choices.length ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
       more = `<div class="more">${parts.join("")}</div>`;
     }
-    return `<div class="row ${open ? "open" : ""}"><button class="row-h" data-act="row" data-id="${esc(it.id)}" aria-expanded="${open}"><span class="mark" aria-hidden="true">${l.mark}</span><span class="title">${esc(it.title)}</span><span class="tag" data-tag="${esc(it.id)}">${tagOf(it)}</span>${it.waitingOn ? `<span class="on">on ${esc(it.waitingOn)}</span>` : ""}${quietOf(it) ? `<span class="quiet-line">${quietOf(it)}</span>` : ""}</button>${more}</div>`;
+    return `<div class="row ${open ? "open" : ""}${open && it.choices?.length ? " asks" : ""}"><button class="row-h" data-act="row" data-id="${esc(it.id)}" aria-expanded="${open}"><span class="mark" aria-hidden="true">${l.mark}</span><span class="title">${esc(it.title)}</span><span class="tag" data-tag="${esc(it.id)}">${tagOf(it)}</span>${it.waitingOn ? `<span class="on">on ${esc(it.waitingOn)}</span>` : ""}${quietOf(it) ? `<span class="quiet-line">${quietOf(it)}</span>` : ""}</button>${more}</div>`;
   }
 
   function lane(l) {
@@ -478,7 +544,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
 
   // Draws the card, and puts the keyboard back where it was: a redraw must never take a box out from under a hand.
   function render() {
-    const at = document.activeElement, where = at && app.contains(at) ? { draft: at.dataset.draft, act: at.dataset.act, id: at.dataset.id, a: at.selectionStart, b: at.selectionEnd } : null;
+    const at = document.activeElement, where = at && app.contains(at) ? { draft: at.dataset.draft, act: at.dataset.act, id: at.dataset.id, n: at.dataset.n, a: at.selectionStart, b: at.selectionEnd } : null;
     root.dataset.mode = S.mode;
     const b = S.board;
     if (!b) { app.innerHTML = `<p class="loading">${esc(S.problem || "Loading the board…")}</p>`; return sized(); }
@@ -503,10 +569,10 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     placeWho();
     if (where) {
       const el = where.draft !== undefined ? app.querySelector(`[data-draft="${CSS.escape(where.draft)}"]`)
-        : where.act ? app.querySelector(`[data-act="${CSS.escape(where.act)}"]${where.id !== undefined ? `[data-id="${CSS.escape(where.id)}"]` : ""}`) || app.querySelector('[data-act="full"], [data-act="inline"]') : null;
+        : where.act ? app.querySelector(`[data-act="${CSS.escape(where.act)}"]${where.id !== undefined ? `[data-id="${CSS.escape(where.id)}"]` : ""}${where.n !== undefined ? `[data-n="${CSS.escape(where.n)}"]` : ""}`) || app.querySelector('[data-act="full"], [data-act="inline"]') : null;
       if (el) { el.focus({ preventScroll: true }); if (where.draft !== undefined && where.a != null) try { el.setSelectionRange(where.a, where.b); } catch (e) {} }
     }
-    sized();
+    noteSend(); sized();
   }
 
   // What typing changes, without redrawing the card under the cursor.
@@ -519,7 +585,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (id !== NEW) {
       const it = S.items.find(x => x.id === id), tag = it && app.querySelector(`[data-tag="${CSS.escape(id)}"]`);
       if (tag) tag.innerHTML = tagOf(it);
-      const un = app.querySelector(`[data-unsent="${CSS.escape(id)}"]`); if (un) un.hidden = !draftOf(id);
+      const un = app.querySelector(`[data-unsent="${CSS.escape(id)}"]`); if (un) { const none = !draftOf(id), room = !!it?.choices.length; un.hidden = none && !room; un.classList.toggle("off", none && room); }
       const done = app.querySelector(`[data-act="done"][data-id="${CSS.escape(id)}"]`);
       if (done && it) done.setAttribute("aria-pressed", String(hasWord(it, draftOf(id))));
     }
@@ -530,7 +596,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       const s = app.querySelector(".said"); if (s) { s.textContent = ""; s.classList.remove("bad"); }
       sized();
     }
-    keep();
+    noteSend(); keep();
   }
 
   // What has been typed and handed over is kept in this browser, where it allows, so a card the chat app rebuilds
@@ -538,7 +604,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   // and sweep() drops it after 30 days.
   const hash = k => { let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const keyOf = () => "bridge:" + hash(String(S.host.toolInfo?.id ?? S.key));
-  function keep() { try { localStorage.setItem(keyOf(), JSON.stringify({ d: { ...S.drafts }, t: { ...S.told }, m: S.marks, at: Date.now() })); } catch (e) {} }
+  function keep() { try { localStorage.setItem(keyOf(), JSON.stringify({ d: { ...S.drafts }, c: { ...S.marked }, t: { ...S.told }, m: S.marks, at: Date.now() })); } catch (e) {} }
   function recall() {
     try {
       const d = JSON.parse(localStorage.getItem(keyOf()) || "null");
@@ -551,6 +617,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       for (const [from, to] of [[d.d, S.drafts], [d.t, S.told]]) if (isObj(from)) for (const [id, v] of Object.entries(from)) {
         if (typeof v === "string" && (id === NEW || S.items.some(it => it.id === id)) && to[id] === undefined) to[id] = v.slice(0, MAX);
       }
+      if (isObj(d.c)) for (const it of S.items) if (Object.hasOwn(d.c, it.id) && S.marked[it.id] === undefined && it.choices.some(c => c.t === d.c[it.id])) S.marked[it.id] = d.c[it.id];
     } catch (e) {}
   }
 
@@ -637,7 +704,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     } catch (e) {}
     S.sending = false; S.flight = null;
     if (ok) {
-      for (const id of ids) { if (id !== NEW) S.told[id] = sent[id]; if (draftOf(id) === sent[id]) delete S.drafts[id]; }
+      for (const id of ids) { if (id !== NEW) S.told[id] = sent[id]; if (draftOf(id) === sent[id]) { delete S.drafts[id]; delete S.marked[id]; } }
       S.said = `Handed ${ids.length === 1 ? "your reply" : `${ids.length} replies`} to the chat. If ${ids.length === 1 ? "it is" : "they are"} waiting in your message box, or the chat asks first, send or allow ${ids.length === 1 ? "it" : "them"} there.`;
     } else {
       S.bad = true;
@@ -691,7 +758,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   addEventListener("keydown", e => { if (e.key === "Escape" && S.mode === "fullscreen" && !e.target.matches?.("textarea[data-draft]")) { if (S.who) { S.who = false; render(); app.querySelector('[data-act="who"]')?.focus(); } else setMode("inline"); } });
 
   app.addEventListener("click", e => {
-    const b = e.target.closest("[data-act]");
+    const b = e.target.closest("[data-act]"), twice = second(e);
     // A press anywhere else closes the list of names
     if (S.who && !e.target.closest(".teams")) { S.who = false; if (!b || b.disabled) render(); else { app.querySelector(".who")?.remove(); app.querySelector('[data-act="who"]')?.setAttribute("aria-expanded", "false"); } }
     if (!b || b.disabled) return;
@@ -703,6 +770,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     else if (act === "who") { S.who = !S.who; render(); }
     else if (act === "pick") { S.filter = id; S.who = false; render(); app.querySelector(id ? '.chip[aria-pressed="true"]' : '[data-act="who"]')?.focus({ preventScroll: true }); }
     else if (act === "done") {
+      if (twice) return;
       // "Done." (or, on a survey page's line, "Answers are in…") goes in front of whatever is typed, and comes off again:
       // it never replaces their words.
       const it = S.items.find(x => x.id === id); if (!it) return;
@@ -710,7 +778,16 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       S.drafts[id] = hasWord(it, cur) ? cur.slice(w.length).replace(/^\s+/, "") : cur ? `${w} ${cur}` : w;
       render(); touch(id);
     }
-    else if (act === "send") send();
+    else if (act === "choose") {
+      // A tap marks an answer, another changes it, and a tap on the marked one takes it off. Nothing is sent. The tap carries the
+      // answer's place on its line, and the words come from the board
+      const it = S.items.find(x => x.id === id), c = it?.choices[Number(b.dataset.n)];
+      if (!c) return;
+      if (twice) return sayQuick(app.querySelector(`[data-unsent="${CSS.escape(id)}"]`), "That second tap didn't count. Tap again.");
+      if (S.marked[id] === c.t) delete S.marked[id]; else S.marked[id] = c.t;
+      render(); touch(id);
+    }
+    else if (act === "send") { if (tooEarly(e)) sayQuick(app.querySelector(".said"), "That tap didn't count: Send had only just moved. Check your replies, then tap again."); else send(); }
     else if (act === "full") setMode("fullscreen");
     else if (act === "inline") setMode("inline");
     else if (act === "link") request("ui/open-link", { url: S.board.url }, 120000).catch(() => {});
@@ -725,6 +802,13 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (/[\r\n]/.test(e.target.value)) { const at = e.target.selectionStart; e.target.value = e.target.value.replace(/[\r\n]+/g, " "); try { e.target.setSelectionRange(at, at); } catch (x) {} }
     S.drafts[id] = e.target.value;
     touch(id);
+  });
+  // The arrow keys move between a line's answers without marking one: Space or Enter marks
+  app.addEventListener("keydown", e => {
+    const b = e.target.closest?.(".choice"), step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!b || !step) return;
+    e.preventDefault();
+    const all = [...b.parentElement.children]; all[(all.indexOf(b) + step + all.length) % all.length].focus();
   });
   // Enter never sends: a reply goes when Send is pressed, so nothing leaves by a slip of the hand.
   app.addEventListener("keydown", e => {
@@ -748,7 +832,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.2" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.3" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");
