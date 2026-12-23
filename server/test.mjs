@@ -726,7 +726,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.6", sha256: "16e7647b72186b29cc062d28af8df490817eadc07b90411314a24889d9e57acf" };
+const PLUGIN_LOCK = { version: "0.4.7", sha256: "6cbb895c47477b1a32f7c85e8e285b0171b24b869c91ecbabd77a8ffdb452944" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1270,9 +1270,25 @@ const replaced = {
   // The counted steps name the button as the new page does
   "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown.":
     "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the On the Bridge page, the card's preview (and whether that was from On the Bridge), the privacy page or the feedback form; pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.",
-  // Claude's connectors page, where Anthropic's help now sends people, in place of "Settings, then Connectors"
+  // The tools that make a page come with the app Claude runs in: there is no connector to connect
   "It needs the claude.ai artifacts connector, which is the connector that lets Claude make and keep pages on claude.ai; connect it in Claude under Settings, then Connectors.":
-    "Connect it in Claude: in a browser, open https://claude.ai/customize/connectors; in the desktop app, choose Customize, then Connectors.",
+    "The board page works there: Claude has the tools to make a page on claude.ai and keep it current.",
+  "Add the plugin to Claude (see Install).":
+    "Add the plugin to Claude (see Install), and use the Code tab of Claude's desktop app, which needs a paid Claude plan.",
+  "**The claude.ai artifacts connector.** The skill uses its tools `publish_files`, `read_declaration`, `declare_capabilities`, `db_list` and `db_write` to publish the page, give it a database and keep it current.":
+    "**The tools that make a claude.ai artifact.** The skill uses `publish_files`, `read_declaration`, `declare_capabilities`, `db_list` and `db_write` to publish the page, give it a database and keep it current.",
+  "Claude Code with the claude.ai artifacts connector connected has both.":
+    "The Code tab of Claude's desktop app has both.",
+  "**To claude.ai:** Claude publishes the page as an artifact through the artifacts connector, declares a database for it with three collections (`items`, `meta`, `inbox`) and the comments capability, and writes the board's lines.":
+    "**To claude.ai:** Claude publishes the page as an artifact with its artifact tools, declares a database for it with three collections (`items`, `meta`, `inbox`) and the comments capability, and writes the board's lines.",
+  "**Claude says the board can't run here.** The session is missing the claude.ai artifacts connector, or Claude can't write files there.":
+    "**Claude says the board can't run here.** The session is missing the tools that make a claude.ai page, or Claude can't write files there.",
+  "Connect the connector, or use a session that has both.":
+    "Use the Code tab of Claude's desktop app, which has both.",
+  // Nobody has seen a second chat write on a board yet, so no page says that one can
+  "One chat keeps the board (the coordinator).":
+    "One chat keeps the board, and your replies go there.",
+  // Claude's connectors page, where Anthropic's help now sends people, in place of "Settings, then Connectors"
   "hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in Claude, open Settings, then Connectors, add a custom connector and paste that address.":
     "hermitsh hosts one at `https://bridge.hermitsh.ai/mcp`: in a browser, open https://claude.ai/customize/connectors; in the desktop app, choose Customize, then Connectors.",
   "To run your own, deploy the Worker to a Cloudflare account (`npx wrangler deploy` from the top of this repository) and add `https://<your worker's address>/mcp` to Claude as a custom connector (in Claude: Settings, then Connectors).":
@@ -1320,7 +1336,13 @@ for (const [old, now] of Object.entries(replaced)) {
   assert.ok(keptSentences.includes(old), "not a sentence of the old README: " + old);
   assert.ok(!nowText.includes(old) && nowText.includes(now), "replaced: " + old);
 }
-assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes(s)), [], "sentences of the old README in neither the README nor docs/");
+const unseen = ["Several chats, one board", "Other Claude chats on the same claude.ai account, each doing one team's work, can report in: they find the board by its title and write their own team's lines.", "The skill tells them how, and to leave the headline, other teams' lines and your replies to the coordinator."];
+for (const s of unseen) assert.ok(!nowText.includes(s), "not seen to work, so not said: " + s);
+assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !unseen.includes(s) && !nowText.includes(s)), [], "sentences of the old README in neither the README nor docs/");
+
+// No page tells anyone to connect what nobody can connect, and the skill tells Claude not to
+for (const p of ["../README.md", "../docs/board-page.md", "../docs/help.md", "../docs/what-it-keeps.md", "../docs/developers.md", "../plugin/README.md", "../site/landing.html", "../site/help.html", "../site/on-the-bridge.html", "../site/llms.txt"]) assert.doesNotMatch(file(p), /artifacts connector|report in\b|all of them from one page/i, p + " says something that nobody has seen work");
+assert.equal(file("../plugin/skills/board/SKILL.md").match(/artifacts connector/gi).length, 1, "the skill names it once, to say never to send anyone to it");
 
 // ── the row of names: who is busy ──
 // The card and the board page rank and fit the row with the same words of code. Most active first: what needs the person, then what isn't
@@ -1384,7 +1406,7 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
     "On claude.ai in a browser, or in the Claude desktop app, open Settings, then Connectors.": "In the Claude desktop app, choose Customize, then Connectors.",
     "Give it any name, paste the address and confirm.": "Paste the address, give it any name, and confirm.",
     'Reply on a line, or press "I\'ve done this", and send: Claude acts on it and shows the board again.': "When you send a reply, Claude is told to handle it, and to show the board again if it changed.",
-    "It is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents.": "Bridge is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents."
+    "It is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents.": "Bridge is most use when the work is spread out: a Claude chat that runs several agents, or a project that runs through your mail, your calendar and your documents."
   };
   for (const [old, now] of Object.entries(replacedOnHelp)) assert.ok(!helpText.includes(old) && helpText.includes(now), "/help: in new words: " + old);
   // Browser copies are dropped once 30 days old, as /privacy says, not after 30 days unused
@@ -1500,7 +1522,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "Give it any name, paste the address and confirm.": "Paste the address, give it any name, and confirm.",
     "On a Team or Enterprise plan, only an owner can add one.": "On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it.",
     "Reply on a line, or press \"I've done this\", and send: Claude acts on it and shows the board again.": "When you send a reply, Claude is told to handle it, and to show the board again if it changed.",
-    "It is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents.": "Bridge is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents.",
+    "It is most use when the work is spread out: several Claude chats on one project, or a project that runs through your mail, your calendar and your documents.": "Bridge is most use when the work is spread out: a Claude chat that runs several agents, or a project that runs through your mail, your calendar and your documents.",
     "What it keeps": "The connector stores nothing from your board.",
     "No board, on hermitsh's side.": "It stores nothing from your boards or replies.",
     "The connector has no accounts, writes no board anywhere and writes no logs of its own.": "There are no accounts and no cookies, and it writes no logs of its own.",
@@ -1528,7 +1550,11 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   // connector saves no one a custom connector
   const goneWithListing = ["Using Answers Are In too, or on the free plan?", "Add both as one connector instead of this one: it carries Bridge and Answers Are In together."];
   // Dropped because it was untrue: browser copies go once they are 30 days old, as /privacy says, not after 30 days unused
-  const untrueOnLanding = ["They stay on your device, and are dropped the next time a card opens after 30 days unused."];
+  // Dropped on 23 December 2026: nobody has seen a second chat write on a board, a reply reaches only the chat that keeps it, there is no
+  // artifacts connector to connect, and docs/ has the plugin's steps for Claude Code only
+  const notSeen = ["Several Claude chats on your account can report in to it, each writing its own lines, and you reply to all of them from one page.", "It needs the claude.ai artifacts connector.", "GitHub has the steps for claude.ai and the rest of the instructions."];
+  for (const s of ["One chat keeps the board, and your replies go there.", "It works in the Code tab of Claude's desktop app, which needs a paid Claude plan.", "GitHub has the rest of the instructions."]) assert.ok(pageSentences(file("../site/help.html")).includes(s), "/help: " + s);
+  const untrueOnLanding = [...notSeen, "They stay on your device, and are dropped the next time a card opens after 30 days unused."];
   const now = ["../site/landing.html", "../site/help.html", "../site/privacy.html"].map(p => pageSentences(file(p)).join("\n")).join("\n");
   assert.ok(landingWas.length > 50, "the landing page's sentences are listed");
   for (const [old, n] of Object.entries(replacedOnLanding)) assert.ok(landingWas.includes(old) && !now.includes(old) && now.includes(n), "replaced: " + old);

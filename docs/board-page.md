@@ -26,9 +26,8 @@ Bridge's board page, from its plugin. Made-up content.
 
 ## In short
 
-1. Add the plugin to Claude (see Install). It needs the claude.ai artifacts connector, which is the connector that
-   lets Claude make and keep pages on claude.ai. Connect it in Claude: in a browser, open https://claude.ai/customize/connectors;
-   in the desktop app, choose Customize, then Connectors.
+1. Add the plugin to Claude (see Install), and use the Code tab of Claude's desktop app, which needs a paid Claude plan. The
+   board page works there: Claude has the tools to make a page on claude.ai and keep it current.
 2. Say "set up a Bridge board for this project".
 3. Open the link whenever you want to know where things stand. Reply on any line and press "Send all".
 
@@ -56,11 +55,11 @@ any board.
 
 ## Requirements
 
-- **The claude.ai artifacts connector.** The skill uses its tools `publish_files`, `read_declaration`,
+- **The tools that make a claude.ai artifact.** The skill uses `publish_files`, `read_declaration`,
   `declare_capabilities`, `db_list` and `db_write` to publish the page, give it a database and keep it current.
 - **A way to write and copy files**, to put the page in a folder before publishing it.
 
-Claude Code with the claude.ai artifacts connector connected has both. Where either is missing, Claude tells you the
+The Code tab of Claude's desktop app has both. Where either is missing, Claude tells you the
 board page can't run in that session and gives you the same board as text in the chat.
 
 The skill runs no program and installs nothing: it is instructions for Claude and one web page. The plugin also adds hermitsh's Bridge connector, described below. (`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)
@@ -107,11 +106,7 @@ Claude is told never to invent lines, and to fill "Needs you" only from the plac
 or finish lines because of a reply, but for anything beyond the board (sending, spending, publishing, deleting,
 signing) it is told to ask for a yes in the chat.
 
-### Several chats, one board
-
-One chat keeps the board (the coordinator). Other Claude chats on the same claude.ai account, each doing one team's
-work, can report in: they find the board by its title and write their own team's lines. The skill tells them how, and
-to leave the headline, other teams' lines and your replies to the coordinator.
+One chat keeps the board, and your replies go there.
 
 ## The card in the chat
 

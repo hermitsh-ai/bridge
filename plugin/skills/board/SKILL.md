@@ -5,10 +5,10 @@ description: >-
   lanes (needs you, working now, waiting on, queued, runs on its own, done). Use it when they ask for the bridge, a status board, a tracker, a command
   centre or "who's on what" for a project, when they ask where things stand on a project that has a board, in the same turn
   as anything on a board changes, and when the board sends you replies ("Board replies"). Works for any project.
-  Needs the claude.ai artifacts connector for the live board page, or the Bridge connector for a card in the
+  Needs Claude's artifact tools for the live board page, or the Bridge connector for a card in the
   chat. With neither, it gives the same board as text.
 compatibility: >-
-  The live board page needs the claude.ai artifacts connector (tools publish_files, read_declaration,
+  The live board page needs Claude's artifact tools (publish_files, read_declaration,
   declare_capabilities, db_list, db_write). The card in the chat needs the Bridge connector (tool show_board).
   Where both are missing, the skill writes the board in chat instead.
 ---
@@ -36,10 +36,10 @@ usually carry a connector's prefix, such as `mcp__claude-artifacts__publish_file
 
 | You have | Do this |
 |---|---|
-| The artifacts connector (`publish_files`, `read_declaration`, `declare_capabilities`, `db_list`, `db_write`; `db_query` and `list_artifacts` help too) and a way to copy files | Keep the board as a page. |
+| The artifact tools (`publish_files`, `read_declaration`, `declare_capabilities`, `db_list`, `db_write`; `db_query` and `list_artifacts` help too) and a way to copy files | Keep the board as a page. |
 | The Bridge connector (`show_board`) | Show the board as a card when the person asks where things stand. |
 | Both | Keep the page, and show the card from the page's lines. |
-| Neither | Say in one sentence that the board page can't run in this session and what is missing, then write the board in chat: the lanes as short lists, "Needs you" first, one line each. |
+| Neither | Say in one sentence that the board page can't run in this session and what is missing, then write the board in chat: the lanes as short lists, "Needs you" first, one line each. The artifact tools come with the app Claude runs in, and the Code tab of Claude's desktop app has them: say that, and never tell the person to connect an artifacts connector. |
 
 With only the card, nothing is kept between chats: say so once, and rebuild the board from the real sources each time.
 Gather the lines as in step 1.1, give each a short id that you keep for the rest of the chat, and call `show_board`
@@ -263,7 +263,7 @@ If a ring didn't come through, the person may say "check the board": read every 
 
 ## If you are not the coordinator
 
-A chat that does one team's work can report in to a board another chat keeps, when it has the artifacts connector on
+A chat that does one team's work can report in to a board another chat keeps, when it has the artifact tools on
 the same claude.ai account:
 
 1. Find the board with `list_artifacts` (`query: "Bridge"`), and read `meta/board` and your team's lines with
