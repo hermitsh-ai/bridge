@@ -650,7 +650,7 @@ const SAY = "Show me a Bridge board: everything you and your agents are on, with
 for (const bit of ["href=\"/add\"", 'No agents? <a href="/start" target="_blank" rel="noopener">Start with your week</a>.', `<p class="msg" id="msg">${SAY}</p>`, 'data-copy="msg"', "class=\"only-phone\"",
   "Use your browser, not the Claude app."]) assert.ok(front.includes(bit), "landing: " + bit);
 // The line about Allow moved to /help, so the landing page stays within 200 words with the listing
-assert.ok(!front.includes("tap Allow once") && file("../site/help.html").includes("If Claude asks to use it, tap Allow once, or Always allow to stop it asking."), "the Allow line is on /help, not the landing page");
+assert.ok(!front.includes("tap Allow once") && file("../site/help.html").includes("If Claude asks to use it, tap Allow once, or Always allow to be asked less often."), "the Allow line is on /help, not the landing page");
 // What moved to /help is there, filled in: the address to add by hand, the add link in the walk-through, both tools as one
 const helpPage = await (await go("/help")).text();
 for (const bit of ["https://x.test/mcp", "https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Bridge&amp;connectorUrl=https%3A%2F%2Fx.test%2Fmcp",
@@ -1419,7 +1419,7 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
   for (const line of ["Free, and you need a Claude account. In Claude's connectors directory. New and in beta.",
     "Use your phone's browser for this step, not the Claude app.", "check it is signed in to the Claude account you want",
     "On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it. An owner also removes it.", "Add it as a custom connector: this opens Claude's add dialog with it filled in. Or step by step:",
-    "If Claude asks to use it, tap Allow once, or Always allow to stop it asking.", "In that chat, open + then Connectors, and check Bridge is on.",
+    "If Claude asks to use it, tap Allow once, or Always allow to be asked less often.", "In that chat, open + then Connectors, and check Bridge is on.",
     "Add it in Claude. In a browser, open Claude's connectors page. In the Claude desktop app, choose Customize, then Connectors. Choose Add, then Add custom connector. Paste the address, give it any name, and confirm.",
     "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it. Open its three-dot menu, choose Remove, and confirm.",
     "Not in the phone app yet? Sign out of the app and in again.", "When you send a reply, Claude is told to handle it, and to show the board again if it changed.",
@@ -1438,7 +1438,7 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
   // Sentences of the landing page that /help carries in new words, and one it never carries because it was untrue
   const replacedOnHelp = {
     "Do this step in your phone's browser at claude.ai, not in the Claude app.": "Use your phone's browser for this step, not the Claude app.",
-    "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once, or Always allow to stop it asking.",
+    "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once, or Always allow to be asked less often.",
     "To remove it: Settings, Connectors, then remove.": "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it.",
     "On a Team or Enterprise plan, only an owner can add one.": "On a Team or Enterprise plan, an owner adds it for the organization, then each person connects it.",
     "Add it in Claude's settings.": "Add it in Claude.",
@@ -1563,7 +1563,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "Then start your first board below.": "Ask the chat that runs the work",
     "Then, in Claude": "Ask the chat that runs the work",
     "Do this step in your phone's browser at claude.ai, not in the Claude app.": "Use your phone's browser for this step, not the Claude app.",
-    "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once, or Always allow to stop it asking.",
+    "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once, or Always allow to be asked less often.",
     "To remove it: Settings, Connectors, then remove.": "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it.",
     "Or add it by hand": "Add it by hand",
     // Adding it by hand and the plans, in Anthropic's current words; and what Claude is told to do with a reply
@@ -1619,7 +1619,7 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   const words = text.split(" ").filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   assert.ok(words <= 200, "the landing page has " + words + " words; the standard allows 200");
   // Beside the board, the two buttons and the small print, exactly
-  assert.ok(page.includes('<p class="go"><a href="/preview">Try a sample board</a><a href="/add" target="_blank" rel="noopener">Add to Claude</a></p><p class="small">Free with a Claude account. In beta. Made-up content.</p>'), "landing: the buttons and the small print under them");
+  assert.ok(page.includes('<p class="go"><a href="/preview">Try a sample board</a><a href="/add" target="_blank" rel="noopener">Add to Claude</a></p><p class="small">Free. You need a Claude account. In beta. Made-up content.</p>'), "landing: the buttons and the small print under them");
   // Step 1 says what a person signed out meets, without naming the listing's button; the custom route is on /help, beside
   // the free-plan sentence, so the landing page links there rather than straight to /add/custom
   assert.ok(page.includes('Press <a href="/add" target="_blank" rel="noopener">Add to Claude</a>, sign in if asked, then Connect if shown. Or <a href="/help#by-hand">by&nbsp;hand</a>.</p>'), "landing: step 1, and the way by hand");
@@ -1635,7 +1635,7 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   // The two kinds, side by side, and what each is and takes: the card is a snapshot of what one chat knows; only of the page is it said that several
   // chats report to it
   const [kindCard, kindPage] = [page.match(/<h2>The card<\/h2><p>([\s\S]*?)<\/p>/)[1], page.match(/<h2>The board page<\/h2><p>([\s\S]*?)<\/p>/)[1]];
-  assert.equal(kindCard, "What one chat knows, when asked. Added in a minute.", "landing: the card");
+  assert.equal(kindCard, "What one chat knows, when asked. Add it once.", "landing: the card");
   assert.equal(kindPage, 'A private page that lasts, and several chats can report to it. It takes Claude Code, a plugin and a connector. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set&nbsp;it&nbsp;up</a>', "landing: the board page");
   assert.equal(text.split("several").length, 2, "landing: several chats are named once, for the page");
   for (const bad of [/all (of )?your chats/i, /which (chat|session) is waiting/i, /answer all/i]) assert.ok(!bad.test(text), "landing never says " + bad);

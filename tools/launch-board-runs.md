@@ -7,7 +7,7 @@ beforehand. These are the runs, on 22 December 2026.
 **The set-up.** Each run was a new Claude (Opus 5.6) in Claude Code. It was given the connector's instructions and its tool exactly as the server sends
 them (runs A to C before the change to titles, D and E after it), and the chat. It couldn't call the tool, so it wrote down the arguments it would send.
 It was told not to guess what a test would like to see, and not to make up lines the chat doesn't support. Claude Code also shows a new Claude the notes
-kept on the account it runs on: each was told to use none of that, and nothing from it is on any of the boards. No agent really ran.
+kept on the account it runs on: each was told to use none of that, and a check by eye against the chat found nothing from it on the boards. No agent really ran.
 
 | Run | What it was told of the day | What the board had |
 | --- | --- | --- |
