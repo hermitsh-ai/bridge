@@ -708,9 +708,11 @@ assert.ok(file("../plugin/README.md").includes("at claude.ai and in Claude's des
 for (const [name, text] of [["privacy", privacyPage], ...everyPage, ["plugin README", file("../plugin/README.md")], ["pack", file("../directory/README.md")]]) {
   assert.ok(!/When Claude(&rsquo;|')s own apps call|when Claude's own apps call|when Claude's apps call/.test(text), name + " still says every Claude app calls from Anthropic");
 }
-// Counts are kept too, so the form is the one place what people write is kept
-assert.ok(privacyPage.includes("is the one place anything you write is kept.") && !privacyPage.includes("the one place anything is kept"), "privacy: the feedback form");
-assert.ok(keeps.includes("is the one place your words are kept:"), "what-it-keeps: the feedback form");
+// Counts are kept too, and so is mail, so the form is the one place on the site where what people write is kept
+assert.ok(privacyPage.includes("is the one place on this site where anything you write is kept.") && !privacyPage.includes("the one place any"), "privacy: the feedback form");
+assert.ok(keeps.includes("is the one place on its site where your words are kept:"), "what-it-keeps: the feedback form");
+// Where the page gives an address to write to, it says where that mail goes
+assert.ok(privacyPage.includes("A message there goes to the owner&rsquo;s own mailbox, which Microsoft hosts, and stays until the owner deletes it. The owner may use Claude to help answer. <a href=\"https://hermitsh.ai/privacy\">hermitsh.ai&rsquo;s privacy page</a> has the rest."), "privacy: what happens to mail");
 for (const [name, text] of everyPage) assert.ok(!text.includes("is the one thing that is kept"), name + ": the feedback form");
 // The plugin adds hermitsh's connector, so the README no longer calls it optional
 assert.ok(boardPage.includes("The plugin also adds hermitsh's Bridge connector, described below. (`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)"), "board-page: the connector is not optional");
@@ -1371,6 +1373,9 @@ const replaced = {
   "If you share it, anyone who can open it can read every line and every reply, and anyone you let interact can send replies, which the board shows as \"You\" whoever wrote them.": "If you share it, anyone who can open it can read every line and every reply.",
   // The page can load a survey the person opens over the board (the wording check)
   "It loads nothing from anywhere else: no fonts, no scripts, no analytics.": "Apart from a survey you open over the board, which is another page on claude.ai, it loads nothing from anywhere else: no fonts, no scripts, no analytics.",
+  // Mail to the support address is kept too, so the form is the one place on the site, not the one place
+  "The hosted connector's feedback form (`/feedback`) is the one place your words are kept: the kind, the words, an address if one is given, and the time, behind a human check.":
+    "The hosted connector's feedback form (`/feedback`) is the one place on its site where your words are kept: the kind, the words, an address if one is given, and the time, behind a human check.",
   // A tick beside each unfinished line is a draft too; a sent reply no longer says the person's words back
   "Replies are drafts until you press \"Send all\".": "Replies, ticks and marked answers are drafts until you press \"Send all\".",
   "Each line keeps its last few replies: \"You, 10:42 AM: ...\" and then \"Waiting for ...\" or Claude's answer.": "Each line shows its last few replies without your words: \"Sent 10:42 AM. Waiting for ...\", then Claude's answer.",
@@ -1581,7 +1586,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "It can do one thing only, show this card: it cannot read your chats or your files.": "It cannot read your chats or your files.",
     "Cloudflare, which runs it, records the time and address of each request, but not what it held.": "Like any host, Cloudflare handles each request, including the address it came from, to deliver it and protect the site, under its own policy.",
     "hermitsh can see each request in Cloudflare's dashboard for about a month, with the IP address it came from, but not what it held.": "In Cloudflare's dashboard, for about a month, hermitsh can see the requests to this site: the address asked for, the time, the IP address and country each came from, the kind of browser and device, and whether it failed.",
-    "The one exception is the feedback form: what you choose to send there is read by hermitsh.": "The feedback form is the one place anything you write is kept.",
+    "The one exception is the feedback form: what you choose to send there is read by hermitsh.": "The feedback form is the one place on this site where anything you write is kept.",
     "In your own browser, the card keeps your unsent replies, the replies you sent from it, and which lines it has shown you.": "Where the chat app allows it, the card keeps a few things in your browser's storage: words you have typed and answers you have marked but not sent, the replies you sent from it, and, for each board, the id and lane of each line, so that next time it can mark what is new or has moved.",
     "hermitsh counts how many people get to each step, from opening this page to seeing a first board: a step name, the time and the full name of the site you came from.": "Each count is the name of the step and the time.",
     "The counts hold nothing about who you are; Cloudflare's request log, above, does.": "The counts hold nothing else: no address, no browser, no text from a board.",
