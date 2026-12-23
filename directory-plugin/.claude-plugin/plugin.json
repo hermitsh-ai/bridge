@@ -1,0 +1,24 @@
+{
+  "name": "hermitsh-bridge",
+  "displayName": "Bridge by hermitsh",
+  "version": "0.1.0",
+  "description": "One status board for any project, as a card in your Claude chat: what needs you first, then who is on the rest. This version keeps no page between chats. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.",
+  "author": {
+    "name": "Woods LLC (hermitsh)",
+    "url": "https://hermitsh.ai"
+  },
+  "homepage": "https://bridge.hermitsh.ai",
+  "repository": "https://github.com/hermitsh-ai/bridge",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://bridge.hermitsh.ai/help",
+  "supportUrl": "https://bridge.hermitsh.ai/help#questions",
+  "privacyPolicyUrl": "https://bridge.hermitsh.ai/privacy",
+  "termsOfServiceUrl": "https://hermitsh.ai/terms",
+  "keywords": [
+    "status",
+    "board",
+    "tracker",
+    "coordination"
+  ]
+}

@@ -5,6 +5,8 @@
 ## What is where
 
 - `plugin/`: the plugin, which is the skill, the board page's template and `.mcp.json`. It is all that gets installed.
+- `directory-plugin/`: a smaller plugin for Claude's plugin directory, which takes a page like the template only from a Verified
+  organization. It shows the board as the card and keeps no page. Installs from GitHub never get it.
 - `card/` and `server/`: the Bridge connector, a Cloudflare Worker. `server/rpc.js` is shared, byte for byte, with
   Answers Are In.
 - `site/`: the connector's own pages (the landing page, help, privacy, feedback, `llms.txt`), its icons, and in `site/img/`

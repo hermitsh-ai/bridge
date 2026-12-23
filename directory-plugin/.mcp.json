@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bridge": {
+      "type": "http",
+      "url": "https://bridge.hermitsh.ai/mcp"
+    }
+  }
+}
