@@ -47,21 +47,7 @@ h2{margin:0;font-weight:400;font-size:30px;line-height:1.15}
 .day{padding-top:46px;padding-bottom:40px}
 .day img{display:block;width:100%;height:auto;margin:24px auto 0}
 .note{margin:18px 0 0;font-size:18px;line-height:1.45;font-style:italic;color:#2e2b25}
-.one{padding-top:52px;padding-bottom:54px}
-.one>div{display:grid;grid-template-columns:minmax(0,1fr) 84px 356px;gap:0 26px;align-items:center}
-blockquote{margin:24px 0 0}
-figure{margin:0}
-blockquote,figure i{position:relative;display:block;z-index:0}
-blockquote{padding:22px 28px 26px;border-radius:7px;font-size:29px;line-height:1.38}
-blockquote::before,figure i::before{content:"";position:absolute;z-index:-1;inset:6px -6px -6px 6px;border:1px solid rgba(21,21,21,.7);border-radius:inherit;background:repeating-linear-gradient(135deg,#5b574e 0 .7px,#f4f0e7 .7px 3px)}
-blockquote::after,figure i::after{content:"";position:absolute;z-index:-1;inset:0;border:1.2px solid var(--ink);border-radius:inherit;background:#faf7f0}
-blockquote span{display:block;margin:0 0 8px;font:500 12px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
-.tail{position:absolute;left:30px;top:calc(100% - 1.4px);width:19px;height:15px}
-.course{width:84px;height:12px;margin-top:58px}
-figure img{display:block;width:100%;height:auto;padding:5px}
-figure .note{font-size:16px;text-wrap:balance}
-.facts{padding-top:44px;padding-bottom:54px;position:relative}
-.facts::before{content:"";position:absolute;left:28px;right:28px;top:0;border-top:1px solid rgba(21,21,21,.25)}
+.facts{padding-top:44px;padding-bottom:54px}
 .facts ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 40px;margin:22px 0 0;padding:0;list-style:none;font-size:18px;line-height:1.42}
 .facts li{position:relative;padding-left:26px;text-wrap:balance}
 .facts li svg{position:absolute;left:0;top:5px}
@@ -85,9 +71,6 @@ footer a{color:inherit}
 .how{margin-top:calc(4*var(--u));margin-bottom:calc(13*var(--u));font-size:calc(13.5*var(--u))}
 .go a{font-size:calc(14.5*var(--u));padding:calc(9*var(--u)) calc(11*var(--u)) calc(8*var(--u))}
 .small{font-size:calc(12*var(--u));margin-top:calc(9*var(--u))}
-.one>div{grid-template-columns:minmax(0,1fr) 48px 300px;gap:0 16px}
-.course{width:48px}
-blockquote{padding:18px 22px 22px;font-size:22px}
 }
 @media (max-width:599px){
 .scene{--u:calc(100cqw/390);height:calc(1830*var(--u))}
@@ -102,12 +85,7 @@ h1{font-size:calc(48*var(--u))}
 .wrap{padding-left:22px;padding-right:22px}
 h2{font-size:27px}
 .day{padding-top:34px;padding-bottom:30px}
-.one{padding-top:36px;padding-bottom:36px}
-.one>div{display:block}
-blockquote{margin-top:20px;padding:16px 20px 20px;font-size:21px}
-.course{display:block;transform:rotate(90deg);width:74px;margin:46px auto 44px}
 .facts{padding-top:34px;padding-bottom:38px}
-.facts::before{left:22px;right:22px}
 .facts ul{grid-template-columns:minmax(0,1fr);margin-top:18px;font-size:17px}
 .more{font-size:17px}
 .end{margin-top:28px}
@@ -126,11 +104,6 @@ footer{padding:14px 22px 22px;text-align:left}
 <div class="band"><section class="day wrap"><h2>The same morning, before and after</h2>
 <picture><source media="(max-width:899px)" srcset="/img/slips-1-stack.svg"><img src="/img/slips-1-side.svg" loading="lazy" alt="On the left, seven messages as they came, scattered: the design chat asks which logo, Maya&rsquo;s draft comes tomorrow, the mailing chat&rsquo;s mail service wants a sign-in, Sam is ringing round about two dates, the printer asks which paper by Thursday, the school&rsquo;s results come by Wednesday, and the caf&eacute; wants the back page. On the right, the board&rsquo;s Needs you lane, with the four that need something from you: pick a logo, sign in to the mail service, choose the paper, and say whether the caf&eacute;&rsquo;s offer can run."></picture>
 <p class="note">Seven messages came in. Four need you.</p></section></div>
-<section class="one wrap"><div>
-<div><h2>One sentence is enough</h2><blockquote><span>You, in Claude</span>Make me a board for my house move: the movers are booked for the 14th, I need to sign the new lease, Sam is packing the kitchen this week.<svg class="tail" viewBox="0 0 16 13" aria-hidden="true"><path d="M1 0v11.5L14 0" fill="#faf7f0" stroke="#151515" stroke-linejoin="round"/></svg></blockquote></div>
-<svg class="course" viewBox="0 0 84 12" aria-hidden="true"><path d="M1 6h10M6 1v10M73 6h10M78 1v10" stroke="#8a2b22" stroke-width=".8"/><circle cx="6" cy="6" r="2" fill="#8a2b22"/><circle cx="78" cy="6" r="2" fill="#8a2b22"/><path d="M16 6h54" stroke="#8a2b22" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0 5"/></svg>
-<figure><i><img src="/img/move-1-light.png" width="1260" height="1923" loading="lazy" alt="A small Bridge board for a house move. One thing needs you: sign the new lease. Sam is packing the kitchen, this week. The movers are waiting on the 14th."></i><figcaption class="note">An example, written for this page. Claude&rsquo;s may differ.</figcaption></figure>
-</div></section>
 <section class="facts wrap"><h2>Before you add it</h2>
 <ul><li><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M1 10h18M10 1v18" stroke="#151515" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#151515"/></svg>Bridge can&rsquo;t read your email, chats or files.</li><li><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M1 10h18M10 1v18" stroke="#151515" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#151515"/></svg>On a Team or Enterprise plan, an owner adds it first.</li><li><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M1 10h18M10 1v18" stroke="#151515" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#151515"/></svg>New and in beta. Remove it any time in Claude.</li></ul>
 <p class="more"><a href="/help{{VIA}}#questions">More answers</a></p>

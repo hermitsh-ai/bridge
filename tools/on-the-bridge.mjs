@@ -1,8 +1,7 @@
-// node tools/on-the-bridge.mjs: makes the two pictures of the card that only the "On the Bridge" page (site/on-the-bridge.html) shows, from
+// node tools/on-the-bridge.mjs: makes the picture of the card that only the "On the Bridge" page (site/on-the-bridge.html) shows, from
 // the real card at /preview?bench, light, at three times its size:
 //   site/img/phone-3-light.png  the made-up newsletter board as a phone shows it, first seen that morning, so "Since you last saw
 //                               it" is true of what it shows. The page's drawing for phones (tools/sky.mjs) is cut to its shape.
-//   site/img/move-1-light.png   a made-up house move, as the sentence on the page gives it
 // On a computer the page shows the front page's own picture, from tools/pictures.mjs. A picture never changes under a name once
 // given out: a new one gets a new number here and on the page.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -14,10 +13,6 @@ const demo = {}; new Function("window", readFileSync(new URL("card/preview-data.
 const today = demo.PREVIEW.toolInput;
 // That morning: two of today's lines were not there yet, and two were still queued
 const morning = { ...today, asOf: "8:05 AM", items: today.items.filter(it => it.id !== "garden-map" && it.id !== "deliver").map(it => it.id === "interview" || it.id === "reader-photos" ? { ...it, lane: "next" } : it) };
-const move = { label: "House move", headline: "One thing needs you.", sub: "The lease is waiting for your signature.", coordinator: "Claude", asOf: "9:20 AM", teams: ["Sam", "Movers"], items: [
-  { id: "lease", lane: "you", title: "Sign the new lease", next: "It needs your signature.", order: 1 },
-  { id: "kitchen", lane: "now", team: "Sam", title: "Pack the kitchen", next: "This week.", order: 1 },
-  { id: "movers", lane: "wait", team: "Movers", title: "Move everything out", waitingOn: "the 14th, when the movers are booked", order: 1 }] };
 // What the stand-in chat shows: each board in turn, one for each "Start again"
 const showing = boards => `(() => { const boards = ${JSON.stringify(boards).replace(/</g, "\\u003c")}; let shown = 0; const now = () => boards[Math.min(shown, boards.length - 1)];
   window.PREVIEW = { name: "Bridge", before: [], get toolInput() { return now(); }, get toolResult() { return { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: now() } }; }, reset: () => { shown++; }, onMessage: () => "" }; })();`;
@@ -28,7 +23,7 @@ try {
   const js = async e => { const r = await cdp("Runtime.evaluate", { expression: `(async () => { ${e} })()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 400)); return r.result.value; };
   await cdp("Page.enable");
   await cdp("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
-  for (const [name, boards, open, w] of [["phone-3-light", [morning, today], "pick-logo", 366], ["move-1-light", [move], "lease", 420]]) {
+  for (const [name, boards, open, w] of [["phone-3-light", [morning, today], "pick-logo", 366]]) {
     const site = await connector(ROOT, { previewData: showing(boards) });
     try {
       await cdp("Emulation.setDeviceMetricsOverride", { width: w + 24, height: 844, deviceScaleFactor: 3, mobile: true });

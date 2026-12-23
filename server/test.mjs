@@ -1196,7 +1196,6 @@ const SITE_PICTURES = {
   "main-3-dark.png": "c23aff7f0d0a04341d3db91ed4fb6266f55d98c29adf91bf88759811a75df690",
   "main-3-light-2x.png": "380e023607067f8d0fa4953a39e2b830e32d03ad197b50be292c740816f1aaea",
   "main-3-light.png": "bb13baa6d80a2dc213e24ca93cb7186ece18908e0bd57975eac9147d8691c68b",
-  "move-1-light.png": "04d3ed1425030936f640c665871fec7d34ed1443d4b101d25ef81b8ad541deda",
   "og-main-2.png": "2c92d39ba1ee51c894b98c5c88ff6a0a050ed6720a9be3d5a0bc1518e6aefd89",
   "og-main-3.png": "c9f213918f8744e40ccdc5c7de8d3c620737d852c2e790c1aebf4bda5823c8a2",
   "og-main-4.png": "266d789b15972c86bb5d73f09c25a07eeb673dc388356a6c14b5dffc608adf36",
@@ -1595,9 +1594,8 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   // Below it, pictures: at most 120 words down to the foot, each fact once, and the rest on /help
   const below = page.slice(page.indexOf('<div class="band">'), page.indexOf("<footer>")).replace(/<[^>]+>/g, " ").replaceAll("&rsquo;", "'"), words = below.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   assert.ok(words <= 120, "On the Bridge has " + words + " words below its first screen; 120 are allowed");
-  for (const bit of ["<li>" + page.match(/<li>(<svg[\s\S]*?<\/svg>)/)[1] + "Bridge can&rsquo;t read your email, chats or files.</li>", "On a Team or Enterprise plan, an owner adds it first.</li>", "New and in beta. Remove it any time in Claude.</li>", '<figcaption class="note">An example, written for this page. Claude&rsquo;s may differ.</figcaption>', '<a href="/help#questions">More answers</a>',
+  for (const bit of ["<li>" + page.match(/<li>(<svg[\s\S]*?<\/svg>)/)[1] + "Bridge can&rsquo;t read your email, chats or files.</li>", "On a Team or Enterprise plan, an owner adds it first.</li>", "New and in beta. Remove it any time in Claude.</li>", '<a href="/help#questions">More answers</a>',
     "An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.", '<a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a>', "© 2026 Woods LLC."]) assert.ok(page.includes(bit), "On the Bridge: " + bit.slice(-80));
-  assert.ok(file("../site/help.html").includes("<b>&ldquo;" + page.match(/<\/span>(Make me a board for my house move:[^<]*)<svg/)[1] + "&rdquo;</b>"), "On the Bridge: the sentence is one /help suggests");
   const helped = file("../site/help.html"), questions = helped.slice(helped.indexOf('id="questions"'));
   for (const bit of ["<b>Can Bridge read my email?</b> No. It can&rsquo;t read your email, your chats or your files.", "<b>What goes on the board?</b> Claude picks the lines from what you tell it, what was already said in the chat and, with your email or calendar connected to Claude, what it finds there too.", "<b>How does it know what the others are doing?</b> It doesn&rsquo;t, unless Claude does.", "<b>How does it know what is new or moved?</b> Where the chat app allows it, the card leaves a note in your own browser", "The connector stores nothing from your board."]) assert.ok(questions.includes(bit), "/help#questions: " + bit);
   const said = page.replace(/<style[\s\S]*?<\/style>/, " ").replace(/<[^>]+>/g, " ");

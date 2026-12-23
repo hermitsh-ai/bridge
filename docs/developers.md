@@ -15,8 +15,8 @@
 - `tools/pictures.mjs`: makes `docs/img/`, the landing page's own pictures in `site/img/`, and its link preview again, from
   made-up content. It needs Edge or Chrome and
   nothing else, and takes several minutes. Deploy the Worker again after anything in `site/` changes.
-- `tools/sky.mjs` and `tools/on-the-bridge.mjs`: make the "On the Bridge" page's drawing, one for each width of window, and its
-  two pictures of the card again. The drawing needs nothing but Node. `tools/page-fit.mjs` checks
+- `tools/sky.mjs` and `tools/on-the-bridge.mjs`: make the "On the Bridge" page's drawing, one for each width of window, the
+  morning's messages, and its picture of the card on a phone again. The drawing needs nothing but Node. `tools/page-fit.mjs` checks
   that the page's words stay clear of the card at every width.
 - `tools/icons.mjs`: makes `site/favicon.ico` (16, 32 and 48 pixels), `site/favicon-32.png` and
   `site/apple-touch-icon.png` (180) again from `site/logo.svg`, through the same headless browser. At 16 pixels the lines are
