@@ -17,7 +17,8 @@
 - `tools/pictures.mjs`: makes `docs/img/`, the landing page's own pictures in `site/img/`, and its link preview again, from
   made-up content. It needs Edge or Chrome and
   nothing else, and takes several minutes. Deploy the Worker again after anything in `site/` changes.
-- `tools/planet-picture.mjs`: the front page's main picture for other pages and posts, the card in front of the great planet.
+- `tools/whole-board.mjs`: the front page's main picture, the whole board at once, from the real card. Then `tools/planet-picture.mjs`: the same in
+  front of the great planet, for other pages and posts.
 - `tools/sky.mjs` and `tools/on-the-bridge.mjs`: make the front page's and the "On the Bridge" page's drawings, one for each width of window, the
   morning's messages, and its picture of the card on a phone again. The drawing needs nothing but Node. `tools/page-fit.mjs` checks
   that the page's words stay clear of the card at every width.

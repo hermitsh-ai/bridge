@@ -12,26 +12,26 @@ let failed = 0;
 try {
   const js = async e => { const r = await cdp("Runtime.evaluate", { expression: `(() => { ${e} })()`, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 400)); return r.result.value; };
   await cdp("Page.enable");
-  // The front page: its words keep their size, and stand clear of the card and of the planet, whose place goes by the card's. The part of the planet that
-  // is not drawn (tools/sky.mjs: left of .08 of its radius past the middle, and below .06 above it) stays behind the card
-  { const least = {}; let sizes = "";
-    await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-    await cdp("Page.navigate", { url: `${site.origin}/` }); await sleep(1500);
-    for (const w of [320, 340, 360, 375, 390, 412, 430, 480, 540, 599, 600, 640, 700, 768, 820, 900, 1000, 1099, 1100, 1180, 1280, 1440, 1680, 1920, 2560]) {
-      await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(120);
-      const r = await js(`const box = e => e.getBoundingClientRect(), card = box(document.querySelector(".card")), g = box(document.querySelector(".globe")), cx = g.left + g.width / 2, cy = g.top + g.height / 2, R = g.width * 430 / 876;
-        const words = [...document.querySelectorAll(".words h1, .words p:not(.go), .go a")].flatMap(e => { if (e.tagName === "A") return [box(e)]; const range = document.createRange(); range.selectNodeContents(e); return [...range.getClientRects()]; });
-        const far = b => Math.hypot(cx - Math.max(b.left, Math.min(cx, b.right)), cy - Math.max(b.top, Math.min(cy, b.bottom))) - R, px = s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
-        return { card: Math.round(card.top - Math.max(...words.map(b => b.bottom))), planet: Math.round(Math.min(...words.map(far))), over: document.documentElement.scrollWidth - innerWidth, hidden: card.right - (cx + .08 * R) > 0 && cy - .06 * R - card.top > 0 && card.bottom > cy + R, size: [px("h1"), px("body"), px("h2")] };`);
-      for (const k of ["card", "planet"]) if (!(k in least) || r[k] < least[k][0]) least[k] = [r[k], w];
-      if (w === 390 || w === 1440) sizes += ` ${w} wide: headline ${r.size[0]}, words ${r.size[1]}, headings ${r.size[2]}.`;
-      if (r.card < 10 || r.planet < 3 || r.over > 0 || !r.hidden || r.size[0] > (w < 600 ? 28 : 40) || r.size[1] > 16) { failed++; console.log(`FAIL / ${w} wide: ${JSON.stringify(r)}`); }
+  // The front page: its first screen is one scene, as high as the window. In windows from a small phone's to a large screen's: the words, the board and the console
+  // stand clear of each other, the whole board ends above the console, the console ends with the window, space is seen on every side of the board, and the words
+  // keep their size and stay in their pane
+  { const seen = [];
+    await cdp("Page.navigate", { url: `${site.origin}/` }); for (let i = 0; i < 200 && !(await js(`return location.pathname === "/" && document.readyState === "complete" && !!document.querySelector(".globe");`).catch(() => false)); i++) await sleep(100);
+    for (const [w, h] of [[320, 568], [360, 640], [360, 740], [375, 667], [390, 760], [412, 830], [430, 860], [540, 720], [599, 900], [600, 900], [768, 960], [820, 1100], [899, 1000], [900, 800], [1024, 700], [1100, 760], [1280, 700], [1366, 680], [1440, 790], [1536, 730], [1680, 900], [1920, 950], [2560, 1300], [3440, 1300]]) {
+      await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+      // The browser may change to another picture of the board a moment after the window changes
+      for (let i = 0; i < 100; i++) { await sleep(60); if (await js(`const i = document.querySelector(".card img"); return innerWidth === ${w} && innerHeight === ${h} && i.complete && i.naturalWidth > 0 && i.currentSrc.includes("whole-1-phone") === ${w < 900};`)) break; } await sleep(80);
+      const r = await js(`const box = e => e.getBoundingClientRect(), $ = q => document.querySelector(q), card = box($(".card")), con = box($(".console")), g = box($(".globe")), R = g.width * 430 / 876, cx = g.left + g.width / 2, cy = g.top + g.height / 2;
+        const words = [...document.querySelectorAll(".words h1, .words p:not(.go), .go a")].flatMap(e => { if (e.tagName === "A") return [box(e)]; const range = document.createRange(); range.selectNodeContents(e); return [...range.getClientRects()]; }), low = [...document.querySelectorAll(".lamps p, .small")].map(box), px = q => parseFloat(getComputedStyle($(q)).fontSize);
+        return { words: Math.round(card.top - Math.max(...words.map(b => b.bottom))), board: Math.round(con.top - card.bottom), end: Math.round(box($(".window")).bottom), side: Math.round(Math.min(card.left, innerWidth - card.right)), planet: cx + R > card.right + 8 && cy - R < card.top - 8 && cy - R > 20, pane: Math.round((innerWidth < 900 ? innerWidth - 8 : innerWidth / 2 - 6) - Math.max(...words.map(b => b.right))), lamps: Math.round(con.bottom - Math.max(...low.map(b => b.bottom))), apart: low.every((a, i) => low.every((b, k) => k <= i || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)), over: document.documentElement.scrollWidth - innerWidth, size: [px("h1"), px(".lead")] };`);
+      const tall = h >= (w < 600 ? 640 : w < 900 ? 800 : 690); seen.push(`${w} x ${h}: ${r.end}`);
+      if (r.words < 8 || r.board < 6 || (tall && r.end > h + 1) || r.side < 20 || !r.planet || r.pane < 0 || r.lamps < 3 || !r.apart || r.over > 0 || r.size[0] > (w < 600 ? 26 : 30) || r.size[1] > 15.5) { failed++; console.log(`FAIL / ${w} x ${h}: ${JSON.stringify(r)}`); }
     }
-    console.log(`/: least room, in pixels: ${Object.entries(least).map(([k, [g, w]]) => `to the ${k} ${g} (at ${w})`).join(", ")}.${sizes}`); }
+    console.log("/: the scene ends, in pixels from the top: " + seen.join(", ")); }
   for (const path of ["/", "/on-the-bridge"]) {
   const least = {};
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await cdp("Page.navigate", { url: `${site.origin}${path}` }); await sleep(1500);
+  await cdp("Page.navigate", { url: `${site.origin}${path}` }); await sleep(300); for (let i = 0; i < 200 && !(await js(`return location.pathname === "${path}" && document.readyState === "complete" && !!document.querySelector(".card");`).catch(() => false)); i++) await sleep(100);
   const widths = []; for (let w = 320; w <= 1920; w += w < 1120 ? 13 : 40) widths.push(w);
   if (path !== "/") for (const w of [...widths, 375, 390, 599, 600, 1099, 1100, 1440].sort((a, b) => a - b)) {
     await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(50);

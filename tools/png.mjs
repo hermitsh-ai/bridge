@@ -29,6 +29,8 @@ export function decodePNG(buf) {
   return { width, height, rgba: out };
 }
 const chunk = (kind, data) => { const head = Buffer.alloc(8); head.writeUInt32BE(data.length); head.write(kind, 4, "latin1"); const tail = Buffer.alloc(4); tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data]))); return Buffer.concat([head, data, tail]); };
+// The first n colours of a picture this file made, the most used first
+export function coloursOf(png, n) { const i = png.indexOf("PLTE", 0, "latin1"), len = png.readUInt32BE(i - 4); return Array.from({ length: Math.min(n, len / 3) }, (_, k) => [...png.subarray(i + 4 + k * 3, i + 7 + k * 3), 255]); }
 export function encodePNG({ width, height }, indices, palette) {
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 3;
   const raw = Buffer.alloc((width + 1) * height);
@@ -68,4 +70,5 @@ export function mapTo(pal, { rgba }) {
   }
   return out;
 }
-export const small = img => { const pal = palette([img]); return encodePNG(img, mapTo(pal, img), pal); };
+// keep: colours that must come out as they are, such as a board's own where a drawing round it has many near them
+export const small = (img, keep = []) => { const pal = [...keep, ...palette([img])].slice(0, 256); return encodePNG(img, mapTo(pal, img), pal); };

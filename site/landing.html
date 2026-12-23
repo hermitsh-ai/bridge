@@ -15,40 +15,53 @@
 <meta name="twitter:title" content="Bridge: everything Claude is running for you, in front of you at once">
 <meta property="og:description" content="Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows. Free.">
 <meta property="og:url" content="{{ORIGIN}}/">
-<meta property="og:image" content="{{ORIGIN}}/img/og-main-7.png">
+<meta property="og:image" content="{{ORIGIN}}/img/og-main-8.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Bridge. Everything Claude is running for you, in front of you at once. Beside the words, a board with made-up content, in front of a great red planet.">
+<meta property="og:image:alt" content="Bridge. Everything Claude is running for you, in front of you at once. Below the words, a whole board with made-up content, in front of a great red planet.">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Bridge", "url": "{{ORIGIN}}/", "description": "Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows. Free.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any (inside Claude and other chat apps that support MCP Apps)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "hermitsh", "url": "https://hermitsh.ai"}}</script>
 <style>
-/* The ship's window: a great planet, and the real card in front of it. The words keep their size on every window; the planet (site/img/globe-1.svg)
-   and the stars (sky-3-stars.svg), both drawn by tools/sky.mjs, are the same two drawings at every width, and the planet's place goes by the card's.
-   The page is always light, as a printed chart is. The pictures are made by tools/pictures.mjs and tools/on-the-bridge.mjs. */
+/* The first screen is one scene, as high as the window it is seen in: a starship's window in panes of glass, space and a planet beyond, the console with a
+   lamp for each open line below, and in the middle of the glass the whole board, the real card full screen. --bw is the board's width: as wide as the
+   window allows, and no wider than lets all of it end above the console. The planet and the struts take their places from it. The board stands on the glass,
+   so what is behind shows through a little. The drawings (globe-2, sky-4-stars, lintel-1, console-2, lamp-1-*) are made by tools/sky.mjs, the board's
+   pictures by tools/whole-board.mjs, the others by tools/pictures.mjs. The page is always light, as a printed chart is. */
 :root{--s:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--m:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;--paper:#f4f0e7;--ink:#151515;--soft:#4d483e;--red:#8a2b22;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--s);font-size:16px;line-height:1.45}
 .wrap{max-width:1096px;margin:0 auto;padding-left:28px;padding-right:28px}
-.window{position:relative;overflow:hidden;padding:30px 0 40px;background:#efe9dc url("/img/sky-3-stars.svg") 50% 0/1920px auto no-repeat;border-bottom:1.5px solid var(--ink)}
-.window::before,.window::after{content:"";position:absolute;left:0;right:0;z-index:1;height:12px;background:repeating-linear-gradient(var(--paper) 0 2px,rgba(21,21,21,.55) 2px 2.6px)}
-.window::before{top:0;border-bottom:1.5px solid var(--ink)} .window::after{bottom:0;border-top:1.5px solid var(--ink)}
-.words{position:relative;z-index:2}
-.name{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:18px;line-height:1}
-.name svg{width:26px;height:26px;border-radius:22%;border:1px solid rgba(21,21,21,.3)}
-h1{max-width:580px;margin:0;font-weight:400;font-size:38px;line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
-.lead{max-width:580px;margin:8px 0 14px}
+.window{--con:104px;--sill:34px;--bw:max(640px,min(1240px,100vw - 210px,(100vh - var(--con) - 254px)*1.96));--r:min(var(--bw)*.37,(100vh - var(--con))*.44);
+position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;min-height:min(100vh,1180px);background:#efe9dc url("/img/sky-4-stars.svg") 50% 0/1920px auto}
+.window::before{content:"";position:absolute;z-index:3;top:0;left:50%;width:max(100%,1920px);height:30px;transform:translateX(-50%);background:url("/img/lintel-1.svg") 50% 0/100% 30px no-repeat}
+.globe{position:absolute;left:calc(50% + var(--bw)*.27 - var(--r));top:calc((100% - var(--con) + 20px)/2 - var(--r));width:calc(var(--r)*2);height:calc(var(--r)*2)}
+.struts i{position:absolute;top:0;bottom:calc(var(--con) - 6px);left:calc(50% + var(--bw)*var(--x) + var(--d,0px) - 6px);width:12px;border:solid var(--ink);border-width:0 1.3px;transform:skewX(var(--a,0deg));will-change:transform;background:linear-gradient(90deg,var(--paper) 2px,#8d877b 2.7px,#8d877b 3.1px,var(--paper) 3.8px 6.4px,#a59e90 7.2px,#ddd5c5 8px)}
+.struts b{display:none}
+.words{position:relative;z-index:2;width:var(--bw);padding:44px 0 14px}
+.name{display:flex;align-items:center;gap:7px;margin:0 0 7px;font-size:16px;line-height:1}
+.name svg{width:23px;height:23px;border-radius:22%;border:1px solid rgba(21,21,21,.3)}
+h1{max-width:min(48%,420px);margin:0;font-weight:400;font-size:clamp(22px,var(--bw)*.0345,28px);line-height:1.1;letter-spacing:-.005em;text-wrap:balance}
+.lead{max-width:46%;margin:6px 0 11px;font-size:15px;line-height:1.35}
 .go{margin:0;display:flex;flex-wrap:wrap;gap:8px}
-.go a,.set,.copy{display:inline-block;padding:9px 13px 8px;border:1.2px solid var(--ink);background:var(--paper);color:var(--ink);font:16px/1.25 var(--s);text-decoration:none;white-space:nowrap}
+.go a,.set,.copy{display:inline-block;padding:8px 13px 7px;border:1.2px solid var(--ink);background:var(--paper);color:var(--ink);font:15.5px/1.25 var(--s);text-decoration:none;white-space:nowrap}
 .go a:first-child,.go a:hover{background:var(--ink);color:var(--paper)}
 .go a:first-child:hover{background:var(--red);border-color:var(--red)}
 .set:hover,.copy:hover{background:var(--ink);color:var(--paper)}
 a:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
-.small{margin:7px 0 0;font-size:13px;color:#3b372f}
-.stage{position:relative;margin-top:22px}
-.globe{position:absolute;right:-368px;top:-312px;width:876px;height:876px;max-width:none}
-.strut{position:absolute;right:388px;top:-400px;bottom:-28px;width:7px;border:solid var(--ink);border-width:0 1px;background:linear-gradient(90deg,var(--paper) 60%,var(--ink) 60% 75%,var(--paper) 75%)}
-.card{position:relative;display:block;padding:5px;border:1.4px solid var(--ink);background:var(--paper);box-shadow:5px 5px 0 -1px #cfc8b9,5px 5px 0 0 var(--ink)}
-.card img{display:block;width:100%;height:auto;aspect-ratio:1040/800;object-fit:cover;object-position:top;border:1px solid var(--ink)}
+.card{position:relative;display:block;width:var(--bw);margin:auto 0;padding:4px;border:1.2px solid var(--ink);background:rgba(255,254,250,.925);box-shadow:inset 0 0 0 2.4px var(--paper),inset 0 0 0 3.1px rgba(21,21,21,.45)}
+.card img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
+.console{flex:none;margin-top:10px;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:100%;height:var(--con);padding-top:var(--sill);background:#efe9dc}
+.console::before{content:"";position:absolute;top:-2px;left:0;right:0;height:var(--sill);background:url("/img/console-2.svg") 50% 0/1920px auto no-repeat}
+.lamps{display:flex;justify-content:space-between;width:var(--bw)}
+.lamps p{--l:min(25px,var(--bw)/43);margin:0;font:500 12.5px/1.2 var(--m);letter-spacing:.04em;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.lamps i{display:block;width:calc(var(--n)*var(--l));height:var(--l);margin-bottom:2px;background:url("/img/lamp-1-off.svg") 0 0/var(--l) var(--l)}
+.lamps .lit{color:var(--red)} .lamps .lit i{background-image:url("/img/lamp-1-lit.svg");animation:glow 2.6s ease-in-out 4}
+@keyframes glow{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.lamps .lit i{animation:none}}
+.small{width:var(--bw);margin:auto 0 7px;font-size:12.5px;line-height:1.3;color:#3b372f}
+/* on a low window the instruments stand at the console's two ends only, beside the lamps; the cut falls between two of them */
+@media (min-width:1240px) and (max-height:879px){.console::after{content:"";position:absolute;z-index:-1;top:-2px;left:0;right:0;bottom:0;background:url("/img/console-2.svg") 50% 0/1920px auto no-repeat;-webkit-mask:linear-gradient(90deg,#000 calc(50% - 549px),transparent 0 calc(50% + 549px),#000 0);mask:linear-gradient(90deg,#000 calc(50% - 549px),transparent 0 calc(50% + 549px),#000 0)}}
+@media (min-width:900px) and (min-height:880px){.window{--con:190px;--sill:121px} .console::before{height:115px}}
 .band{background:#efe9dc;border-top:1.5px solid var(--ink)}
 h2{margin:0;font-weight:400;font-size:25px;line-height:1.2}
 .wrap p{color:#2e2b25}
@@ -72,13 +85,6 @@ figure{margin:0} figure img{display:block;width:100%;height:auto}
 footer{padding:14px 20px 16px;border-top:1.5px solid var(--ink);text-align:center;font-size:13px;line-height:1.5;color:var(--soft)}
 footer p{margin:0 0 4px}
 footer a{color:inherit}
-@media (min-width:600px) and (max-width:1099px){
-.window{padding-top:28px}
-h1,.lead,.small{max-width:calc(100% - 290px)}
-h1{font-size:clamp(28px,3.6vw,38px)}
-.globe{--r:calc(110px + 20vw);width:calc(2*var(--r));height:calc(2*var(--r));right:calc(40px - var(--r));top:calc(50px - var(--r))}
-.strut{display:none}
-}
 @media (max-width:899px){
 .say{grid-template-columns:minmax(0,1fr)}
 .loop{max-width:360px}
@@ -86,13 +92,6 @@ h1{font-size:clamp(28px,3.6vw,38px)}
 @media (max-width:599px){
 body{font-size:15.5px}
 .wrap{padding-left:16px;padding-right:16px}
-.window{padding:26px 0 32px}
-.stage{margin-top:120px}
-.card img{aspect-ratio:auto}
-h1{font-size:27px}
-.lead{margin:7px 0 12px}
-.globe{width:392px;height:392px;right:-46px;top:-117px}
-.strut{display:none}
 h2{font-size:21px}
 .say{padding-top:28px;padding-bottom:22px}
 .say .msg{font-size:16px}
@@ -101,22 +100,46 @@ h2{font-size:21px}
 .lasting picture{margin-top:14px}
 footer{padding:12px 16px 18px;text-align:left}
 }
+/* The board in two columns, for a phone and a narrow window: one pane for the words, two below it */
+@media (max-width:899px){
+.window{--con:116px;--sill:30px;--bw:max(250px,min(660px,100vw - 60px,(100vh - var(--con) - 290px)*1.03));--r:calc(var(--bw)*.44)}
+.words{width:auto;padding:36px 16px 14px;align-self:stretch}
+h1{max-width:none;font-size:25px}
+.lead{max-width:none;font-size:14.5px;margin:5px 0 10px}
+.globe{left:calc(50% + var(--bw)*.14 - var(--r));top:auto;bottom:calc(var(--con) + var(--bw)*.31)}
+.struts{--bar:calc(var(--con) + var(--bw)*.975 + 62px)}
+.struts b{position:absolute;display:block;left:0;right:0;bottom:var(--bar);height:9px;border:solid var(--ink);border-width:1.2px 0;background:linear-gradient(var(--paper) 2.5px,#a59e90 3.4px,var(--paper) 4.2px)}
+.struts i:first-child{top:auto;height:calc(var(--bar) - var(--con) + 6px)}
+.card{margin:auto 0 10px;padding:3px}
+.lamps{flex-wrap:wrap;justify-content:flex-start;gap:5px 14px;width:auto;padding:0 16px;align-self:stretch}
+.lamps p{--l:min(13px,(100vw - 46px)/21);font-size:10.5px;letter-spacing:.02em}
+.small{width:auto;align-self:stretch;margin:auto 16px 7px;font-size:12px}
+}
+@media (max-width:350px){.window{--con:132px}}
+@media (max-width:899px) and (max-height:699px){.struts b,.struts i:first-child{display:none}}
+@media (min-width:600px) and (max-width:899px){
+.words,.lamps,.small{align-self:center;width:var(--bw);padding-left:0;padding-right:0;margin-left:0;margin-right:0}
+h1{font-size:30px}
+.lamps p{--l:15px;font-size:11.5px}
+.lamps{gap:5px 16px}
+}
 </style>
 </head>
 <body>
 <main>
-<div class="window"><div class="wrap">
+<div class="window">
+<img class="globe" src="/img/globe-2.svg" width="876" height="876" alt=""><div class="struts" aria-hidden="true"><i style="--x:0"></i><i style="--x:-.5;--d:-44px;--a:3deg"></i><i style="--x:.5;--d:44px;--a:-3deg"></i><i style="--x:-.95;--d:-44px;--a:6deg"></i><i style="--x:.95;--d:44px;--a:-6deg"></i><b></b></div>
 <div class="words"><p class="name"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#f3efe6"/><g transform="translate(0 -13)"><path d="M72 286L124 112H388L440 286Z" fill="none" stroke="#151515" stroke-width="22" stroke-linejoin="round"/><path d="M190 286A66 66 0 0 1 322 286Z" fill="#8a2b22" stroke="#8a2b22" stroke-width="22" stroke-linejoin="round"/><path d="M128 356H384M184 426H328" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/></g></svg><span>Bridge</span></p><h1>Everything Claude is running for&nbsp;you, in&nbsp;front of you at&nbsp;once.</h1>
-<p class="lead">Ask the Claude chat that runs the work. The board shows what that chat knows.</p><p class="go"><a href="/preview{{VIA}}">Try a sample board</a><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a></p><p class="small">Free, with a Claude account. In beta. Made-up content.</p></div>
-<div class="stage"><img class="globe" src="/img/globe-1.svg" width="876" height="876" alt=""><i class="strut"></i>
-<a class="card" href="/preview{{VIA}}#full"><picture><source media="(max-width:599px)" srcset="/img/phone-5-light.png" width="1098" height="3639"><img src="/img/main-5-light.png" srcset="/img/main-5-light.png 1040w, /img/main-5-light-2x.png 2080w" sizes="(min-width: 1100px) 1026px, 95vw" width="1040" height="846" alt="A Bridge board for a made-up launch of a booking site, run by twelve Claude agents. Needs you has four lines, and the third is open: how late can people cancel for free, with three answers and Claude&rsquo;s pick marked. Working now has 16, Waiting on has 6 and says on what, Queued has 5, Runs on its own has 6 and Done has 35."></picture></a></div>
-</div></div>
+<p class="lead">Ask the Claude chat that runs the work. The board shows what that chat knows.</p><p class="go"><a href="/preview{{VIA}}">Try a sample board</a><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a></p></div>
+<a class="card" href="/preview{{VIA}}#full"><picture><source media="(max-width:899px)" srcset="/img/whole-1-phone.png" width="1656" height="1602"><img src="/img/whole-1.png" srcset="/img/whole-1.png 1240w, /img/whole-1-2x.png 2480w" sizes="(min-width: 1531px) 1224px, 76vw" width="1240" height="616" alt="A Bridge board for a made-up launch of a booking site, run by twelve Claude agents. Every lane is in view: Needs you has 4 lines, Working now has 16, Waiting on has 6 and says on what, Queued has 5, Runs on its own has 6 and Done has 35."></picture></a>
+<div class="console"><div class="lamps" aria-hidden="true"><p class="lit" style="--n:4"><i></i>Needs you</p><p style="--n:16"><i></i>Working now</p><p style="--n:6"><i></i>Waiting on</p><p style="--n:5"><i></i>Queued</p><p style="--n:6"><i></i>Runs on its own</p></div><p class="small">Free, with a Claude account. In beta. Made-up content.</p></div>
+</div>
 <section class="say wrap">
 <div><h2><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a>, then say:</h2><p class="msg" id="msg">Show me a Bridge board: everything you and your agents are on, with what needs me first.</p><button class="copy" type="button" data-copy="msg">Copy</button><p class="only-phone">Use your browser, not the Claude app.</p><p>No agents? <a href="/start" target="_blank" rel="noopener">Start with your week</a>. Stuck? <a href="/help{{VIA}}#no-board">Help</a>.</p></div>
 <figure class="loop" data-moving="gif" style="--shape:1008/1216"><picture hidden><img data-src="/img/loop-6-still-light.png" width="1008" height="1216" alt="A board; then one of its lines, open, with three answers and Claude&rsquo;s pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."></picture><noscript><img loading="lazy" src="/img/loop-6-still-light.png" width="1008" height="1216" alt="A board; then one of its lines, open, with three answers and Claude&rsquo;s pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."></noscript><div class="under-loop"><span>Made-up.</span><button type="button" hidden>Pause</button></div></figure>
 </section>
 <div class="band"><section class="lasting wrap"><div><h2>The board page</h2><p>A private page that lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>
-<picture><source media="(max-width:599px)" srcset="/img/two-page-2.png" width="1120" height="1240"><img src="/img/page-1-light.png" loading="lazy" width="2400" height="2092" alt="The board page in a browser: when it last changed, what is new since you last looked, a box to tell the coordinating chat something, and what needs you, each line with a tick, and the other lanes beside it."></picture></section></div>
+<picture><img src="/img/page-1-light.png" loading="lazy" width="2400" height="2092" alt="The board page in a browser: when it last changed, what is new since you last looked, a box to tell the coordinating chat something, and what needs you, each line with a tick, and the other lanes beside it."></picture></section></div>
 </main>
 <footer>
 <p>The connector stores nothing from your board.</p>

@@ -1,7 +1,8 @@
 // node tools/sky.mjs: draws the star chart behind the "On the Bridge" page (site/on-the-bridge.html) again, one drawing for each width of
 // window, so a visitor loads one: site/img/sky-1-wide.svg, sky-1-middle.svg and sky-2-phone.svg; and for the front page (site/landing.html), whose words keep
-// their size on every window, the great planet (globe-1.svg) and the stars behind it (sky-3-stars.svg). It needs nothing but Node, and draws the same thing every
-// time. `node tools/sky.mjs picture <folder>` writes only the drawings for tools/planet-picture.mjs. The card's place in each drawing is the page's own: move one and the other must follow. Give a changed drawing a new number.
+// their size on every window, the great planet (globe-2.svg), the stars behind it (sky-4-stars.svg) and the
+// console below (console-2.svg). It needs nothing but Node, and draws the same thing every
+// time. The card's place in each drawing is the page's own: move one and the other must follow. Give a changed drawing a new number.
 import { readFileSync, writeFileSync } from "node:fs";
 const INK = "#151515", RED = "#8a2b22", PAPER = "#f4f0e7", DESK = "#efe9dc", BR = "#857d6c";
 const f = n => String(+n.toFixed(2)), f1 = n => String(+n.toFixed(1));
@@ -17,7 +18,7 @@ const dots = (list, col = INK) => { const by = {}; for (const [x, y, r] of list)
 const L = (v => { const n = Math.hypot(...v); return v.map(c => c / n); })([-.70, -.66, .06]);
 // the same outline in fewer characters: each point as its distance from the one before, for a planet that fills the window
 const tight = (pts, per) => { let px = 0, py = 0; const n = v => { const s = String(Math.abs(v) / per).replace(/^0\./, "."); return (v < 0 ? "-" : "") + s; }; return pts.map((p, i) => { const [x, y] = p.split(" ").map(v => Math.round(v * per)), dx = x - px, dy = y - py; px = x; py = y; return i ? (i === 1 ? "l" : dx < 0 ? "" : " ") + n(dx) + (dy < 0 ? "" : " ") + n(dy) : `M${n(x)} ${n(y)}`; }).join("") + "z"; };
-function globe({ cx, cy, r, step = 2.3, tilt = -34, nod = 26, box, wmax = 1.5, cross = true, ink = RED, hide, per = 100 }) {
+function globe({ cx, cy, r, step = 2.3, tilt = -34, nod = 26, box, wmax = 1.5, cross = true, ink = RED, hide, per = 10 }) {
   const cut = (tiltDeg, nodDeg, gap, width) => {
     const t = tiltDeg * D, n = nodDeg * D, a = [Math.sin(t) * Math.cos(n), -Math.cos(t) * Math.cos(n), Math.sin(n)];
     let u = [Math.cos(t), Math.sin(t), 0]; const v = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]];
@@ -95,7 +96,7 @@ function scene(o) {
     for (const [x, y, m, l, dx, dy] of o.stars) { const a = [0, 7.5, 5, 0][m]; if (a) c += `M${x - a} ${y}h${2 * a}M${x} ${y - a}v${2 * a}`; list.push([x, y, [0, 1.8, 1.4, 1.05][m]]); if (l) t += `<text x="${x + (dx ?? 6)}" y="${y + (dy ?? -5.5)}">${l}</text>`; }
     S += `<path d="${ln}" fill="none" stroke="${INK}" stroke-width=".5" opacity=".45"/><path d="${c}" fill="none" stroke="${INK}" stroke-width=".5"/>${dots(list)}<g ${SERIF} font-style="italic" font-size="10" fill="${INK}" opacity=".85">${t}</g>`; }
   // planet and moon
-  S += `<g clip-path="url(#${id}c)">${globe({ ...P, box: [Math.max(0, P.cx - P.r) - 6, 0, W + 6, H], hide: P.hide && V })}${C(P.cx, P.cy, P.r + 5, `fill="none" stroke="${INK}" stroke-width=".4" opacity=".4"`)}</g>` + globe({ cx: M.x, cy: M.y, r: M.r, step: 1.7, wmax: .8, tilt: -20, ink: INK, box: [0, 0, W, H], cross: false });
+  S += `<g clip-path="url(#${id}c)">${globe({ ...P, box: [Math.max(0, P.cx - P.r) - 6, 0, W + 6, H] })}${C(P.cx, P.cy, P.r + 5, `fill="none" stroke="${INK}" stroke-width=".4" opacity=".4"`)}</g>` + globe({ cx: M.x, cy: M.y, r: M.r, step: 1.7, wmax: .8, tilt: -20, ink: INK, box: [0, 0, W, H], cross: false });
   // lintel, slender struts (only ever behind the card), sill, hood, console
   let lin = ""; for (const [dy, w] of [[-9, .4], [-6.6, .4], [-4.4, .45], [-2.4, .5]]) lin += `<path d="M${HEAD.d(dy)}" stroke-width="${w}"/>`;
   S += (o.struts || []).map(x => `<rect x="${x - 3.5}" y="0" width="7" height="${f(SILL.y(x))}" fill="${PAPER}" stroke="${INK}" stroke-width=".7"/><path d="M${x + 1.4} 0V${f(SILL.y(x))}" stroke="${INK}" stroke-width=".45"/>`).join("");
@@ -134,21 +135,25 @@ const middle = scene({ id: "m", W: 720, H: MH, x0: 360, head: [16, -.00003], sil
   stars: [[336, 52, 2, "α"], [346, 112, 3], [44, 904, 1, "γ"], [124, 938, 2, "δ", 8, 10], [206, 898, 2, "ε"], [292, 944, 3], [376, 904, 2, "ζ"], [452, 934, 3]], lines: [[0, 1], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]],
   plates: [["CIRCUITS", KIT.circuits(0)], ["TRIM", KIT.trim()], ["HELM", KIT.helm()], ["KEYS", KIT.keys()], ["CIRCUITS", KIT.circuits(8)]].map((n, i) => [285 + (i - 2) * 157, 23, ...n]) });
 
-// ── the front page: the great planet rises behind the card, which is the real one. What the card hides is not drawn ──
+// ── the front page: a great planet, the stars, the window's upper edge, the console and its lamps, each by itself ──
 const front = {
-  // the planet by itself. The card always hides its lower left, on every width of window, so that part is not drawn
-  globe: (() => { const r = 430, c = r + 8; return `<svg viewBox="0 0 ${2 * c} ${2 * c}" xmlns="http://www.w3.org/2000/svg">${globe({ cx: c, cy: c, r, step: 2.85, wmax: 2, per: 10, box: [0, 0, 2 * c, 2 * c], hide: { x: -99, y: c - r * .06, w: 99 + c + r * .08, h: 3 * r } })}${C(c, c, r + 5, `fill="none" stroke="${INK}" stroke-width=".4" opacity=".4"`)}</svg>`; })(),
+  // the planet by itself, all of it: it shows through the board
+  globe: (() => { const r = 430, c = r + 8; return `<svg viewBox="0 0 ${2 * c} ${2 * c}" xmlns="http://www.w3.org/2000/svg">${globe({ cx: c, cy: c, r, step: 2.85, wmax: 2, box: [0, 0, 2 * c, 2 * c], hide: { x: -9, y: -9, w: 0, h: 0 } })}${C(c, c, r + 5, `fill="none" stroke="${INK}" stroke-width=".4" opacity=".4"`)}</svg>`; })(),
   // the stars, 1920 across and shown from the middle; none where the words stand
-  stars: scene({ id: "S", W: 1920, H: 1240, x0: 960, head: [-60, 0], sill: [1400, 0], edge: [1420, 0], P: { cx: -900, cy: -900, r: 1, step: 2 }, M: { x: 318, y: 486, r: 18 }, title: [[424, 0, 1164, 276]], pole: { x: 660, y: -760, r0: 900, r1: 2220, dr: 132, da: 8 }, dust: [-40, 1190, 560, 330, 90, 2600], field: 2100, tick: 8.2, seed: 5,
+  stars: scene({ id: "S", W: 1920, H: 1240, x0: 960, head: [-60, 0], sill: [1400, 0], edge: [1420, 0], P: { cx: -900, cy: -900, r: 1, step: 2 }, M: { x: 318, y: 486, r: 18 }, title: [[270, 0, 1164, 276]], pole: { x: 660, y: -760, r0: 900, r1: 2220, dr: 132, da: 8 }, dust: [-40, 1190, 560, 330, 90, 2600], field: 2100, tick: 8.2, seed: 5,
     stars: [[298, 640, 2, "α"], [368, 706, 2, "β"], [310, 792, 1, "γ", 9, 13], [390, 852, 3], [292, 930, 2, "δ"], [362, 1010, 2, "ε"], [306, 1096, 3, "ζ"], [1540, 948, 2, "η"], [1624, 1002, 1, "θ", -13, 15], [1550, 1082, 2, "ι"], [1632, 1136, 3], [96, 300, 2, "κ"], [170, 372, 3], [120, 470, 2, "λ"], [1788, 760, 2, "μ"], [1836, 846, 3]],
     lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [7, 8], [8, 9], [9, 10], [11, 12], [12, 13], [14, 15]], plates: [] }),
-  // no words beside it: the picture for other pages and posts (tools/planet-picture.mjs)
-  picture: (() => { const w = 1040, x = 62, y = 112, h = w * RATIO, sill = Math.round(y + h + 40); return scene({ id: "Q", W: 1440, H: sill + 46, x0: 720, head: [19, -.000012], sill: [sill, .00003], edge: [sill + 17, .00005], V: { x: x - 10, y: y - 10, w: w + 20, h: h + 20, p: 10 },
-    P: { cx: 1064, cy: 470, r: 440, step: 2.85, wmax: 2, hide: true }, M: { x: 150, y: 60, r: 17 }, title: [], struts: [], pole: { x: 420, y: -760, r0: 900, r1: 1900, dr: 132, da: 8 }, dust: [900, 1010, 1500, 900, 60, 700], field: 1500, tick: 8.2, seed: 5, stars: [[330, 70, 2, "α"], [420, 46, 3], [520, 74, 2, "β"], [1330, 938, 2, "γ"], [1398, 900, 3]], lines: [[0, 1], [1, 2], [3, 4]], plates: [] }); })(),
-  // and the same for a phone, tall
-  phone: (() => { const y = 592, sill = Math.round(y + ph + 40), H = sill + 118; return scene({ id: "P", W: 390, H, x0: 195, head: [14, -.00006], sill: [sill, .00016], edge: [sill + 12, .0003], V: { x: px - 6, y: y - 6, w: pw + 12, h: ph + 12, p: 6, g: .6 },
-    P: { cx: 232, cy: 640, r: 206, step: 2.1, wmax: 1.5, hide: true }, M: { x: 352, y: 62, r: 12 }, title: [[4, 40, 330, 92], [4, 92, 386, 392]], pole: { x: 130, y: -500, r0: 560, r1: 2480, dr: 120, da: 8 }, dust: [-20, sill + 10, 420, sill - 60, 40, 200], field: 1500, tick: 7, seed: 9, stars: [[262, 34, 2, "α"], [310, 44, 3]], lines: [[0, 1]],
-    plates: [["TRIM", KIT.trim()], ["HELM", KIT.helm()], ["KEYS", KIT.keys()]].map((n, i) => [120 + (i - 1) * 157, 24, ...n]) }); })() };
+  // the window's upper edge, bent as the sill is, 1920 across and shown from the middle
+  "lintel-1": (() => { const y = 27, q = d => `0 ${f(y - d)}Q960 ${f(y - 17 - d)} 1920 ${f(y - d)}`; return `<svg viewBox="0 0 1920 30" xmlns="http://www.w3.org/2000/svg"><path d="M${q(0)}V0H0Z" fill="${PAPER}"/><g fill="none" stroke="${INK}">${[[0, 1.4], [2.6, .5], [5, .45], [7.6, .4], [10.6, .35]].map(([d, w]) => `<path d="M${q(d)}" stroke-width="${w}"/>`).join("")}</g></svg>`; })(),
+  // a lamp, dark and lit
+  ...Object.fromEntries([["lamp-1-off", 0], ["lamp-1-lit", 1]].map(([name, lit]) => { let knurl = "", cut = "", ring = "";
+    for (let i = 0; i < 36; i++) { const t = i * 10 * D; knurl += `M${f(15 + 8.7 * Math.cos(t))} ${f(15 + 8.7 * Math.sin(t))}L${f(15 + 10.1 * Math.cos(t))} ${f(15 + 10.1 * Math.sin(t))}`; }
+    for (let i = -6; i <= 6; i++) { const o = i * .95, h = Math.sqrt(Math.max(0, 33 - o * o)); if (o > (lit ? 1.2 : -1.5)) cut += `M${f(15 + o * .707 - h * .707)} ${f(15 + o * .707 + h * .707)}L${f(15 + o * .707 + h * .707)} ${f(15 + o * .707 - h * .707)}`; }
+    if (lit) for (const [r, n, w] of [[12.4, 30, .45], [14.2, 36, .3]]) for (let i = 0; i < n; i++) { const t = (i + (n === 36 ? .5 : 0)) * 2 * Math.PI / n; ring += C(15 + r * Math.cos(t), 15 + r * Math.sin(t), w); }
+    return [name, `<svg viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg"><g fill="${RED}" opacity=".8">${ring}</g>${C(15.7, 16, 10.4, `fill="${INK}" opacity=".28"`)}${C(15, 15, 10.4, `fill="${PAPER}" stroke="${INK}" stroke-width=".8"`)}<path d="${knurl}" stroke="${INK}" stroke-width=".45"/>${C(15, 15, 8.2, `fill="#ddd5c4" stroke="${INK}" stroke-width=".6"`)}${C(15, 15, 6.7, `fill="${lit ? "#9c2f25" : "#cfc7b5"}" stroke="${INK}" stroke-width=".8"`)}<path d="${cut}" stroke="${lit ? "#5a1711" : INK}" stroke-width=".42" opacity="${lit ? .9 : .5}"/><path d="M10.8 13.6A4.7 4.7 0 0 1 14.2 10.5" fill="none" stroke="#fffaf0" stroke-width="${lit ? 1.25 : .95}" stroke-linecap="round" opacity="${lit ? .95 : .8}"/>${C(16.1, 10.3, .5, `fill="#fffaf0"`)}</svg>`]; })),
+  // the console under the window, 1920 across and shown from the middle
+  "console-2": scene({ id: "K", W: 1920, H: 116, x0: 960, head: [-60, 0], sill: [2, .000007], edge: [14, .000012], P: { cx: -900, cy: -900, r: 1, step: 2 }, M: { x: -900, y: -900, r: 1 }, title: [], pole: { x: 0, y: -9000, r0: 10, r1: 9, dr: 1, da: 200 }, dust: [0, 0, 1, 1, 1, 0], field: 0, tick: 8.2, stars: [], lines: [], plates: [...names, ...names.slice(1, 4)].map((n, i) => [960 - 75 + (i - 6) * 157, 20, ...n]) })
+};
 
 // ── the same morning, before and after: twelve agents' reports as they came, and the lane they become. Two drawings: side by side, and stacked for a phone ──
 const HAIR = `fill="none" stroke="${INK}" stroke-width=".4"`, esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -202,9 +207,9 @@ const stack = morning({ id: "t", W: 346, size: 15, small: 10.5, h: 53, stars: 19
   lane: { x: 1, y: 788, w: 339, pad: 13, size: 15, small: 11, gap: 17, wrap: 36 },
   course: from => { const x = 335, ys = from.map(b => b.y + b.h - 21).sort((a, b) => a - b); return { d: `M${x} ${ys[0] + 9}V778`, stars: ys.map(y => [x, y]) }; } });
 
-if (process.argv[2] === "picture") { writeFileSync(process.argv[3] + "/wide.svg", front.picture); writeFileSync(process.argv[3] + "/phone.svg", front.phone); process.exit(0); }
-for (const [name, svg] of [["1-wide", wide], ["1-middle", middle], ["2-phone", phone], ["3-stars", front.stars]]) writeFileSync(new URL(`../site/img/sky-${name}.svg`, import.meta.url), svg.replace(/^<svg class="[^"]*"/, "<svg").replace(' aria-hidden="true"', ""));
-writeFileSync(new URL("../site/img/globe-1.svg", import.meta.url), front.globe);
-console.log("wrote site/img/sky-1-wide.svg, sky-1-middle.svg and sky-2-phone.svg, and the front page's sky-3-stars.svg and globe-1.svg");
+for (const [name, svg] of [["1-wide", wide], ["1-middle", middle], ["2-phone", phone], ["4-stars", front.stars]]) writeFileSync(new URL(`../site/img/sky-${name}.svg`, import.meta.url), svg.replace(/^<svg class="[^"]*"/, "<svg").replace(' aria-hidden="true"', ""));
+writeFileSync(new URL("../site/img/globe-2.svg", import.meta.url), front.globe);
+for (const n of ["console-2", "lintel-1", "lamp-1-off", "lamp-1-lit"]) writeFileSync(new URL(`../site/img/${n}.svg`, import.meta.url), front[n]);
+console.log("wrote site/img/sky-1-wide.svg, sky-1-middle.svg and sky-2-phone.svg, and the front page's sky-4-stars.svg, globe-2.svg, console-2.svg, lintel-1.svg, lamp-1-off.svg and lamp-1-lit.svg");
 for (const [name, svg] of [["side", side], ["stack", stack]]) writeFileSync(new URL(`../site/img/slips-2-${name}.svg`, import.meta.url), svg);
 console.log("wrote site/img/slips-2-side.svg and -stack");

@@ -34,6 +34,7 @@ import ogMain4 from "../site/img/og-main-4.png";
 import ogMain5 from "../site/img/og-main-5.png";
 import ogMain6 from "../site/img/og-main-6.png";
 import ogMain7 from "../site/img/og-main-7.png";
+import ogMain8 from "../site/img/og-main-8.png";
 import loop5Light from "../site/img/loop-5-light.gif";
 import loop5Dark from "../site/img/loop-5-dark.gif";
 import still5Light from "../site/img/loop-5-still-light.png";
@@ -46,6 +47,8 @@ import twoPage2 from "../site/img/two-page-2.png";
 import page1 from "../site/img/page-1-light.png";
 import planet1 from "../site/img/planet-1.png";
 import planet1Phone from "../site/img/planet-1-phone.png";
+import planet2 from "../site/img/planet-2.png";
+import planet2Phone from "../site/img/planet-2-phone.png";
 import post1 from "../site/img/post-1.png";
 import phone3Light from "../site/img/phone-3-light.png";
 import phone4Light from "../site/img/phone-4-light.png";
@@ -57,6 +60,15 @@ import sky1Phone from "../site/img/sky-1-phone.svg";
 import sky2Phone from "../site/img/sky-2-phone.svg";
 import sky3Stars from "../site/img/sky-3-stars.svg";
 import globe1 from "../site/img/globe-1.svg";
+import sky4Stars from "../site/img/sky-4-stars.svg";
+import globe2 from "../site/img/globe-2.svg";
+import lintel1 from "../site/img/lintel-1.svg";
+import console2 from "../site/img/console-2.svg";
+import lampOff1 from "../site/img/lamp-1-off.svg";
+import lampLit1 from "../site/img/lamp-1-lit.svg";
+import whole1 from "../site/img/whole-1.png";
+import whole1x2 from "../site/img/whole-1-2x.png";
+import whole1Phone from "../site/img/whole-1-phone.png";
 import slips1Side from "../site/img/slips-1-side.svg";
 import slips1Stack from "../site/img/slips-1-stack.svg";
 import slips2Side from "../site/img/slips-2-side.svg";
@@ -106,6 +118,7 @@ const files = {
   "/img/og-main-5.png": { body: ogMain5, type: "image/png" },
   "/img/og-main-6.png": { body: ogMain6, type: "image/png" },
   "/img/og-main-7.png": { body: ogMain7, type: "image/png" },
+  "/img/og-main-8.png": { body: ogMain8, type: "image/png" },
   "/img/loop-5-light.gif": { body: loop5Light, type: "image/gif" },
   "/img/loop-5-dark.gif": { body: loop5Dark, type: "image/gif" },
   "/img/loop-5-still-light.png": { body: still5Light, type: "image/png" },
@@ -118,6 +131,8 @@ const files = {
   "/img/page-1-light.png": { body: page1, type: "image/png" },
   "/img/planet-1.png": { body: planet1, type: "image/png" },
   "/img/planet-1-phone.png": { body: planet1Phone, type: "image/png" },
+  "/img/planet-2.png": { body: planet2, type: "image/png" },
+  "/img/planet-2-phone.png": { body: planet2Phone, type: "image/png" },
   "/img/post-1.png": { body: post1, type: "image/png" },
   "/img/phone-3-light.png": { body: phone3Light, type: "image/png" },
   "/img/phone-4-light.png": { body: phone4Light, type: "image/png" },
@@ -129,6 +144,15 @@ const files = {
   "/img/sky-2-phone.svg": { body: sky2Phone, type: "image/svg+xml" },
   "/img/sky-3-stars.svg": { body: sky3Stars, type: "image/svg+xml" },
   "/img/globe-1.svg": { body: globe1, type: "image/svg+xml" },
+  "/img/sky-4-stars.svg": { body: sky4Stars, type: "image/svg+xml" },
+  "/img/globe-2.svg": { body: globe2, type: "image/svg+xml" },
+  "/img/lintel-1.svg": { body: lintel1, type: "image/svg+xml" },
+  "/img/console-2.svg": { body: console2, type: "image/svg+xml" },
+  "/img/lamp-1-off.svg": { body: lampOff1, type: "image/svg+xml" },
+  "/img/lamp-1-lit.svg": { body: lampLit1, type: "image/svg+xml" },
+  "/img/whole-1.png": { body: whole1, type: "image/png" },
+  "/img/whole-1-2x.png": { body: whole1x2, type: "image/png" },
+  "/img/whole-1-phone.png": { body: whole1Phone, type: "image/png" },
   "/img/slips-1-side.svg": { body: slips1Side, type: "image/svg+xml" },
   "/img/slips-1-stack.svg": { body: slips1Stack, type: "image/svg+xml" },
   "/img/slips-2-side.svg": { body: slips2Side, type: "image/svg+xml" },
