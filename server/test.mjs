@@ -461,15 +461,17 @@ const started = await go("/start");
 assert.equal(started.status, 302);
 assert.equal(started.headers.get("location"), "https://claude.ai/new?q=" + encodeURIComponent(FIRST_PROMPT));
 await go("/preview");
+const tried = await go("/add/tried");   // the same button at the end of a finished try on /preview, counted apart
+assert.deepEqual([tried.status, tried.headers.get("location")], [302, "https://claude.ai/directory/bridge-hermitsh"], "and it opens the same page in Claude");
 const mcpCall = body => go("/mcp", { method: "POST", body: JSON.stringify(body) });
 await mcpCall({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
 await mcpCall({ jsonrpc: "2.0", id: 2, method: "tools/list" });
 await mcpCall({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "show_board", arguments: { label: "L", items: [{ id: "a", lane: "you", title: "t" }] } } });
 await mcpCall({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "show_board", arguments: { items: [] } } });
 await go("/add", { method: "HEAD" });
-assert.deepEqual(steps.map(p => p.blobs[0]), ["add", "start", "preview", "initialize", "card"], "one count per step; failed calls and HEAD are not counted");
+assert.deepEqual(steps.map(p => p.blobs[0]), ["add", "start", "preview", "add-tried", "initialize", "card"], "one count per step; failed calls and HEAD are not counted");
 for (const p of steps) assert.deepEqual(Object.keys(p).sort(), ["blobs", "doubles", "indexes"]), assert.equal(p.blobs.length, ["initialize", "card"].includes(p.blobs[0]) ? 2 : 3, "a count holds the step, where it came from and, for a browser, the label on the link: nothing else");
-assert.deepEqual(steps.map(p => p.blobs[1]), ["direct", "direct", "direct", "", ""], "browser steps say where they came from; Claude's steps leave it empty");
+assert.deepEqual(steps.map(p => p.blobs[1]), ["direct", "direct", "direct", "direct", "", ""], "browser steps say where they came from; Claude's steps leave it empty");
 
 // Page views: a person's browser counts once; crawlers, tools, link previews, prefetches and HEAD count nothing
 steps.length = 0;
@@ -532,6 +534,7 @@ steps.length = 0;
   assert.ok(help.includes('<link rel="canonical" href="https://x.test/help">'), "help's canonical address stays without the label");
   const preview = await page("/preview?via=itch");
   assert.ok(preview.includes('href="/?via=itch#add"') && preview.includes('href="/?via=itch"'), "the preview passes the label back to the main page, and from there to Add");
+  assert.equal(preview.split('href="/add/tried?via=itch"').length, 3, "and on to both of its Add buttons after a finished try");
   // Landing, then help, then Add: the press still has the label
   assert.deepEqual(await counted("/add?via=itch", { headers: { referer: "https://bridge.hermitsh.ai/help?via=itch" } }), [["add", "bridge.hermitsh.ai", "itch"]], "a press from help counts the label and the site's name only");
   // No label, or one not on the list: the pages are as they were, and nothing typed is in them
@@ -546,7 +549,7 @@ steps.length = 0;
   }
   // It stops at the press: Add and the first message go to the same address, byte for byte, with or without a label
   const to = async p => (await go(p)).headers.get("location");
-  for (const p of ["/add", "/start"]) {
+  for (const p of ["/add", "/add/tried", "/start"]) {
     const bare = await to(p);
     for (const q of ["?via=itch", "?via=test", "?via=" + encodeURIComponent("<script>"), "?via=itch&via=github", "?via=" + "a".repeat(5000), "?via=itch#x"]) assert.equal(await to(p + q), bare, p + q + " goes where " + p + " goes");
     assert.ok(!bare.includes("via"), p + " sends no label to Claude");
@@ -1234,7 +1237,7 @@ const replaced = {
   "With the optional connector, the same board also appears as a card inside the chat.": "The plugin also adds the Bridge connector, so the same board can appear as a card inside the chat.",
   // The counted steps name the button as the new page does
   "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown.":
-    "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude, or the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.",
+    "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.",
   // Claude's connectors page, where Anthropic's help now sends people, in place of "Settings, then Connectors"
   "It needs the claude.ai artifacts connector, which is the connector that lets Claude make and keep pages on claude.ai; connect it in Claude under Settings, then Connectors.":
     "Connect it in Claude: in a browser, open https://claude.ai/customize/connectors; in the desktop app, choose Customize, then Connectors.",
@@ -1528,7 +1531,7 @@ for (const [name, page] of [["landing", front], ["/help", await (await go("/help
   assert.ok(!/noreferrer/.test(page), name + ": noreferrer would lose where a press came from");
 }
 // The privacy page names the counted steps as the pages name them, and says who feedback goes to
-assert.ok(privacyPage.includes("pressing Add to Claude, or the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.") && keeps.includes("pressing Add to Claude, or the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown."), "the counted steps, by the pages' names");
+assert.ok(privacyPage.includes("pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.") && keeps.includes("pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown."), "the counted steps, by the pages' names");
 assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doesn&rsquo;t name."), "privacy: the feedback is given to no one it doesn't name");
 // ── try-it page ──
 // /preview, where every post links, shows the card and nothing else: no stand-in chat, no tools, nothing for developers.
@@ -1586,8 +1589,8 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   assert.ok(!/stand-in/.test(previewPage.match(/<meta name="claude:search" content="([^"]*)"/)[1]), "the page's description no longer calls it a stand-in chat");
   assert.ok(file("../site/help.html").includes('<p class="small"><a href="/preview{{VIA}}">See the card first</a>, with a made-up board.</p>'), "/help no longer calls it a stand-in chat");
   // The wording check: the page, not Claude, updates the board, and says so under the card and in its description
-  assert.ok(previewPage.includes('<p class="demo">A demo with made-up content. <span class="payoff">This page updates the board, not Claude, and any reply counts as done. In Claude, your reply goes into the chat and your own Claude decides what changes. </span>Nothing you tap or type here is sent anywhere.'), "/preview says the page, not Claude, updates the board");
-  assert.ok(previewPage.includes('<meta name="claude:search" content="Try Bridge\'s card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. This is a demo: the page does that, not Claude. Nothing you tap or type here is sent anywhere.">'), "and so does its description");
+  assert.ok(previewPage.includes('<p class="demo">A demo with made-up content. <span class="payoff">This page updates the board, not Claude, and any reply counts as done. In Claude, your reply goes into the chat and your own Claude decides what changes. </span>Nothing you tap or type on the card is sent anywhere.'), "/preview says the page, not Claude, updates the board");
+  assert.ok(previewPage.includes('<meta name="claude:search" content="Try Bridge\'s card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. This is a demo: the page does that, not Claude. Nothing you tap or type on the card is sent anywhere.">'), "and so does its description");
   assert.ok(previewPage.includes('demo.querySelector(".payoff").remove();'), "the stand-in chat, which does not, leaves it out");
   // A made-up link says so instead of opening a page that isn't there; other links open
   assert.ok(previewPage.includes('p.textContent = "That link is made up for this demo, so it opens nothing here.";') && previewPage.includes("else if (madeUp(p.url)) sayMadeUp();"), "/preview: a made-up link opens nothing");
@@ -1596,6 +1599,23 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   // 160 letters, a verb early (Growth's study of titles and descriptions, passed by the wording check)
   assert.ok(previewPage.includes("<title>Try Bridge: a project board in your Claude chat</title>") && "Try Bridge: a project board in your Claude chat".length < 60, "/preview: its title");
   assert.ok(previewPage.includes('<meta name="description" content="Try Bridge in a demo with a made-up board: reply on a line, press Send, and the page marks it done. Nothing you type here is sent anywhere.">') && 139 >= 120 && 147 <= 160, "/preview: its description");
+  // After a finished try: the way to a board of one's own, with what a person wants to know before pressing it. Hidden until
+  // the first Send, taken out of the stand-in chat, and said again in a bar while it is out of sight or the card is full screen
+  const ending = previewPage.slice(previewPage.indexOf('<section class="yours" hidden>'), previewPage.indexOf("<script src="));
+  for (const bit of ['<section class="yours" hidden><h2>Now your own board.</h2>\n<a class="go" href="/add/tried{{VIA}}" target="_blank" rel="noopener">Add to Claude, free</a>',
+    "<dt>Next</dt><dd>Its page opens in Claude. Add it, tell Claude what&rsquo;s going on, and ask for a board. <span class=\"only-phone\">Use your phone&rsquo;s browser for this, not the Claude app.</span></dd>",
+    "<dt>You need</dt><dd>A Claude account; the free plan is enough. On a Team or Enterprise plan, an owner adds it first.</dd>",
+    "<dt>It sees</dt><dd>Bridge gets the board Claude sends it, and stores none of it. It can&rsquo;t read your chats or your files.</dd>",
+    '<dt>Who</dt><dd>Made by <a href="https://hermitsh.ai/">hermitsh</a>, a small studio. Remove it any time in Claude.</dd>',
+    '<p class="bar" hidden><span>Now your own board.</span><a class="go" href="/add/tried{{VIA}}" target="_blank" rel="noopener">Add to Claude</a></p>']) assert.ok(ending.includes(bit), "/preview, after a finished try: " + bit.slice(0, 60));
+  assert.ok(previewPage.includes("yours.remove(); bar.remove();"), "the stand-in chat has neither");
+  // Browsers keep a file for five minutes under its address. The example and the card are asked for with the start of their own
+  // hash, so a new page never shows a new card with the old example, or the other way round
+  for (const [f, how] of [["preview-data.js", h => `<script src="preview-data.js?v=${h}"></script>`], ["card.html", h => `iframe.src = "card.html?v=${h}";`]]) {
+    const h = createHash("sha256").update(file("../card/" + f).replace(/\r\n/g, "\n")).digest("hex").slice(0, 8);
+    assert.ok(previewPage.includes(how(h)), `card/${f} changed: card/preview.html must ask for it as ${f}?v=${h}`);
+    assert.equal(await (await get(`/${f}?v=${h}`)).text(), await (await get("/" + f)).text(), f + ": the same file at both addresses");
+  }
   // The tools that drive the stand-in chat go to /preview?bench
   for (const t of ["../tools/pictures.mjs", "../directory/tools/shoot.mjs", "../tools/card-foot.mjs"]) assert.ok(!/\/preview(`|"|\?(?!bench))/.test(file(t)) && file(t).includes("/preview?bench"), t + " drives /preview?bench");
 }
@@ -1702,7 +1722,7 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   assert.ok(file("../README.md").includes("In Claude's connectors directory. No new account. Free."), "README: in the directory");
   const llms = file("../site/llms.txt");
   assert.ok(llms.includes("{{ORIGIN}}/add opens Bridge's page in Claude's connectors directory, " + LISTING + ", where the person signs in if asked, presses the button at the top to add it, then Connect if shown. If that doesn't work for them, {{ORIGIN}}/add/custom opens Claude's add dialog with this connector filled in, as a custom connector.") && !llms.includes("connect.hermitsh.ai"), "llms.txt: the listing first, the custom connector second");
-  for (const [name, text] of [["privacy", file("../site/privacy.html")], ["what-it-keeps", file("../docs/what-it-keeps.md")]]) assert.ok(text.includes("pressing Add to Claude, or the link to add it as a custom connector;"), name + ": the new step is named");
+  for (const [name, text] of [["privacy", file("../site/privacy.html")], ["what-it-keeps", file("../docs/what-it-keeps.md")]]) assert.ok(text.includes("; pressing the link to add it as a custom connector;"), name + ": the new step is named");
 }
 
 console.log("ok: the connector answers as it should");

@@ -16,13 +16,13 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Bridge. See what&rsquo;s waiting on you, and who&rsquo;s on the rest. Beside the words, a whole board with made-up content.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Try Bridge's card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. This is a demo: the page does that, not Claude. Nothing you tap or type here is sent anywhere.">
+<meta name="claude:search" content="Try Bridge's card with a made-up board: open a line, reply, press Send, and the board is shown again with that line done. This is a demo: the page does that, not Claude. Nothing you tap or type on the card is sent anywhere.">
 <style>
 /* One page, two ways. At /preview, where every post links, it shows the card by itself on the landing page's paper,
    light or dark as the device is, and after Send shows the board again, as Claude would. At /preview?bench, which
    nothing links to, it is a stand-in chat that plays the chat app's side of the card protocol, with its tools, so
    the real card file can be tried before any server exists. preview-data.js says what the card is sent. */
-:root { color-scheme: light; --bg: #f5f2eb; --ink: #141414; --soft: #666; --line: rgba(0,0,0,.15); font: 16px/1.5 Charter, "Bitstream Charter", "Iowan Old Style", ui-serif, Georgia, serif; }
+:root { color-scheme: light; --bg: #f5f2eb; --ink: #141414; --soft: #666; --line: rgba(0,0,0,.15); --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font: 16px/1.5 Charter, "Bitstream Charter", "Iowan Old Style", ui-serif, Georgia, serif; }
 @media (prefers-color-scheme: dark) { :root:not(.bench) { color-scheme: dark; --bg: #171719; --ink: #ebe8e0; --soft: #94918c; --line: rgba(255,255,255,.14); } }
 :root.bench { --bg: #ececec; --pane: #fff; --ink: #1c1c1c; --soft: #6b6b6b; --line: #d9d9d9; --me: #e4e4e4; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 :root.bench[data-theme="dark"] { color-scheme: dark; --bg: #121212; --pane: #1e1e1e; --ink: #ececec; --soft: #9a9a9a; --line: #353535; --me: #333; }
@@ -51,18 +51,41 @@ body.phone .chat { max-width: 24.5rem; }
 .log pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.5rem 0 0; }
 .made-up { margin: 0; text-align: center; color: var(--soft); font-size: 0.875rem; }
 .frame.full + .made-up { position: fixed; z-index: 6; pointer-events: none; left: 50%; top: 3.5rem; transform: translateX(-50%); width: max-content; max-width: calc(100% - 2rem); padding: 0.5rem 0.875rem; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
+/* After the first Send, a try is finished: what comes next, under the card, with what a person wants to know before pressing it.
+   The card is taller than a phone's screen, so until that is in view, and in full screen, a bar at the foot says it too. */
+.yours { margin: 0 auto 1.5rem; width: calc(100% - 1.5rem); max-width: 44.5rem; border: 1px solid var(--line); border-radius: 14px; padding: 1.125rem; }
+.yours h2 { margin: 0 0 0.875rem; font-weight: 400; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.yours dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4375rem 0.875rem; margin: 1rem 0 0; font-size: 0.9375rem; line-height: 1.4; }
+.yours dt { padding-top: 0.1875rem; font: 500 0.6875rem/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.yours dd { margin: 0; } .yours dd a { color: inherit; text-underline-offset: 3px; }
+.go { display: flex; align-items: center; justify-content: center; min-height: 3.125rem; background: var(--ink); color: var(--bg); font: 500 0.8125rem/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
+.bar { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; height: 3.75rem; margin: 0; padding: 0 0.75rem; display: flex; align-items: center; justify-content: center; gap: 1rem; background: var(--bg); border-top: 1px solid var(--line); }
+.bar .go { min-height: 2.75rem; padding: 0 1rem; white-space: nowrap; }
+[hidden] { display: none !important; }
+:root.tried { scroll-padding-bottom: 4.5rem; } :root.tried body { padding-bottom: 3.75rem; }
+:root.tried .frame.full { bottom: 3.75rem; }
+.only-phone { display: none; } :root.phone .only-phone { display: inline; }
 </style>
 </head>
 <body>
-<p class="demo">A demo with made-up content. <span class="payoff">This page updates the board, not Claude, and any reply counts as done. In Claude, your reply goes into the chat and your own Claude decides what changes. </span>Nothing you tap or type here is sent anywhere. <a href="/{{VIA}}#add">Add it to Claude</a> · <a href="/{{VIA}}">About</a> · <a href="https://hermitsh.ai/terms">Terms</a> · An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
+<p class="demo">A demo with made-up content. <span class="payoff">This page updates the board, not Claude, and any reply counts as done. In Claude, your reply goes into the chat and your own Claude decides what changes. </span>Nothing you tap or type on the card is sent anywhere. <a href="/{{VIA}}#add">Add it to Claude</a> · <a href="/{{VIA}}">About</a> · <a href="https://hermitsh.ai/terms">Terms</a> · An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
 <div class="chat" id="chat"></div>
-<script src="preview-data.js"></script>
+<section class="yours" hidden><h2>Now your own board.</h2>
+<a class="go" href="/add/tried{{VIA}}" target="_blank" rel="noopener">Add to Claude, free</a>
+<dl>
+<dt>Next</dt><dd>Its page opens in Claude. Add it, tell Claude what&rsquo;s going on, and ask for a board. <span class="only-phone">Use your phone&rsquo;s browser for this, not the Claude app.</span></dd>
+<dt>You need</dt><dd>A Claude account; the free plan is enough. On a Team or Enterprise plan, an owner adds it first.</dd>
+<dt>It sees</dt><dd>Bridge gets the board Claude sends it, and stores none of it. It can&rsquo;t read your chats or your files.</dd>
+<dt>Who</dt><dd>Made by <a href="https://hermitsh.ai/">hermitsh</a>, a small studio. Remove it any time in Claude.</dd>
+</dl></section>
+<p class="bar" hidden><span>Now your own board.</span><a class="go" href="/add/tried{{VIA}}" target="_blank" rel="noopener">Add to Claude</a></p>
+<script src="preview-data.js?v=c0f64775"></script>
 <script>
 (() => {
   "use strict";
   const P = window.PREVIEW;
   const bench = new URLSearchParams(location.search).has("bench");
-  const chat = document.getElementById("chat"), demo = document.querySelector(".demo");
+  const chat = document.getElementById("chat"), demo = document.querySelector(".demo"), yours = document.querySelector(".yours"), bar = document.querySelector(".bar");
   let frame, iframe, logEl, theme = "light";
   const dark = matchMedia("(prefers-color-scheme: dark)");
 
@@ -70,6 +93,7 @@ body.phone .chat { max-width: 24.5rem; }
   if (bench) {
     document.documentElement.classList.add("bench");
     demo.querySelector(".payoff").remove();                // the stand-in chat does not update the board
+    yours.remove(); bar.remove();                          // and a try there is hermitsh's own
     const robots = document.createElement("meta"); robots.name = "robots"; robots.content = "noindex"; document.head.appendChild(robots);
     const tools = document.createElement("div"); tools.className = "tools";
     tools.innerHTML = '<b id="name"></b><button id="t-phone" aria-pressed="false">Phone width</button><button id="t-dark" aria-pressed="false">Dark</button><button id="t-reset">Start again</button>';
@@ -83,7 +107,9 @@ body.phone .chat { max-width: 24.5rem; }
   } else {
     // The card by itself, then the one line about the demo. Each visit starts from the same board: what the card keeps
     // in this browser for the demo is cleared first.
-    chat.after(demo);
+    yours.after(demo);
+    // Phones get one more line at the end, for adding it in the phone's browser, as on the main page
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent))) document.documentElement.classList.add("phone");
     theme = dark.matches ? "dark" : "light";
     try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("bridge")) localStorage.removeItem(k); } } catch (e) {}
   }
@@ -92,7 +118,7 @@ body.phone .chat { max-width: 24.5rem; }
   const send = m => { log("chat →", m); iframe.contentWindow.postMessage({ jsonrpc: "2.0", ...m }, "*"); };
   const add = (cls, text) => { const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text; chat.appendChild(d); d.scrollIntoView({ block: "nearest", behavior: "smooth" }); return d; };
   let call = 0;
-  const context = () => ({ toolInfo: { id: "preview-" + call }, theme, displayMode: frame.classList.contains("full") ? "fullscreen" : "inline", availableDisplayModes: ["inline", "fullscreen"], containerDimensions: { height: innerHeight, width: iframe.clientWidth }, safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 } });
+  const context = () => ({ toolInfo: { id: "preview-" + call }, theme, displayMode: frame.classList.contains("full") ? "fullscreen" : "inline", availableDisplayModes: ["inline", "fullscreen"], containerDimensions: { height: frame.classList.contains("full") ? frame.clientHeight : innerHeight, width: iframe.clientWidth }, safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 } });
 
   // The board the card is showing at /preview, and how many times Send was pressed
   let cur = P.board, sends = 0;
@@ -110,7 +136,7 @@ body.phone .chat { max-width: 24.5rem; }
     if (first && location.hash === "#full") frame.classList.add("full");
     if (full) frame.classList.add("full");
     first = false;
-    iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html";
+    iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html?v=e4e1338d";
     frame.appendChild(iframe); chat.appendChild(frame);
     if (bench && P.after) add("ai", P.after);
   }
@@ -127,11 +153,21 @@ body.phone .chat { max-width: 24.5rem; }
     if (frame.classList.contains("full")) setTimeout(() => p.remove(), 6000);
   }
 
+  // A try is finished at the first Send: the way to a board of one's own shows under the card, and in the bar whenever that
+  // button is out of sight or the card is full screen
+  let near = false;
+  const showBar = () => { if (!bench) bar.hidden = !sends || (near && !frame.classList.contains("full")); };
+  function finished() {
+    if (sends !== 1) return showBar();
+    yours.hidden = false; document.documentElement.classList.add("tried"); showBar();
+    new IntersectionObserver(e => { near = e[e.length - 1].isIntersecting; showBar(); }).observe(yours.querySelector(".go"));
+  }
+
   // At /preview, after Send: the board again, as Claude would show it, in place of the one sent from
   function again(text) {
     const full = frame.classList.contains("full"), had = document.activeElement === iframe;
     cur = P.afterSend(cur, text, ++sends);
-    start(full);
+    start(full); finished();
     if (had) iframe.addEventListener("load", () => iframe.focus({ preventScroll: true }), { once: true });
     if (!full) frame.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
@@ -155,7 +191,7 @@ body.phone .chat { max-width: 24.5rem; }
         if (!frame.classList.contains("full") && p.height) iframe.style.height = p.height + "px";
         break;
       case "ui/request-display-mode":
-        frame.classList.toggle("full", p.mode === "fullscreen");
+        frame.classList.toggle("full", p.mode === "fullscreen"); showBar();
         if (p.mode !== "fullscreen") iframe.style.height = "120px";
         reply({ mode: p.mode });
         send({ method: "ui/notifications/host-context-changed", params: context() });

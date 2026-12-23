@@ -6,7 +6,9 @@
 // line first in Done and the headline one fewer; "I've done this" on the next line and Send, one fewer again. Full screen
 // stays full screen. A line's made-up link opens nothing and says so; Feedback still opens. /preview?bench must still
 // be the stand-in chat with its tools. Nothing that needs the person is cut: every title and who has it are whole, in the
-// page and full screen, and so is the hint in the box at the foot. Exits 1 on any failure.
+// page and full screen, and so is the hint in the box at the foot. The way to a board of one's own shows only after a Send: under the
+// card, and in a bar at the foot of the window while that is out of sight or the card is full screen, never over the card there.
+// Exits 1 on any failure.
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 
 const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-try-it-";
@@ -31,6 +33,11 @@ try {
       demoBelow: document.querySelector(".demo").getBoundingClientRect().top >= document.querySelector(".frame").getBoundingClientRect().bottom };`);
   const type = (id, text) => js(`const d = ${card}, i = d.querySelector('[data-draft="${id}"]'); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event("input", { bubbles: true })); return 1;`);
   const press = sel => js(`const b = [...${card}.querySelectorAll('${sel}')].find(b => !b.disabled && b.offsetParent); b.click(); return 1;`);
+  // The end of a finished try: is it there, is the bar, can each Add button be pressed where it is, and is the card clear of the bar
+  const end = () => js(`const y = document.querySelector(".yours"), b = document.querySelector(".bar"), f = document.querySelector(".frame").getBoundingClientRect(), shown = e => !!e && e.getClientRects().length > 0;
+    const press = e => { if (!shown(e)) return false; const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && !!at && e.contains(at); };
+    const under = shown(y) && y.getBoundingClientRect().top >= f.bottom, side = document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+    return { panel: shown(y), bar: shown(b), barPress: press(b?.querySelector(".go")), panelPress: press(y?.querySelector(".go")), under, side, clear: !shown(b) || f.bottom <= b.getBoundingClientRect().top + 1, to: [...document.querySelectorAll('.go')].map(a => a.getAttribute("href")).join(), one: b ? b.scrollWidth <= b.clientWidth && b.querySelector("span").getClientRects().length === 1 : false };`);
   const open = url => cdp("Page.navigate", { url }).then(() => sleep(1800));
 
   for (const [w, h] of [[375, 700], [1280, 800]]) for (const scheme of ["light", "dark"]) {
@@ -43,6 +50,8 @@ try {
     check(s.paper === PAPER[scheme] && s.cardPaper === PAPER[scheme], `${at} on the landing page's paper, as the device is (${s.paper}, card ${s.cardPaper})`);
     check(s.demoBelow && s.text.includes("A demo with made-up content."), `${at} the line about the demo, below the card`);
     check(s.headline.startsWith("Four things need you.") && !s.moved, `${at} it starts at four, with nothing marked`);
+    let e = await end();
+    check(!e.panel && !e.bar, `${at} nothing about adding it before a try is finished, but the line under the card`);
     const cut = () => js(`const d = ${card}, i = d.querySelector('[data-draft=""]'), p = d.createElement("span"); p.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:" + getComputedStyle(i).font; p.textContent = i.placeholder; d.body.append(p);
       const hint = p.offsetWidth <= i.clientWidth - 4; p.remove(); const all = [...d.querySelectorAll(".lane.you .title, .lane.you .tag")]; return { n: all.length, cut: all.filter(e => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth).length, hint };`);
     let whole = await cut();
@@ -54,6 +63,13 @@ try {
     s = await state();
     check(s.frames === 1 && s.msgs === 0, `${at} after Send, still the card by itself`);
     check(s.headline.startsWith("Three things need you.") && s.done.startsWith("Pick a logo for the newsletter") && s.moved, `${at} after Send, the logo is done and three are left ("${s.headline}"; Done: "${s.done.slice(0, 40)}")`);
+    await sleep(700); e = await end();   // after the scroll back to the top of the card
+    check(e.panel && e.under && e.side && e.to === "/add/tried,/add/tried", `${at} the way to your own board, under the card`);
+    check(e.panelPress !== e.bar && (e.bar ? e.barPress && e.one : true), `${at} and its button in sight: ${e.bar ? "in the bar" : "under the card"}`);
+    await js(`document.querySelector(".yours .go").scrollIntoView({ block: "center", behavior: "instant" }); return 1;`); await sleep(500); e = await end();
+    check(e.panelPress && !e.bar, `${at} with the button under the card in view, no bar`);
+    await js(`scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); return 1;`); await sleep(500);
+    check(await js(`const d = document.querySelector(".demo").getBoundingClientRect(), b = document.querySelector(".bar").getBoundingClientRect(); return d.bottom <= (b.height ? b.top : innerHeight) + 1;`), `${at} the last line of the page is clear of the bar`);
     // The card opens the first line that needs you by itself; open it only if it is closed
     await js(`const b = ${card}.querySelector('[data-act="row"][data-id="sign-in-mailer"]'); if (b.getAttribute("aria-expanded") !== "true") b.click(); return 1;`); await sleep(300);
     await press('[data-act="done"][data-id="sign-in-mailer"]'); await sleep(200);
@@ -71,6 +87,14 @@ try {
   await type("pick-logo", "The second one."); await press('[data-act="send"]'); await sleep(2600);
   s = await state();
   check(s.full && s.frames === 1 && s.headline.startsWith("Three things need you."), "full screen: after Send, the board again, still full screen");
+  for (const [w, h] of [[1280, 800], [375, 700]]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 }); await sleep(700);
+    const e = await end(), foot = await js(`const d = ${card}, f = document.querySelector("iframe").getBoundingClientRect(), b = [...d.querySelectorAll('[data-act="send"]')].pop(); b.scrollIntoView({ block: "end" }); const r = b.getBoundingClientRect(); return f.top + r.bottom <= document.querySelector(".bar").getBoundingClientRect().top + 1;`);
+    check(e.bar && e.barPress && e.one && e.clear && foot, `full screen, ${w} wide: the bar at the foot, and the card and its Send clear of it`);
+  }
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await press('[data-act="inline"]'); await sleep(900);
+  check((await end()).panel, "full screen: back in the page, the way to your own board is under the card");
 
   // A line's made-up link (mail.example.com) opens nothing and says so, under the card or, full screen, over it; Feedback
   // still opens
@@ -95,8 +119,8 @@ try {
 
   // The stand-in chat, which nothing links to
   await open(`${site.origin}/preview?bench`);
-  const b = await js(`return { tools: ["t-phone", "t-dark", "t-reset"].every(id => document.getElementById(id)), log: !!document.querySelector("details.log"), msgs: document.querySelectorAll(".msg").length, robots: document.querySelector('meta[name="robots"]')?.content };`);
-  check(b.tools && b.log && b.msgs === 2 && b.robots === "noindex", "/preview?bench: the stand-in chat with its tools, not for search engines");
+  const b = await js(`return { tools: ["t-phone", "t-dark", "t-reset"].every(id => document.getElementById(id)), log: !!document.querySelector("details.log"), msgs: document.querySelectorAll(".msg").length, robots: document.querySelector('meta[name="robots"]')?.content, ending: document.querySelectorAll(".yours, .bar").length };`);
+  check(b.tools && b.log && b.msgs === 2 && b.robots === "noindex" && !b.ending, "/preview?bench: the stand-in chat with its tools, not for search engines");
   await type("pick-logo", "The second one."); await press('[data-act="send"]'); await sleep(1500);
   const sent = await js(`return [...document.querySelectorAll(".msg.me")].map(m => m.textContent).join(" | ");`);
   check(sent.includes("Board replies (1):") && sent.includes("[pick-logo]"), "/preview?bench: Send shows what the card said, as before");
