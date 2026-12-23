@@ -115,6 +115,17 @@ One chat keeps the board (the coordinator). Other Claude chats on the same claud
 work, can report in: they find the board by its title and write their own team's lines. The skill tells them how, and
 to leave the headline, other teams' lines and your replies to the coordinator.
 
+To add one, ask the chat that keeps the board: "Write me the message that puts another chat on this board." Paste it into the other
+chat. That chat puts its work on the board, and is told to keep its own lines true from then on: when it starts something, when it
+finishes, and before it stops to wait for you.
+
+- The other chat needs this plugin and the claude.ai artifacts connector too.
+- Claude may ask you before it writes to the board, depending on your permissions in that chat.
+- The board shows what each chat writes on it. It doesn't watch your chats: one that stops without writing, such as at a
+  permission question or after an error, doesn't show as waiting.
+- Replies you send from the board go to the chat that keeps it, not to the others. So when another chat needs you, its line says
+  to answer in that chat.
+
 ## The card in the chat
 
 `card/` and `server/` are a small connector that shows the board as a card inside the conversation: what needs you
