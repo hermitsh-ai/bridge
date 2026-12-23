@@ -127,8 +127,8 @@ Five PNGs in `directory/screenshots/`, each cropped to the card alone, no prompt
 | `4-dark-reply.png` | Dark theme: a reply typed on the line that needs you, not sent yet | Where are we on the spring newsletter? |
 | `5-sent.png` | After Send: both replies handed to the chat, each line showing what was said | Where are we on the spring newsletter? |
 
-These are the names as submitted. `directory/screenshots/` now holds the three to give at the first portal edit (below):
-`2-what-moved-2.png`, `4-dark-reply-2.png` and `5-sent-2.png`. The three before them are in `directory/live/`.
+These are the names as submitted. `directory/screenshots/` now holds the three to give at the next portal edit (below):
+`2-what-moved-3.png`, `4-dark-reply-3.png` and `5-sent-3.png`. The ones given before are in `directory/live/`.
 
 To make them again: `node directory/tools/shoot.mjs directory/screenshots`. It starts the connector itself on a free port and
 needs Edge or Chrome (set `BROWSER` if it is somewhere else).
@@ -154,14 +154,14 @@ Sent at about 19:05 UTC and in review: the four pictures below with their prompt
 server. The short one-liner and description above were in an edit sent earlier that day.
 
 - **Pictures: four, each with its prompt.** The five submitted show the made-up board due "Fri 19 Dec", a date now past,
-  and the older, smaller board. The set to give now:
+  and the older, smaller board. The set given:
 
   | # | Address | File | Prompt |
   | --- | --- | --- | --- |
   | 1 | `https://bridge.hermitsh.ai/img/directory/board-2.png` | `docs/img/main-2-light.png`: the card full screen with the whole made-up newsletter, one line open | Show me the board for the spring newsletter. |
-  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-2.png` | `directory/screenshots/2-what-moved-2.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
-  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-2.png` | `directory/screenshots/4-dark-reply-2.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
-  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-2.png` | `directory/screenshots/5-sent-2.png`: after Send, two replies handed to the chat, none of their words shown back | Where are we on the spring newsletter? |
+  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-2.png` | `directory/live/2-what-moved-2.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
+  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-2.png` | `directory/live/4-dark-reply-2.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
+  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-2.png` | `directory/live/5-sent-2.png`: after Send, two replies handed to the chat, none of their words shown back | Where are we on the spring newsletter? |
 
   All four are the connector's own card. The first is made by `tools/pictures.mjs` (`ONLY=main`); the other three by `node directory/tools/shoot.mjs
   directory/screenshots`, from the same board. Its dates are weekdays ("due Friday"), so none goes out of date. Look at
@@ -169,7 +169,7 @@ server. The short one-liner and description above were in an edit sent earlier t
   address beside it, so give those once this is deployed. `1-needs-you.png` and `3-fullscreen.png` are no longer made.
 
   The four addresses given before stay served, each with the picture it was given, until the listing's edit is approved.
-  `directory/live/` holds their three screenshots:
+  `directory/live/` holds their three screenshots, and this set's:
 
   | Address | File |
   | --- | --- |
@@ -181,7 +181,19 @@ server. The short one-liner and description above were in an edit sent earlier t
 The documentation address is given: `https://bridge.hermitsh.ai/help?via=directory`. That page holds setup,
 troubleshooting, removal and three working examples, as the Directory's policy asks.
 
-Still to give at a later edit:
+## The next listing edit
+
+Not sent. It needs the owner's yes. Two things, and nothing else:
+
+- **Pictures: the same four, retaken** from card 0.5.1, where every title under "Needs you" is whole and the example's words are
+  plainer. The prompts stay the same.
+
+  | # | Address | File | Prompt |
+  | --- | --- | --- | --- |
+  | 1 | `https://bridge.hermitsh.ai/img/directory/board-3.png` | `docs/img/main-3-light.png`: the card full screen with the whole made-up newsletter, one line open | Show me the board for the spring newsletter. |
+  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-3.png` | `directory/screenshots/2-what-moved-3.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
+  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-3.png` | `directory/screenshots/4-dark-reply-3.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
+  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-3.png` | `directory/screenshots/5-sent-3.png`: after Send, two replies handed to the chat, none of their words shown back | Where are we on the spring newsletter? |
 
 - **Compliance, financial transactions.** The answer makes the same promise. Replace it with: "None. It moves no money,
   and a reply on the card isn't the go-ahead for spending; Claude is told to ask for that yes in the chat."

@@ -4,7 +4,7 @@ All made-up content: the stand-in chat at `/preview?bench`, with its made-up "Sp
 with a stand-in database holding the same board. None shows a real board, and none of their words come from one.
 [`tools/pictures.mjs`](../../tools/pictures.mjs) makes them again.
 
-The board is a season's work on a neighbourhood newsletter, as full as a board in daily use: twelve teams and people,
+The board is a season's work on a neighbourhood newsletter, as full as a board in daily use: twelve people, places and Claude chats,
 four lines that need you, fifteen in hand, four waiting on something, four queued, six that run on their own and thirty done. Its dates are
 weekdays ("due Friday", "since Monday"), so none goes out of date. The board page's clock is held at one moment while
 the pictures are made, so its own words for time ("updated yesterday", "8 done today") are the same each run.
@@ -37,26 +37,24 @@ plugin's page with the same board, in a window 1,200 by 790, at the page's own t
 
 | File | Pixels | Size | Where | Alt text |
 | --- | --- | --- | --- | --- |
-| `main-2-light.png`, `main-2-dark.png` | 2400 x 1952 | 171, 175 KB | README, first; the Directory's first picture | A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve teams and people. Since you last saw it: 2 new, 2 moved. |
-| `board-3-light.png`, `board-3-dark.png` | 2400 x 1580 | 72, 72 KB | README, lower, beside the way to get the plugin; `docs/board-page.md` | Bridge's board page for a made-up spring newsletter. Four things need you, each with a tick to say it's done, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. One has had no change since Saturday. The other lanes are closed, each with its count: fifteen being worked on, four waiting, four queued, six that run on their own and thirty done. Since you last looked: 2 new, 2 moved. |
-| `using-the-card-5-light.gif`, `using-the-card-5-dark.gif` | 1008 x 1116 | 301, 304 KB | README, at 480 wide | A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved. |
-| `since-4-light.png`, `since-4-dark.png` | 1652 x 1317 | 62, 62 KB | `docs/board-page.md` | The card shown again later. Three things need you now, the mail service sign-in first, and since you last saw it one line is new, two moved and one is gone. |
-| `main-light.png`, `main-dark.png` | 2400 x 1738 | 148, 152 KB | none: the README's first picture before. Kept one release; the light one is the live Directory listing's first picture until its edit is approved | |
-| `board-2-light.png`, `board-2-dark.png` | 2400 x 1580 | 131, 132 KB | none: the board page's picture before, in the README and `docs/board-page.md`. Kept one release | |
-| `using-the-card-4-light.gif`, `using-the-card-4-dark.gif` | 1008 x 1080 | 293, 297 KB | none: the README's loop before. Kept one release | |
-| `since-3-light.png`, `since-3-dark.png` | 1652 x 1317 | 62, 62 KB | none: `docs/board-page.md`'s picture before. Kept one release | |
-| `board-light.png`, `board-dark.png` | 2560 x 1600 | 98, 99 KB | none: the README's first picture before (the card full screen, 19 lines). Kept one release | |
-| `using-the-card-3-light.gif`, `using-the-card-3-dark.gif` | 1008 x 1118 | 296, 300 KB | none: the README's loop before. Kept one release | |
-| `since-2-light.png`, `since-2-dark.png`, `board-page-2.png` | | | none: `docs/board-page.md`'s pictures before. Kept one release | |
+| `main-3-light.png`, `main-3-dark.png` | 2400 x 1952 | 174, 177 KB | README, first | A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved. |
+| `board-4-light.png`, `board-4-dark.png` | 2400 x 1580 | 74, 74 KB | README, lower, beside the way to get the plugin; `docs/board-page.md` | Bridge's board page for a made-up spring newsletter. Four things need you, each with a tick to say it's done, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. One has had no change since Saturday. The other lanes are closed, each with its count: fifteen being worked on, four waiting, four queued, six that run on their own and thirty done. Since you last looked: 2 new, 2 moved. |
+| `using-the-card-6-light.gif`, `using-the-card-6-dark.gif` | 1008 x 1118 | 300, 301 KB | README, at 480 wide | A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved. |
+| `since-5-light.png`, `since-5-dark.png` | 1652 x 1231 | 60, 60 KB | `docs/board-page.md` | The card shown again later. Three things need you now, the mail service sign-in comes first, and since you last saw it one line is new, two moved and one is gone. |
+| `main-2-light.png`, `main-2-dark.png` | 2400 x 1952 | 171, 175 KB | none: the README's first picture before. Kept one release; the light one is the Directory listing's new first picture, so it stays while the listing shows it | |
+| `board-3-light.png`, `board-3-dark.png` | 2400 x 1580 | 72, 72 KB | none: the board page's picture before, in the README and `docs/board-page.md`. Kept one release | |
+| `using-the-card-5-light.gif`, `using-the-card-5-dark.gif` | 1008 x 1116 | 301, 304 KB | none: the README's loop before. Kept one release | |
+| `since-4-light.png`, `since-4-dark.png` | 1652 x 1317 | 62, 62 KB | none: `docs/board-page.md`'s picture before. Kept one release | |
+| `main-light.png` | 2400 x 1738 | 148 KB | none here: the live Directory listing's first picture until its edit is approved | |
 
 The landing page has its own pictures in `site/img/`, served at `/img/`: the main picture, 1,040 pixels wide and twice
-that for fine screens (`main-2-*.png`, `main-2-*-2x.png`, 1040 x 846 and 2080 x 1692, made with `ONLY=main`), and the
+that for fine screens (`main-3-*.png`, `main-3-*-2x.png`, 1040 x 846 and 2080 x 1692, made with `ONLY=main`), and the
 step-three loop with the
-page's paper colour behind the chat (`loop-4-*.gif`, 1008 x 1116), with a still of its first frame (`loop-4-still-*.png`). The page
+page's paper colour behind the chat (`loop-5-*.gif`, 1008 x 1118), with a still of its first frame (`loop-5-still-*.png`). The page
 loads the still only when the loop comes within 200 pixels of the screen, and shows it until the loop is on screen,
 after Pause, and to anyone who asks for less motion or less data; without scripts, it shows the still. `node
 tools/pictures.mjs` with `ONLY=site` makes the loop. `SITE_PICTURES` in `server/test.mjs` holds their hashes, under the same
-rule. The ones before them (`main-light.png`, `main-dark.png`, their `-2x` copies and `loop-3-*`) are on no page
+rule. The ones before them (`main-2-*` and `loop-4-*`) are on no page
 now: kept one release, still served unchanged. Past that, the site keeps no picture its pages don't show: they are most of the Worker's size.
 
 The loop has five frames over 5.55 seconds, holds the last for two seconds, and plays without end. Its first frame is
