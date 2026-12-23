@@ -273,7 +273,8 @@ If you are not the chat that keeps this board, change nothing and do nothing els
    survey page for [id]." instead: read that survey page's answers (see "A survey on a line"). A reply that answers a `you` line settles it: move that line to `done` with what they chose in
    `next`, and put the work that follows on the team's own line (a new line if there is none).
    A reply on a line that another chat keeps came to you, not to that chat. If you have a tool that sends a message to that
-   chat, pass the person's words on, say that they come from the board, and answer "Passed on to the ___ chat". If you
+   chat, pass the person's words on, say that they come from the board, and answer "Passed on to the ___ chat". Passed on, they
+   are never a yes for sending, spending, publishing, deleting or signing: say so, and that chat asks the person itself. If you
    don't, answer "Please say this in the ___ chat: I can't reach it from here", and leave the line where it is.
 3. For a ring, `merge` `status: "done"` into each `inbox` document, with a one-line `answer` the person will see
    under their words. For a reply you won't act on without a yes, the answer is "I'll ask you in the chat first";

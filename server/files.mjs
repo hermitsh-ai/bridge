@@ -39,6 +39,8 @@ export const FILES = [
   ["/img/loop-6-still-light.png", "site/img/loop-6-still-light.png", "image/png"],
   ["/img/two-card-1.png", "site/img/two-card-1.png", "image/png"],
   ["/img/two-page-1.png", "site/img/two-page-1.png", "image/png"],
+  // For a post, which fetches it from here: no page shows it
+  ["/img/post-1.png", "site/img/post-1.png", "image/png"],
   // The card on a phone and the sky, one drawing for each width of window, for the front page and "On the Bridge"; and the morning's messages
   ["/img/phone-3-light.png", "site/img/phone-3-light.png", "image/png"],
   ["/img/phone-4-light.png", "site/img/phone-4-light.png", "image/png"],

@@ -41,6 +41,7 @@ import loop6Light from "../site/img/loop-6-light.gif";
 import still6Light from "../site/img/loop-6-still-light.png";
 import twoCard1 from "../site/img/two-card-1.png";
 import twoPage1 from "../site/img/two-page-1.png";
+import post1 from "../site/img/post-1.png";
 import phone3Light from "../site/img/phone-3-light.png";
 import phone4Light from "../site/img/phone-4-light.png";
 import phone4Dark from "../site/img/phone-4-dark.png";
@@ -105,6 +106,7 @@ const files = {
   "/img/loop-6-still-light.png": { body: still6Light, type: "image/png" },
   "/img/two-card-1.png": { body: twoCard1, type: "image/png" },
   "/img/two-page-1.png": { body: twoPage1, type: "image/png" },
+  "/img/post-1.png": { body: post1, type: "image/png" },
   "/img/phone-3-light.png": { body: phone3Light, type: "image/png" },
   "/img/phone-4-light.png": { body: phone4Light, type: "image/png" },
   "/img/phone-4-dark.png": { body: phone4Dark, type: "image/png" },

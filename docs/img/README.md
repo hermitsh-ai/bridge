@@ -61,6 +61,12 @@ their hashes, under the same rule. The ones before them (`main-2-*` to `main-4-*
 served unchanged. The oldest go once nothing outside this repository shows them. Past that, the site keeps no picture its pages don't show: they are most
 of the Worker's size.
 
+`post-1.png` (1080 x 1350, made with `node tools/post.mjs`) is for a post, which fetches it from the site; no page shows it. It has the first two lines that
+need the person at two and a half times their size, and under them the whole board, full screen, every lane but the finished one open. Its alt text: Two
+views of one made-up board in Bridge, for the launch of a booking site run by twelve Claude agents. On top, enlarged, the first of four lines that need you:
+sign in at the payment company, due tomorrow, and answer eight questions from four agents. Below, the whole board: 16 lines being worked on, 6 waiting,
+5 queued, 6 that run on their own and 35 done.
+
 The loop has five frames over about eight seconds, holds the last for two seconds, and plays without end. Its first frame is
 the top of the card, complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
 only `.gif` for moving pictures, and lets a reader stop them or follow the computer's reduced-motion setting.
