@@ -107,8 +107,8 @@ When the person asks for a board, set it up in one go. Don't ask them to do any 
      the day, use noon of that day); otherwise leave `doneAt` and `updated` off that line.
    `seed.json` in this skill's folder shows the shape with made-up lines. Never publish its lines as someone's board.
 6. **Hand it over** in a few lines (say you made the board, not that you published it: it is private): the link, how many things need them, and one line about the reply boxes and
-   "Send all". If they have other Claude chats at work, add that those can report to this board too, and that you'll write the
-   message for it. It starts private; don't share it and don't suggest sharing it unless they ask.
+   "Send all". If they have other Claude chats at work, add that those can report to this board too, that this is new and has been
+   tried only on a made-up board, and that you'll write the message for it. It starts private; don't share it and don't suggest sharing it unless they ask.
 
 `fields.md`, beside this file, has every field.
 

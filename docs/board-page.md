@@ -26,8 +26,8 @@ Bridge's board page, from its plugin. Made-up content.
 
 ## In short
 
-1. Add the plugin to Claude (see Install), and use the Code tab of Claude's desktop app. The board page works there: Claude
-   has the tools to make a page on claude.ai and keep it current.
+1. Add the plugin to Claude (see Install), and use the Code tab of Claude's desktop app, which needs a paid Claude plan. The
+   board page works there: Claude has the tools to make a page on claude.ai and keep it current.
 2. Say "set up a Bridge board for this project".
 3. Open the link whenever you want to know where things stand. Reply on any line and press "Send all".
 
@@ -68,9 +68,6 @@ The skill runs no program and installs nothing: it is instructions for Claude an
 
 ## Install
 
-If you found this plugin in Claude's plugin directory, add it from there: on the plugins page in claude.ai, or with
-`/plugin` in Claude Code.
-
 From GitHub, in Claude Code: `/plugin marketplace add hermitsh-ai/bridge`, then `/plugin install hermitsh-bridge@hermitsh-bridge`.
 Its marketplace used to be called `hermitsh`. If you added Bridge under that name, remove it first with
 `/plugin marketplace remove hermitsh`, then add it again as above. That removes every plugin installed from `hermitsh`.
@@ -108,22 +105,8 @@ Claude is told never to invent lines, and to fill "Needs you" only from the plac
 or finish lines because of a reply, but for anything beyond the board (sending, spending, publishing, deleting,
 signing) it is told to ask for a yes in the chat.
 
-### Several chats, one board
-
-One chat keeps the board (the coordinator). Other Claude chats on the same claude.ai account, each doing one team's
-work, can report in: they find the board by its title and write their own team's lines. The skill tells them how, and
-to leave the headline, other teams' lines and your replies to the coordinator.
-
-To add one, ask the chat that keeps the board: "Write me the message that puts another chat on this board." Paste it into the other
-chat. That chat puts its work on the board, and is told to keep its own lines true from then on: when it starts something, when it
-finishes, and before it stops to wait for you.
-
-- The other chat needs this plugin too, and the same tools (see Requirements).
-- Claude may ask you before it writes to the board, depending on your permissions in that chat.
-- The board shows what each chat writes on it. It doesn't watch your chats: one that stops without writing, such as at a
-  permission question or after an error, doesn't show as waiting.
-- Replies you send from the board go to the chat that keeps it, not to the others. So when another chat needs you, its line says
-  to answer in that chat.
+One chat keeps the board, and your replies go there. The board shows what that chat writes on it. It doesn't watch your chats: one
+that stops without writing, such as at a permission question or after an error, doesn't show as waiting.
 
 ## The card in the chat
 

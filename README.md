@@ -33,7 +33,7 @@ A reply isn't a yes to spend, send or delete. Claude is told to ask you for that
 
 ## A board that lasts between chats
 
-Bridge's plugin keeps one as a page in your own claude.ai account, and several chats can report to it. [How to get it](docs/board-page.md)
+Bridge's plugin keeps one as a page in your own claude.ai account. [How to get it](docs/board-page.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-6-dark.png">

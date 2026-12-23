@@ -96,7 +96,7 @@ exact wording of the output may differ between versions.
    - Type `/`: `/hermitsh-bridge:board` is in the list.
    - `/mcp`: a server from the plugin called `bridge` is connected, with one tool, `show_board`.
    - Say "Show me a Bridge board for a made-up example project." Claude calls `show_board` from that server (its full
-     name is `mcp__plugin_hermitsh-bridge_bridge__show_board`) and the call succeeds. Claude Code shows the result as
+     name is `mcp__plugin_hermitsh-bridge_bridge__show_board`) and the call succeeds. A terminal shows the result as
      text, not as a card.
 
 4. **Clean up** on a test computer: `claude plugin uninstall hermitsh-bridge@hermitsh-bridge`, then

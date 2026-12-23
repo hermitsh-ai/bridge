@@ -108,7 +108,7 @@ summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; } de
 <p class="small">A free Claude plan has room for one connector you add yourself.</p>
 </details>
 <details id="claude-code"><summary>Claude Code</summary>
-<p>In Claude Code, run this in a terminal. The card shows in Claude&rsquo;s own apps: on the web, the desktop and the phone. Where no card shows, as in a terminal, Claude is told to put the same thing in the chat as text.</p>
+<p>In Claude Code, run this in a terminal. Anthropic&rsquo;s help says that <a href="https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude" target="_blank" rel="noopener">cards like this show</a> in Claude on the web, on the desktop and on the phone. hermitsh has seen Bridge&rsquo;s in the Code tab of the desktop app. Where no card shows, as in a terminal, Claude is told to put the same thing in the chat as text.</p>
 <p class="addr"><code>claude mcp add <span class="nw">--transport http</span> <span class="nw">--scope user</span> bridge {{ORIGIN}}/mcp</code><button type="button" data-copy="claude mcp add --transport http --scope user bridge {{ORIGIN}}/mcp">Copy</button></p>
 </details>
 <details id="plans"><summary>Free, Team and Enterprise plans</summary>
@@ -123,8 +123,8 @@ summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; } de
 </ol>
 </details>
 <details id="plugin"><summary>For a board that lasts</summary>
-<p>The card is a snapshot: it shows what the chat you are in knows, at the moment you ask. For a board that lasts between chats, the Bridge plugin keeps it as a private live page on claude.ai. Several Claude chats on your account can report in to it, each writing its own lines. Your replies go to the one chat that keeps the board.</p>
-<p>It works in the Code tab of Claude&rsquo;s desktop app, where Claude has the tools to make such a page. In Claude Code, run <code>/plugin marketplace add hermitsh-ai/bridge</code>, then <code>/plugin install hermitsh-bridge@hermitsh-bridge</code>, and say &ldquo;set up a Bridge board for this project&rdquo;. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">GitHub has the rest of the instructions</a>.</p>
+<p>The card is a snapshot: it shows what the chat you are in knows, at the moment you ask. For a board that lasts between chats, the Bridge plugin keeps it as a private live page on claude.ai. One chat keeps the board, and your replies go there.</p>
+<p>It works in the Code tab of Claude&rsquo;s desktop app, which needs a paid Claude plan. Claude has the tools there to make such a page. In Claude Code, run <code>/plugin marketplace add hermitsh-ai/bridge</code>, then <code>/plugin install hermitsh-bridge@hermitsh-bridge</code>, and say &ldquo;set up a Bridge board for this project&rdquo;. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">GitHub has the rest of the instructions</a>.</p>
 </details>
 <details id="remove"><summary>Removing it</summary>
 <p>To remove it, open <a href="https://claude.ai/customize/connectors/yours" target="_blank" rel="noopener">your connectors</a> in Claude and choose Bridge, or the name you gave it. Open its three-dot menu, choose Remove, and confirm.</p>
