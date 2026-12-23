@@ -1,7 +1,8 @@
 // node tools/page-fit.mjs: checks "On the Bridge" (site/on-the-bridge.html) in a real browser at every size of window. Its words, its card
 // and its drawing (tools/sky.mjs) are placed by hand for three widths, so a longer sentence can run into the card's frame. From 320
 // to 1,920 wide the words must stay clear of the frame, nothing may be wider than the window, one drawing may load, and both links
-// must be whole. Exits 1 on any failure.
+// must be whole. Below its first screen a phone (390 by 844) shows at most three screens and a bit, down to the foot, and every picture
+// loads. Exits 1 on any failure.
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 
 const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-page-fit-", FRAME = { wide: 9, middle: 7, phone: 6 };
@@ -17,6 +18,8 @@ try {
   for (const w of [...widths, 375, 390, 599, 600, 1099, 1100, 1440].sort((a, b) => a - b)) {
     await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(50);
     const kind = w < 600 ? "phone" : w < 1100 ? "middle" : "wide";
+    // The browser changes to this width's drawing a moment after the window changes: wait for it, three seconds at most
+    for (let i = 0; i < 60 && !(await js(`return innerWidth === ${w} && document.querySelector(".art img").currentSrc.endsWith("sky-1-${kind}.svg");`)); i++) await sleep(50);
     // Distances are in units of the drawing, as in the page's own --u
     const r = await js(`const card = document.querySelector(".card").getBoundingClientRect(), u = innerWidth / ${{ phone: 390, middle: 720, wide: 1440 }[kind]};
       const boxes = [...document.querySelectorAll(".words h1, .words p, .words a")].map(e => { if (e.tagName === "A") return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
@@ -25,6 +28,11 @@ try {
     if (!(kind in least) || r.gap < least[kind][0]) least[kind] = [Math.round(r.gap * 10) / 10, w];
     if (r.gap < FRAME[kind] + 6 || r.over > 0 || !r.right || r.art !== `sky-1-${kind}.svg`) { failed++; console.log(`FAIL ${w} wide: ${JSON.stringify(r)}`); }
   }
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }); await sleep(300);
+  const low = await cdp("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: `(async () => { for (const i of document.images) i.loading = "eager"; await Promise.all([...document.images].map(i => i.decode().catch(() => 0)));
+    const top = document.querySelector(".scene").getBoundingClientRect().bottom, end = document.querySelector("footer").getBoundingClientRect().top; return { screens: Math.round((end - top) / 84.4) / 10, blank: [...document.images].filter(i => !i.naturalWidth).map(i => i.src) }; })()` });
+  console.log(`below the first screen on a phone: ${low.result.value.screens} screens`);
+  if (low.result.value.screens > 3.2 || low.result.value.blank.length) { failed++; console.log("FAIL " + JSON.stringify(low.result.value)); }
 } finally { await web.close(); site.server.close(); }
 console.log("least room between the words and the card, in units of the drawing: " + Object.entries(least).map(([k, [g, w]]) => `${k} ${g} (at ${w})`).join(", "));
 console.log(failed ? `${failed} failed` : "ok: the words are clear of the card at every width");

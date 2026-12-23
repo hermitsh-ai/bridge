@@ -38,6 +38,8 @@ import move1Light from "../site/img/move-1-light.png";
 import sky1Wide from "../site/img/sky-1-wide.svg";
 import sky1Middle from "../site/img/sky-1-middle.svg";
 import sky1Phone from "../site/img/sky-1-phone.svg";
+import slips1Side from "../site/img/slips-1-side.svg";
+import slips1Stack from "../site/img/slips-1-stack.svg";
 import dirBoard from "../docs/img/main-light.png";
 import dirWhatMoved from "../directory/live/2-what-moved.png";
 import dirDarkReply from "../directory/live/4-dark-reply.png";
@@ -83,6 +85,8 @@ const files = {
   "/img/sky-1-wide.svg": { body: sky1Wide, type: "image/svg+xml" },
   "/img/sky-1-middle.svg": { body: sky1Middle, type: "image/svg+xml" },
   "/img/sky-1-phone.svg": { body: sky1Phone, type: "image/svg+xml" },
+  "/img/slips-1-side.svg": { body: slips1Side, type: "image/svg+xml" },
+  "/img/slips-1-stack.svg": { body: slips1Stack, type: "image/svg+xml" },
   "/img/directory/board.png": { body: dirBoard, type: "image/png" },
   "/img/directory/what-moved.png": { body: dirWhatMoved, type: "image/png" },
   "/img/directory/dark-reply.png": { body: dirDarkReply, type: "image/png" },

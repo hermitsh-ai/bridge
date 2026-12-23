@@ -1204,7 +1204,9 @@ const SITE_PICTURES = {
   "phone-3-light.png": "bf5695cb0e6b838f931499ff966ea117886c3cf567904b83fabcdde90d8b611a",
   "sky-1-middle.svg": "00efedd908dbdf324bdc58d458ad70ced0722358e220e7f2e1bf426b26294e04",
   "sky-1-phone.svg": "4673ac621413e9404adfff81530fb4ac0eed5d159afea68eefca1a14e762b29d",
-  "sky-1-wide.svg": "0562e766f896f1d26d67681c4934e6b9885c44ce881c8dda32da3bf5fb78b3ec"
+  "sky-1-wide.svg": "0562e766f896f1d26d67681c4934e6b9885c44ce881c8dda32da3bf5fb78b3ec",
+  "slips-1-side.svg": "dfd23b372e1c472c9df97c9760c668d638f51622993183c53d70a8f4d509e9f2",
+  "slips-1-stack.svg": "810bffe0d32ea9942edd75ab8ee8bf040d578d1ddc0e1886d8946b1992bc35f0"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {
   const sum = createHash("sha256").update(readFileSync(new URL(dir + f, import.meta.url))).digest("hex");
@@ -1566,28 +1568,40 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   // Only the site's own pictures, each one served, and one drawing for each width of window
   const asked = [...page.matchAll(/(?:src|srcset)="([^"]+)"/g)].flatMap(m => m[1].split(", ").map(u => u.split(" ")[0]));
   for (const u of asked) assert.equal((await get(u)).status, 200, "On the Bridge shows " + u);
-  assert.deepEqual(asked.filter(u => u.endsWith(".svg")), ["/img/sky-1-phone.svg", "/img/sky-1-middle.svg", "/img/sky-1-wide.svg"], "On the Bridge: the three drawings");
+  assert.deepEqual(asked.filter(u => u.endsWith(".svg")), ["/img/sky-1-phone.svg", "/img/sky-1-middle.svg", "/img/sky-1-wide.svg", "/img/slips-1-stack.svg", "/img/slips-1-side.svg"], "On the Bridge: its drawings");
   // A drawing is an image and nothing more: no script, no link, nothing from outside, and no style that its own policy would refuse
-  for (const n of ["wide", "middle", "phone"]) {
-    const svg = file(`../site/img/sky-1-${n}.svg`);
-    assert.ok(!/<script|<foreignObject|<image|<a[\s>]|<style|\sstyle=|\son\w+=|javascript:|data:/i.test(svg), "sky-1-" + n + ": only a drawing");
-    assert.deepEqual([...svg.matchAll(/(?:href|url)\s*[=(]\s*["']?([^"')\s]+)/g)].map(m => m[1]).filter(u => !u.startsWith("#")), [], "sky-1-" + n + ": nothing from outside");
+  for (const n of ["sky-1-wide", "sky-1-middle", "sky-1-phone", "slips-1-side", "slips-1-stack"]) {
+    const svg = file(`../site/img/${n}.svg`);
+    assert.ok(!/<script|<foreignObject|<image|<a[\s>]|<style|\sstyle=|\son\w+=|javascript:|data:/i.test(svg), n + ": only a drawing");
+    assert.deepEqual([...svg.matchAll(/(?:href|url)\s*[=(]\s*["']?([^"')\s]+)/g)].map(m => m[1]).filter(u => !u.startsWith("#")), [], n + ": nothing from outside");
   }
-  // Try first, add second, at the top and again after the answers
+  // Try first, add second, at the top and again at the end
   const two = '<a href="/preview?from=tour">Click through a sample board</a><a href="/add" target="_blank" rel="noopener">Add Bridge to Claude</a>';
   assert.equal(page.split(two).length, 3, "On the Bridge: the two links, twice");
-  // The example is the made-up board's own: every line on it is on the card in the picture, in the lane it is said to be in
-  const board = (() => { const w = {}; new Function("window", file("../card/preview-data.js"))(w); return w.PREVIEW.board; })(), flatPage = page.replaceAll("&rsquo;", "'");
-  for (const [title, lane, team] of [["Pick a logo for the newsletter", "you", "Design chat"], ["Sign in to the mail service", "you", "Mailing chat"], ["Choose the paper for the cover", "you", "Printer"], ["Say whether the café's back-page offer can run in this issue", "you", "Omar"], ["Draft the lead story", "now", "Maya"], ["Check the dates in the events list", "now", "Sam"], ["Put in the sports day results", "wait", "Tom"]]) {
-    assert.ok(board.items.some(it => it.title === title && it.lane === lane && it.team === team) && flatPage.includes(title), "On the Bridge: " + title);
+  // The lane drawn beside the messages is the made-up board's own: the four that need you, in its order, each with what the card shows
+  // under it; and seven messages, whose words the picture's description gives to anyone who can't see it
+  const board = (() => { const w = {}; new Function("window", file("../card/preview-data.js"))(w); return w.PREVIEW.board; })();
+  const under = it => [it.due ? "Due " + it.due : it.must ? "Do in chat" : "", it.team].filter(Boolean).join(" · ").toUpperCase();
+  for (const n of ["side", "stack"]) {
+    const drawn = [...file(`../site/img/slips-1-${n}.svg`).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]), lane = drawn.slice(drawn.indexOf("NEEDS YOU")).join(" ");
+    assert.equal(lane, "NEEDS YOU 4 " + board.items.filter(it => it.lane === "you").sort((a, b) => a.order - b.order).map(it => it.title + " " + under(it)).join(" "), "slips-1-" + n + ": the board's own lane");
+    assert.deepEqual(drawn.slice(0, drawn.indexOf("NEEDS YOU")).filter((_, i) => i % 2 === 0).sort(), ["DESIGN CHAT", "MAILING CHAT", "MAYA", "OMAR", "SAM", "THE PRINTER", "THE SCHOOL"], "slips-1-" + n + ": seven messages");
   }
+  assert.ok(page.includes("Seven messages came in. Four need you.") && page.includes("On the left, seven messages as they came, scattered:"), "On the Bridge: the pair, in one line, and described");
   const count = lane => board.items.filter(it => it.lane === lane).length;
   assert.ok(page.includes(`Needs you has four items, with &ldquo;Pick a logo for the newsletter&rdquo; first and open for a reply. Working now has ${count("now")}, Waiting on has ${count("wait")}, Queued has ${count("next")}, Runs on its own has ${count("auto")} and Done has ${count("done")}.`) && count("you") === 4, "On the Bridge: the picture's words count the board");
-  // What it says about what Bridge sees, what the browser keeps, and who made it
-  for (const bit of ["Free, and you need a Claude account. Made by hermitsh, a small studio. Bridge sees only the board Claude sends it, and stores none of it. Everything shown here is made up.", "Claude reads them. Bridge doesn&rsquo;t.", "Bridge&rsquo;s server stores nothing from your board.", "An example board, written for this page and shown on the real card. Claude&rsquo;s may differ.", "what was already said in it.", "it puts what needs you first.", "Where the chat app allows it, the card leaves a note in your own browser of which lane each line was in, and compares.", "It needs an app where Claude can write files, such as Claude Code.", "The board is a snapshot, so it doesn&rsquo;t change by itself.",
-    "On a Team or Enterprise plan, an owner adds it first.", "An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.", '<a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a>', "© 2026 Woods LLC."]) assert.ok(page.includes(bit), "On the Bridge: " + bit);
+  // The first screen says who makes it, what it costs, what Bridge sees and what is made up
+  assert.ok(page.includes('<p class="small">Free, and you need a Claude account. Made by hermitsh, a small studio. Bridge sees only the board Claude sends it, and stores none of it. Everything shown here is made up.</p>'), "On the Bridge: the small print");
+  // Below it, pictures: at most 120 words down to the foot, each fact once, and the rest on /help
+  const below = page.slice(page.indexOf('<div class="band">'), page.indexOf("<footer>")).replace(/<[^>]+>/g, " ").replaceAll("&rsquo;", "'"), words = below.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+  assert.ok(words <= 120, "On the Bridge has " + words + " words below its first screen; 120 are allowed");
+  for (const bit of ["<li>" + page.match(/<li>(<svg[\s\S]*?<\/svg>)/)[1] + "Bridge can&rsquo;t read your email, chats or files.</li>", "On a Team or Enterprise plan, an owner adds it first.</li>", "New and in beta. Remove it any time in Claude.</li>", '<figcaption class="note">An example, written for this page. Claude&rsquo;s may differ.</figcaption>', '<a href="/help#questions">More answers</a>',
+    "An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.", '<a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a>', "© 2026 Woods LLC."]) assert.ok(page.includes(bit), "On the Bridge: " + bit.slice(-80));
+  assert.ok(file("../site/help.html").includes("<b>&ldquo;" + page.match(/<\/span>(Make me a board for my house move:[^<]*)<svg/)[1] + "&rdquo;</b>"), "On the Bridge: the sentence is one /help suggests");
+  const helped = file("../site/help.html"), questions = helped.slice(helped.indexOf('id="questions"'));
+  for (const bit of ["<b>Can Bridge read my email?</b> No. It can&rsquo;t read your email, your chats or your files.", "<b>What goes on the board?</b>", "<b>How does it know what the others are doing?</b> It doesn&rsquo;t, unless Claude does.", "<b>How does it know what is new or moved?</b> Where the chat app allows it, the card leaves a note in your own browser", "The connector stores nothing from your board."]) assert.ok(questions.includes(bit), "/help#questions: " + bit);
   const said = page.replace(/<style[\s\S]*?<\/style>/, " ").replace(/<[^>]+>/g, " ");
-  for (const bad of [/keeps nothing/i, /no logs/i, /no tracking/i, /\bwe\b|\bour\b/i, /official|partner|powered by|™|®/i]) assert.ok(!bad.test(said.replace("we&rsquo;ll hold your slot", "").replace("where are we?", "")), "On the Bridge never says " + bad);
+  for (const bad of [/keeps nothing/i, /no logs/i, /no tracking/i, /\bwe\b|\bour\b/i, /official|partner|powered by|™|®/i]) assert.ok(!bad.test(said), "On the Bridge never says " + bad);
 }
 // /preview, where every post links, shows the card and nothing else: no stand-in chat, no tools, nothing for developers.
 // After Send it shows the board again by itself, as Claude would: each line that needed you and got a reply is done, and

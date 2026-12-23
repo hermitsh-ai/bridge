@@ -31,12 +31,14 @@ export const FILES = [
   ["/img/loop-5-dark.gif", "site/img/loop-5-dark.gif", "image/gif"],
   ["/img/loop-5-still-light.png", "site/img/loop-5-still-light.png", "image/png"],
   ["/img/loop-5-still-dark.png", "site/img/loop-5-still-dark.png", "image/png"],
-  // The "On the Bridge" page's own: the card on a phone, a small board, and its drawing, one for each width of window
+  // The "On the Bridge" page's own: the card on a phone, a small board, the sky, one drawing for each width of window, and the morning's messages
   ["/img/phone-3-light.png", "site/img/phone-3-light.png", "image/png"],
   ["/img/move-1-light.png", "site/img/move-1-light.png", "image/png"],
   ["/img/sky-1-wide.svg", "site/img/sky-1-wide.svg", "image/svg+xml"],
   ["/img/sky-1-middle.svg", "site/img/sky-1-middle.svg", "image/svg+xml"],
   ["/img/sky-1-phone.svg", "site/img/sky-1-phone.svg", "image/svg+xml"],
+  ["/img/slips-1-side.svg", "site/img/slips-1-side.svg", "image/svg+xml"],
+  ["/img/slips-1-stack.svg", "site/img/slips-1-stack.svg", "image/svg+xml"],
   // The Directory listing's pictures: its carousel takes addresses, so they are served from here
   // directory/live/ holds the pictures already given to the listing, kept while it may show them
   ["/img/directory/board.png", "docs/img/main-light.png", "image/png"],
