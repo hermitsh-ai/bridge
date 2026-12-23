@@ -29,6 +29,8 @@ export function decodePNG(buf) {
   return { width, height, rgba: out };
 }
 const chunk = (kind, data) => { const head = Buffer.alloc(8); head.writeUInt32BE(data.length); head.write(kind, 4, "latin1"); const tail = Buffer.alloc(4); tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data]))); return Buffer.concat([head, data, tail]); };
+// The same picture at half its size, four pixels to one. Drawn at a small size, the browser would colour the edges of the letters
+export function half({ width, rgba, height }) { const w = width >> 1, h = height >> 1, out = Buffer.alloc(w * h * 4), row = width * 4; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) { const at = (y * 2 * width + x * 2) * 4 + c; out[(y * w + x) * 4 + c] = (rgba[at] + rgba[at + 4] + rgba[at + row] + rgba[at + row + 4] + 2) >> 2; } return { width: w, height: h, rgba: out }; }
 // The first n colours of a picture this file made, the most used first
 export function coloursOf(png, n) { const i = png.indexOf("PLTE", 0, "latin1"), len = png.readUInt32BE(i - 4); return Array.from({ length: Math.min(n, len / 3) }, (_, k) => [...png.subarray(i + 4 + k * 3, i + 7 + k * 3), 255]); }
 export function encodePNG({ width, height }, indices, palette) {

@@ -65,6 +65,23 @@ import globe2 from "../site/img/globe-2.svg";
 import lintel1 from "../site/img/lintel-1.svg";
 import console2 from "../site/img/console-2.svg";
 import console3 from "../site/img/console-3.svg";
+import pMain6Light from "../site/img/main-6-light.png";
+import pMain6Light2x from "../site/img/main-6-light-2x.png";
+import pLoop7Light from "../site/img/loop-7-light.gif";
+import pLoop7StillLight from "../site/img/loop-7-still-light.png";
+import pPhone6Light from "../site/img/phone-6-light.png";
+import pWhole2 from "../site/img/whole-2.png";
+import pWhole22x from "../site/img/whole-2-2x.png";
+import pWhole2Phone from "../site/img/whole-2-phone.png";
+import pPage2Light from "../site/img/page-2-light.png";
+import pPlanet3 from "../site/img/planet-3.png";
+import pPlanet3Phone from "../site/img/planet-3-phone.png";
+import pOgMain9 from "../site/img/og-main-9.png";
+import pSky5Phone from "../site/img/sky-5-phone.svg";
+import pDirBoard5 from "../docs/img/whole-2-light.png";
+import pDirWhatMoved5 from "../directory/screenshots/2-what-moved-5.png";
+import pDirDarkReply5 from "../directory/screenshots/4-dark-reply-5.png";
+import pDirSent5 from "../directory/screenshots/5-sent-5.png";
 import lampOff1 from "../site/img/lamp-1-off.svg";
 import lampLit1 from "../site/img/lamp-1-lit.svg";
 import whole1 from "../site/img/whole-1.png";
@@ -87,9 +104,9 @@ import dirWhatMoved3 from "../directory/live/2-what-moved-3.png";
 import dirDarkReply3 from "../directory/live/4-dark-reply-3.png";
 import dirSent3 from "../directory/live/5-sent-3.png";
 import dirBoard4 from "../docs/img/main-5-light.png";
-import dirWhatMoved4 from "../directory/screenshots/2-what-moved-4.png";
-import dirDarkReply4 from "../directory/screenshots/4-dark-reply-4.png";
-import dirSent4 from "../directory/screenshots/5-sent-4.png";
+import dirWhatMoved4 from "../directory/live/2-what-moved-4.png";
+import dirDarkReply4 from "../directory/live/4-dark-reply-4.png";
+import dirSent4 from "../directory/live/5-sent-4.png";
 import { handle } from "./mcp.js";
 
 const files = {
@@ -150,6 +167,23 @@ const files = {
   "/img/lintel-1.svg": { body: lintel1, type: "image/svg+xml" },
   "/img/console-2.svg": { body: console2, type: "image/svg+xml" },
   "/img/console-3.svg": { body: console3, type: "image/svg+xml" },
+  "/img/main-6-light.png": { body: pMain6Light, type: "image/png" },
+  "/img/main-6-light-2x.png": { body: pMain6Light2x, type: "image/png" },
+  "/img/loop-7-light.gif": { body: pLoop7Light, type: "image/gif" },
+  "/img/loop-7-still-light.png": { body: pLoop7StillLight, type: "image/png" },
+  "/img/phone-6-light.png": { body: pPhone6Light, type: "image/png" },
+  "/img/whole-2.png": { body: pWhole2, type: "image/png" },
+  "/img/whole-2-2x.png": { body: pWhole22x, type: "image/png" },
+  "/img/whole-2-phone.png": { body: pWhole2Phone, type: "image/png" },
+  "/img/page-2-light.png": { body: pPage2Light, type: "image/png" },
+  "/img/planet-3.png": { body: pPlanet3, type: "image/png" },
+  "/img/planet-3-phone.png": { body: pPlanet3Phone, type: "image/png" },
+  "/img/og-main-9.png": { body: pOgMain9, type: "image/png" },
+  "/img/sky-5-phone.svg": { body: pSky5Phone, type: "image/svg+xml" },
+  "/img/directory/board-5.png": { body: pDirBoard5, type: "image/png" },
+  "/img/directory/what-moved-5.png": { body: pDirWhatMoved5, type: "image/png" },
+  "/img/directory/dark-reply-5.png": { body: pDirDarkReply5, type: "image/png" },
+  "/img/directory/sent-5.png": { body: pDirSent5, type: "image/png" },
   "/img/lamp-1-off.svg": { body: lampOff1, type: "image/svg+xml" },
   "/img/lamp-1-lit.svg": { body: lampLit1, type: "image/svg+xml" },
   "/img/whole-1.png": { body: whole1, type: "image/png" },

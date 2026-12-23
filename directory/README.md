@@ -131,7 +131,7 @@ Five PNGs in `directory/screenshots/`, each cropped to the card alone, no prompt
 | `5-sent.png` | After Send: both replies handed to the chat, each line showing what was said | Where are we on the spring newsletter? |
 
 These are the names as submitted. `directory/screenshots/` now holds the three to give at the next portal edit (below):
-`2-what-moved-4.png`, `4-dark-reply-4.png` and `5-sent-4.png`. The ones given before are in `directory/live/`.
+`2-what-moved-5.png`, `4-dark-reply-5.png` and `5-sent-5.png`. The ones given before are in `directory/live/`.
 
 To make them again: `node directory/tools/shoot.mjs directory/screenshots`. It starts the connector itself on a free port and
 needs Edge or Chrome (set `BROWSER` if it is somewhere else).
@@ -203,15 +203,24 @@ was left as it was.
 
 Not sent. It needs the owner's yes:
 
-- **Pictures:** four new ones, from card 0.5.4: the launch of a booking site, run by twelve made-up agents. The ones in the listing show the newsletter,
+- **Pictures:** four new ones, from card 0.5.6: the launch of a booking site, run by twelve made-up agents. The ones in the listing show the newsletter,
   the row of names as it was before card 0.5.2, and lines without answers to choose from.
 
   | # | Address | File | Prompt |
   | --- | --- | --- | --- |
+  | 1 | `https://bridge.hermitsh.ai/img/directory/board-5.png` | `docs/img/whole-2-light.png`: the card full screen with the whole made-up launch, every lane in view | Show me a Bridge board: everything you and your agents are on, with what needs me first. |
+  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-5.png` | `directory/screenshots/2-what-moved-5.png`: the card shown again after the sign-in and the eight questions, saying what moved | Where are we on the launch now? |
+  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-5.png` | `directory/screenshots/4-dark-reply-5.png`: dark, an answer marked and a note under it, not sent yet | What needs me on the launch? |
+  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-5.png` | `directory/screenshots/5-sent-5.png`: after Send, two replies handed to the chat | What needs me on the launch? |
+
+  The four before them, from card 0.5.4, stay served, for an edit that was sent with them:
+
+  | # | Address | File | Prompt |
+  | --- | --- | --- | --- |
   | 1 | `https://bridge.hermitsh.ai/img/directory/board-4.png` | `docs/img/main-5-light.png`: the card full screen with the whole made-up launch, the line with a choice on it open | Show me a Bridge board: everything you and your agents are on, with what needs me first. |
-  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-4.png` | `directory/screenshots/2-what-moved-4.png`: the card shown again after the sign-in and the eight questions, saying what moved | Where are we on the launch now? |
-  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-4.png` | `directory/screenshots/4-dark-reply-4.png`: dark, an answer marked and a note under it, not sent yet | What needs me on the launch? |
-  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-4.png` | `directory/screenshots/5-sent-4.png`: after Send, two replies handed to the chat | What needs me on the launch? |
+  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-4.png` | `directory/live/2-what-moved-4.png`: the card shown again after the sign-in and the eight questions, saying what moved | Where are we on the launch now? |
+  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-4.png` | `directory/live/4-dark-reply-4.png`: dark, an answer marked and a note under it, not sent yet | What needs me on the launch? |
+  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-4.png` | `directory/live/5-sent-4.png`: after Send, two replies handed to the chat | What needs me on the launch? |
 
 - **The first words.** The front page now opens with "Everything Claude is running for you, in front of you at once." It is never said without the
   lines under it: "Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that

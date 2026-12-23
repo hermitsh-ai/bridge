@@ -11,7 +11,7 @@
 <meta name="twitter:title" content="Try Bridge: a project board in your Claude chat">
 <meta property="og:description" content="Try Bridge in a demo with a made-up board: reply on a line, press Send, and the page marks it done. Nothing you type here is sent anywhere.">
 <meta property="og:url" content="{{ORIGIN}}/preview">
-<meta property="og:image" content="{{ORIGIN}}/img/og-main-8.png">
+<meta property="og:image" content="{{ORIGIN}}/img/og-main-9.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Bridge. Everything Claude is running for you, in front of you at once. Below the words, a whole board with made-up content, in front of a great red planet.">
@@ -177,7 +177,7 @@ body.phone .chat { max-width: 24.5rem; }
     if (first && location.hash === "#full") { frame.classList.add("full"); if (!bench) { history.replaceState(null, "", location.pathname + location.search); over(true); } }
     if (full || (first && !bench && !small)) frame.classList.add("full");   // opened so by itself, it is the page, not a layer: Back leaves
     first = false;
-    iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html?v=50717de6";
+    iframe = document.createElement("iframe"); iframe.title = P.name + " card"; iframe.src = "card.html?v=bdb21c5d";
     if (!bench) { const line = top.cloneNode(true); if (sends) line.querySelector(".how").textContent = "In Claude, your reply would go into the chat."; frame.appendChild(line); }
     frame.appendChild(iframe); chat.appendChild(frame);
     if (bench && P.after) add("ai", P.after);

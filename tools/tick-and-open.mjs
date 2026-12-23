@@ -2,7 +2,7 @@
 // computer's, with the keyboard where a person would use it. It serves the page from its template with a stand-in
 // database and comments, and starts a headless Edge or Chrome (tools/headless.mjs, which stops only what it started):
 //  - one lane and one line are open at a time, and the page opens on the line that needs you first;
-//  - where three columns fit, the lanes stand side by side, all but Done open; each folds by itself, and none changes its column when a line opens;
+//  - where three columns fit, and from 1,400 pixels four, the lanes stand side by side, all but Done open; each folds by itself, and none changes its column when a line opens;
 //  - a line in Working now untouched for three days says "No change since <weekday>" under its title;
 //  - a tick beside an unfinished line, reached with Tab and pressed with Space, or pressed anywhere in its target, without
 //    opening the line; it counts in "Send all (n)", survives a reload, and can be unticked;
@@ -278,7 +278,7 @@ try {
     const open = p => Object.keys(p).filter(k => p[k].open).join();
     let p = await spots();
     check(open(p) === "you,now,wait,next,auto" && !p.done.open, `every lane is open but Done (${open(p)})`);
-    check(p.you.x < p.now.x && p.now.x < p.wait.x && [p.next.x, p.auto.x, p.done.x].every(x => x === p.wait.x) && p.you.y === p.now.y && p.now.y === p.wait.y, "what needs you, what is being worked on, and the rest under each other");
+    check(p.you.x < p.now.x && p.now.x < p.wait.x && (W < 1400 ? p.next.x === p.wait.x : p.next.x > p.wait.x && p.next.y === p.wait.y) && [p.auto.x, p.done.x].every(x => x === p.next.x) && p.you.y === p.now.y && p.now.y === p.wait.y, W < 1400 ? "what needs you, what is being worked on, and the rest under each other" : "what needs you, what is being worked on, what is waiting, and the rest under each other");
     check(p.next.y - p.wait.end < 20 && p.auto.y - p.next.end < 20 && p.done.y - p.auto.end < 20 && await js("return document.documentElement.scrollWidth <= innerWidth;"), "no gap between the lanes of the third column, however long the second is, and nothing runs off the side");
     const xs = q => Object.keys(q).map(k => k + q[k].x).join();
     const before = xs(p); await js(`document.querySelector('[data-key="row:n3"]').click(); return 1;`); await sleep(300); let s = await state(), q = await spots();

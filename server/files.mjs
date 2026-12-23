@@ -65,6 +65,19 @@ export const FILES = [
   ["/img/lintel-1.svg", "site/img/lintel-1.svg", "image/svg+xml"],
   ["/img/console-2.svg", "site/img/console-2.svg", "image/svg+xml"],
   ["/img/console-3.svg", "site/img/console-3.svg", "image/svg+xml"],
+  ["/img/main-6-light.png", "site/img/main-6-light.png", "image/png"],
+  ["/img/main-6-light-2x.png", "site/img/main-6-light-2x.png", "image/png"],
+  ["/img/loop-7-light.gif", "site/img/loop-7-light.gif", "image/gif"],
+  ["/img/loop-7-still-light.png", "site/img/loop-7-still-light.png", "image/png"],
+  ["/img/phone-6-light.png", "site/img/phone-6-light.png", "image/png"],
+  ["/img/whole-2.png", "site/img/whole-2.png", "image/png"],
+  ["/img/whole-2-2x.png", "site/img/whole-2-2x.png", "image/png"],
+  ["/img/whole-2-phone.png", "site/img/whole-2-phone.png", "image/png"],
+  ["/img/page-2-light.png", "site/img/page-2-light.png", "image/png"],
+  ["/img/planet-3.png", "site/img/planet-3.png", "image/png"],
+  ["/img/planet-3-phone.png", "site/img/planet-3-phone.png", "image/png"],
+  ["/img/og-main-9.png", "site/img/og-main-9.png", "image/png"],
+  ["/img/sky-5-phone.svg", "site/img/sky-5-phone.svg", "image/svg+xml"],
   ["/img/lamp-1-off.svg", "site/img/lamp-1-off.svg", "image/svg+xml"],
   ["/img/lamp-1-lit.svg", "site/img/lamp-1-lit.svg", "image/svg+xml"],
   ["/img/whole-1.png", "site/img/whole-1.png", "image/png"],
@@ -89,9 +102,13 @@ export const FILES = [
   ["/img/directory/dark-reply-3.png", "directory/live/4-dark-reply-3.png", "image/png"],
   ["/img/directory/sent-3.png", "directory/live/5-sent-3.png", "image/png"],
   ["/img/directory/board-4.png", "docs/img/main-5-light.png", "image/png"],
-  ["/img/directory/what-moved-4.png", "directory/screenshots/2-what-moved-4.png", "image/png"],
-  ["/img/directory/dark-reply-4.png", "directory/screenshots/4-dark-reply-4.png", "image/png"],
-  ["/img/directory/sent-4.png", "directory/screenshots/5-sent-4.png", "image/png"]
+  ["/img/directory/what-moved-4.png", "directory/live/2-what-moved-4.png", "image/png"],
+  ["/img/directory/dark-reply-4.png", "directory/live/4-dark-reply-4.png", "image/png"],
+  ["/img/directory/sent-4.png", "directory/live/5-sent-4.png", "image/png"],
+  ["/img/directory/board-5.png", "docs/img/whole-2-light.png", "image/png"],
+  ["/img/directory/what-moved-5.png", "directory/screenshots/2-what-moved-5.png", "image/png"],
+  ["/img/directory/dark-reply-5.png", "directory/screenshots/4-dark-reply-5.png", "image/png"],
+  ["/img/directory/sent-5.png", "directory/screenshots/5-sent-5.png", "image/png"]
 ];
 
 // Read from disk, for server/local.mjs, the tests and the picture scripts. `root` is the repository's top, as a URL.

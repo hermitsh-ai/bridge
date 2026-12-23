@@ -1,5 +1,5 @@
 // node tools/sky.mjs: draws the star chart behind the "On the Bridge" page (site/on-the-bridge.html) again, one drawing for each width of
-// window, so a visitor loads one: site/img/sky-1-wide.svg, sky-1-middle.svg and sky-2-phone.svg; and for the front page (site/landing.html), whose words keep
+// window, so a visitor loads one: site/img/sky-1-wide.svg, sky-1-middle.svg and sky-5-phone.svg; and for the front page (site/landing.html), whose words keep
 // their size on every window, the great planet (globe-2.svg), the stars behind it (sky-4-stars.svg) and the
 // console below (console-2.svg). It needs nothing but Node, and draws the same thing every
 // time. The card's place in each drawing is the page's own: move one and the other must follow. Give a changed drawing a new number.
@@ -170,7 +170,7 @@ const wide = scene({ id: "w", W: 1440, H: WH, x0, head: [19, -.000012], sill: [7
   lines: [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [6, 7], [7, 9], [6, 8], [8, 10], [11, 12], [12, 13], [12, 14], [14, 15], [15, 16], [16, 18], [18, 17]],
   plates: names.map((n, i) => [x0 - 75 + (i - 5) * 157, 23, ...n]) });
 // phone: 390 units across
-const PHONE = [1098, 3639], pw = 362, px = 14, py = 532, ph = pw * PHONE[1] / PHONE[0], SL = Math.round(py + ph + 118), PHH = SL + 118;
+const PHONE = [1098,3456], pw = 362, px = 14, py = 532, ph = pw * PHONE[1] / PHONE[0], SL = Math.round(py + ph + 118), PHH = SL + 118;
 const phone = scene({ id: "p", W: 390, H: PHH, x0: 195, head: [14, -.00006], sill: [SL, .00016], edge: [SL + 12, .0003], V: { x: px - 6, y: py - 6, w: pw + 12, h: ph + 12, p: 6, g: .6 },
   P: { cx: 322, cy: SL + 74, r: 150, step: 2 }, M: { x: 352, y: 74, r: 12 }, title: [[4, 44, 330, 104], [4, 98, 386, 520]], pole: { x: 130, y: -500, r0: 560, r1: 2480, dr: 120, da: 8 }, dust: [-20, SL + 10, 420, SL - 110, 60, 1100], field: 1650, tick: 7, seed: 9,
   stars: [[262, 34, 2, "α"], [316, 40, 3], [374, 36, 2, "β", -13, 12], [34, SL - 88, 1, "γ"], [96, SL - 58, 2, "δ", 8, 10], [150, SL - 92, 3], [196, SL - 70, 2, "ζ"]], lines: [[0, 1], [1, 2], [3, 4], [4, 5], [5, 6]],
@@ -258,9 +258,9 @@ const stack = morning({ id: "t", W: 346, size: 15, small: 10.5, h: 53, stars: 19
   lane: { x: 1, y: 788, w: 339, pad: 13, size: 15, small: 11, gap: 17, wrap: 36 },
   course: from => { const x = 335, ys = from.map(b => b.y + b.h - 21).sort((a, b) => a - b); return { d: `M${x} ${ys[0] + 9}V778`, stars: ys.map(y => [x, y]) }; } });
 
-for (const [name, svg] of [["1-wide", wide], ["1-middle", middle], ["2-phone", phone], ["4-stars", front.stars]]) writeFileSync(new URL(`../site/img/sky-${name}.svg`, import.meta.url), svg.replace(/^<svg class="[^"]*"/, "<svg").replace(' aria-hidden="true"', ""));
+for (const [name, svg] of [["1-wide", wide], ["1-middle", middle], ["5-phone", phone], ["4-stars", front.stars]]) writeFileSync(new URL(`../site/img/sky-${name}.svg`, import.meta.url), svg.replace(/^<svg class="[^"]*"/, "<svg").replace(' aria-hidden="true"', ""));
 writeFileSync(new URL("../site/img/globe-2.svg", import.meta.url), front.globe);
 for (const n of ["console-2", "console-3", "lintel-1", "lamp-1-off", "lamp-1-lit"]) writeFileSync(new URL(`../site/img/${n}.svg`, import.meta.url), front[n]);
-console.log("wrote site/img/sky-1-wide.svg, sky-1-middle.svg and sky-2-phone.svg, and the front page's sky-4-stars.svg, globe-2.svg, console-2.svg, console-3.svg, lintel-1.svg, lamp-1-off.svg and lamp-1-lit.svg");
+console.log("wrote site/img/sky-1-wide.svg, sky-1-middle.svg and sky-5-phone.svg, and the front page's sky-4-stars.svg, globe-2.svg, console-2.svg, console-3.svg, lintel-1.svg, lamp-1-off.svg and lamp-1-lit.svg");
 for (const [name, svg] of [["side", side], ["stack", stack]]) writeFileSync(new URL(`../site/img/slips-2-${name}.svg`, import.meta.url), svg);
 console.log("wrote site/img/slips-2-side.svg and -stack");

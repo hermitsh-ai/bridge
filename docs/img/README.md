@@ -25,26 +25,29 @@ picture never changes under its name. Discard such a difference with `git checko
 `git checkout -- directory/screenshots` after `directory/tools/shoot.mjs`. If the card really changed, give each changed
 picture a new name, point the README at it and add it to `PICTURES`. Run one picture script at a time, and one run of each.
 
-The main picture is the card itself, full screen, as the connector shows it on a screen 1,200 wide with a mouse, where it draws compact (15 px titles,
-rows about 30 px apart, three columns): a chip for each of the eight busiest names and one for all of them, the counts, the line with a choice on it open
-with its step, its three answers and Claude's pick, every other line closed, "Runs on its own" and "Done" folded, and at its foot Send with the sentence
-beside it. The frame is 1,200 by 976, so nothing is cut; the script stops if the board would run past it, the compact view is not on, or another line is
-open. `node tools/pictures.mjs` with `ONLY=main` makes it; with `ORG_OUT=<file>` it also makes it for the hermitsh organisation page (1200 x 676, with a
-clear margin), outside this repository.
+The main picture is the card itself, full screen, as the connector shows it in a window 1,600 wide with a mouse, where it draws compact (15 px titles, rows
+about 30 px apart, four columns): the counts and a chip for each of the eight busiest names in one row, every lane but Done open as the card opens it, no line
+open, and at its foot Send with the sentence. `node tools/whole-board.mjs` makes it, and stops if a lane or a line is missing. The nearer view for "On the
+Bridge", 1,104 wide with one line open, is made by `node tools/pictures.mjs` with `ONLY=main`; with `ORG_OUT=<file>` that also makes a picture for the
+hermitsh organisation page (1200 x 676, with a clear margin), outside this repository.
 
 The board page's own picture (`ONLY=page`) is lower in the README, beside the way to get it, and in `docs/board-page.md`: the plugin's page with the same
-board, in a window 1,200 by 790, at the page's own type size, with the same line open.
+board, in a window 1,200 wide, at the page's own type size, with the same line open.
 
 | File | Pixels | Size | Where | Alt text |
 | --- | --- | --- | --- | --- |
-| `main-5-light.png`, `main-5-dark.png` | 2400 x 1952 | 189, 193 KB | README, first | A Bridge card, full screen, for a made-up launch of a booking site, run by twelve Claude agents. Four lines need you, and the third is open: how late can people cancel for free, due Thursday, with three answers, Claude's pick marked, and a box to say it your own way. Sixteen are being worked on, six are waiting and say on what, five are queued, six run on their own and thirty-five are done. Since you last saw it: 2 new, 2 moved. |
+| `whole-2-light.png`, `whole-2-dark.png` | 2400 x 1133 | 116, 117 KB | README, first; the light one also first in the Directory's next edit | A Bridge card, full screen, for a made-up launch of a booking site, run by twelve Claude agents, with every lane in view. Four lines need you: a sign-in due tomorrow, eight questions from four agents, a choice due Thursday, and two emails to read. Sixteen are being worked on, six are waiting and say on what, five are queued, six run on their own and thirty-five are done. Since you last saw it: 2 new, 2 moved. |
+| `main-5-light.png`, `main-5-dark.png` | 2400 x 1952 | 189, 193 KB | none: the README's first picture before, with one line open; the light one is a picture of the Directory listing's edit, so it stays while the listing may show it. Kept one release | |
 | `main-4-light.png`, `main-4-dark.png` | 2400 x 1952 | 174, 177 KB | none: the newsletter board, in its place before. Kept one release | |
-| `board-7-light.png`, `board-7-dark.png` | 2400 x 2092 | 216, 215 KB | README, lower, beside the way to get the plugin; `docs/board-page.md` | Bridge's board page on a computer, for a made-up launch of a booking site, its lanes side by side. On the left four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. In the middle, sixteen are being worked on, each with who is on it. On the right, six are waiting and say on what, five are queued, six run on their own, and thirty-five are done, folded away. Since you last looked: 2 new, 2 moved. |
+| `board-8-light.png`, `board-8-dark.png` | 2400 x 2002 | 215, 214 KB | README, lower, beside the way to get the plugin; `docs/board-page.md` | Bridge's board page on a computer, for a made-up launch of a booking site, its lanes side by side. On the left four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. In the middle, sixteen are being worked on, each with who is on it. On the right, six are waiting and say on what, five are queued, six run on their own, and thirty-five are done, folded away. Since you last looked: 2 new, 2 moved. |
+| `board-7-light.png`, `board-7-dark.png` | 2400 x 2092 | 216, 215 KB | none: before the denser card and page, in its place before. Kept one release | |
 | `board-6-light.png`, `board-6-dark.png` | 2400 x 1580 | 100, 99 KB | none: the board page with one lane open, in its place before. Kept one release | |
 | `board-5-light.png`, `board-5-dark.png` | 2400 x 1580 | 74, 74 KB | none: the newsletter board, in its place before. Kept one release | |
-| `using-the-card-7-light.gif`, `using-the-card-7-dark.gif` | 1008 x 1216 | 351, 357 KB | README, at 480 wide | A board; then one of its lines, open, with three answers and Claude's pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved. |
+| `using-the-card-8-light.gif`, `using-the-card-8-dark.gif` | 1008 x 1260 | 384, 392 KB | README, at 480 wide | A board; then one of its lines, open, with three answers and Claude's pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved. |
+| `using-the-card-7-light.gif`, `using-the-card-7-dark.gif` | 1008 x 1216 | 351, 357 KB | none: before the denser card and page, in its place before. Kept one release | |
 | `using-the-card-6-light.gif`, `using-the-card-6-dark.gif` | 1008 x 1118 | 300, 301 KB | none: the newsletter board, in its place before. Kept one release | |
-| `since-6-light.png`, `since-6-dark.png` | 1652 x 2343 | 101, 102 KB | `docs/board-page.md` | The card shown again later, after the sign-in and the eight questions. Two things need you now, and how late people can cancel comes first, open, with its three answers. Above them, what has moved since you last saw it. |
+| `since-7-light.png`, `since-7-dark.png` | 1652 x 2236 | 100, 101 KB | `docs/board-page.md` | The card shown again later, after the sign-in and the eight questions. Two things need you now, and how late people can cancel comes first, open, with its three answers. Above them, what has moved since you last saw it. |
+| `since-6-light.png`, `since-6-dark.png` | 1652 x 2343 | 101, 102 KB | none: before the denser card and page, in its place before. Kept one release | |
 | `since-5-light.png`, `since-5-dark.png` | 1652 x 1231 | 60, 60 KB | none: the newsletter board, in its place before. Kept one release | |
 | `main-3-light.png`, `main-3-dark.png` | 2400 x 1952 | 174, 177 KB | none: the README's first picture before, with every name in the row. Kept one release; the light one is the Directory listing's first picture in the edit under review, so it stays while the listing shows it | |
 | `board-4-light.png`, `board-4-dark.png` | 2400 x 1580 | 74, 74 KB | none: the board page's picture before, in the README and `docs/board-page.md`. Kept one release | |
@@ -52,14 +55,14 @@ board, in a window 1,200 by 790, at the page's own type size, with the same line
 | `main-light.png` | 2400 x 1738 | 148 KB | none here: the live Directory listing's first picture until its edit is approved | |
 
 The site has its own pictures in `site/img/`, served at `/img/`. The front page opens with the whole board at once: the card full
-screen with every lane but Done open, as it opens in a window 1,600 wide (`whole-1.png`, `whole-1-2x.png`, 1240 x 616 and 2480 x 1232), and for a phone in a window
-1,104 wide, nearly square (`whole-1-phone.png`, 1656 x 1602), all made with `node tools/whole-board.mjs`. It stands on the glass of a
+screen with every lane but Done open, as it opens in a window 1,600 wide (`whole-2.png`, `whole-2-2x.png`, 1240 x 585 and 2480 x 1170), and for a phone in a window
+1,200 wide, nearly square (`whole-2-phone.png`, 1800 x 1533), all made with `node tools/whole-board.mjs`. It stands on the glass of a
 starship's window: the great planet (`globe-2.svg`) and the stars (`sky-4-stars.svg`) beyond, the window's upper edge (`lintel-1.svg`), and an instrument panel below (`console-3.svg`), all
 drawn by `tools/sky.mjs`, the same at every width. The struts are the page's own styles. `node tools/planet-picture.mjs` puts board and planet
-in one picture for other pages and posts (`planet-2.png`, 2080 x 1236, and `planet-2-phone.png`, 1074 x 1236). "On the Bridge" shows the board nearer, with one line open
-(`main-5-light.png`, `main-5-light-2x.png`, 1040 x 846 and 2080 x 1692, made with `ONLY=main`; on phones `phone-5-light.png`, 1098 x 3639, made with `node tools/on-the-bridge.mjs`),
-and a sky of its own. Both pages are always light, so there are no dark ones. The front page also has the loop with the page's paper colour behind the chat (`loop-6-light.gif`, 1008 x 1216), a still of
-its first frame (`loop-6-still-light.png`), both made with `ONLY=site`, and the board page (`page-1-light.png`, the same file as `board-7-light.png`). The page loads the still only when the loop comes within 200 pixels of the screen, and shows it until the loop is on
+in one picture for other pages and posts (`planet-3.png`, 2080 x 1213, and `planet-3-phone.png`, 1074 x 1152). "On the Bridge" shows the board nearer, with one line open
+(`main-6-light.png`, `main-6-light-2x.png`, 1040 x 846 and 2080 x 1692, made with `ONLY=main`; on phones `phone-6-light.png`, 1098 x 3456, made with `node tools/on-the-bridge.mjs`),
+and a sky of its own. Both pages are always light, so there are no dark ones. The front page also has the loop with the page's paper colour behind the chat (`loop-7-light.gif`, 1008 x 1260), a still of
+its first frame (`loop-7-still-light.png`), both made with `ONLY=site`, and the board page (`page-2-light.png`, the same file as `board-8-light.png`). The page loads the still only when the loop comes within 200 pixels of the screen, and shows it until the loop is on
 screen, after Pause, and to anyone who asks for less motion or less data; without scripts, it shows the still. `SITE_PICTURES` in `server/test.mjs` holds
 their hashes, under the same rule. The ones before them (`main-2-*` to `main-4-*`, `loop-5-*`, `phone-3-*`, `phone-4-*`) are on no page now, and still
 served unchanged. The oldest go once nothing outside this repository shows them. Past that, the site keeps no picture its pages don't show: they are most
@@ -75,15 +78,15 @@ The loop has five frames over about eight seconds, holds the last for two second
 the top of the card, complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
 only `.gif` for moving pictures, and lets a reader stop them or follow the computer's reduced-motion setting.
 
-The link-preview card is `site/img/og-main-8.png` (1280 x 640), made from `tools/social.html` with `ONLY=og`, after
+The link-preview card is `site/img/og-main-9.png` (1280 x 640), made from `tools/social.html` with `ONLY=og`, after
 `tools/whole-board.mjs`: the front page's first screen. Beside the address it says "Made-up content", since a link preview travels without the
-page's caption. The Worker serves it at `/img/og-main-8.png`, and the landing page and `/preview` name it as their
+page's caption. The Worker serves it at `/img/og-main-9.png`, and the landing page and `/preview` name it as their
 `og:image`. The ones before it, `og-main.png` and `og-main-2.png` (the board before Waiting on and Queued), and `og-main-3.png` to
-`og-main-7.png`, are still served unchanged, for previews already shared.
+`og-main-8.png`, are still served unchanged, for previews already shared.
 The same file is meant for the repository's social preview, which is set by hand on GitHub's settings page. Its alt
 text: Bridge. Everything Claude is running for you, in front of you at once. Below the words, a whole board with made-up content, in front of a great red planet. The link previews before it (`/og.png`, `/img/og-board.png`) are no longer served.
 
 The Directory's three screenshots, in `directory/screenshots/`, are made from the same board by `directory/tools/shoot.mjs`, in 256 colours like the rest. The
-listing's carousel takes addresses, so the Worker serves all four at `/img/directory/`: `board-4.png` (the main picture, light), `what-moved-4.png`,
-`dark-reply-4.png` and `sent-4.png`. `directory/README.md` lists them with the prompt beside each. The three sets before them stay served unchanged, from
+listing's carousel takes addresses, so the Worker serves all four at `/img/directory/`: `board-5.png` (the main picture, light), `what-moved-5.png`,
+`dark-reply-5.png` and `sent-5.png`. `directory/README.md` lists them with the prompt beside each. The four sets before them stay served unchanged, from
 `directory/live/` and this folder, while the listing may show them.

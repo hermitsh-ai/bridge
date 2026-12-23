@@ -5,7 +5,7 @@
 // loads. Exits 1 on any failure.
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 
-const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-page-fit-", FRAME = { wide: 9, middle: 7, phone: 6 }, SKY = { wide: "sky-1-wide.svg", middle: "sky-1-middle.svg", phone: "sky-2-phone.svg" };
+const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-page-fit-", FRAME = { wide: 9, middle: 7, phone: 6 }, SKY = { wide: "sky-1-wide.svg", middle: "sky-1-middle.svg", phone: "sky-5-phone.svg" };
 clearEarlier(PREFIX);
 const site = await connector(ROOT), web = await browser(PREFIX), { cdp } = web;
 let failed = 0;
@@ -20,7 +20,7 @@ try {
     for (const [w, h] of [[320, 568], [360, 640], [360, 740], [375, 667], [390, 760], [412, 830], [430, 860], [540, 720], [599, 900], [600, 900], [768, 960], [820, 1100], [899, 1000], [900, 800], [1024, 700], [1100, 760], [1280, 700], [1366, 680], [1440, 790], [1536, 730], [1680, 900], [1920, 950], [2560, 1300], [3440, 1300]]) {
       await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
       // The browser may change to another picture of the board a moment after the window changes
-      for (let i = 0; i < 100; i++) { await sleep(60); if (await js(`const i = document.querySelector(".card img"); return innerWidth === ${w} && innerHeight === ${h} && i.complete && i.naturalWidth > 0 && i.currentSrc.includes("whole-1-phone") === ${w < 900};`)) break; } await sleep(80);
+      for (let i = 0; i < 100; i++) { await sleep(60); if (await js(`const i = document.querySelector(".card img"); return innerWidth === ${w} && innerHeight === ${h} && i.complete && i.naturalWidth > 0 && i.currentSrc.includes("whole-2-phone") === ${w < 900};`)) break; } await sleep(80);
       const r = await js(`const box = e => e.getBoundingClientRect(), $ = q => document.querySelector(q), card = box($(".card")), con = box($(".console")), g = box($(".globe")), R = g.width * 430 / 876, cx = g.left + g.width / 2, cy = g.top + g.height / 2;
         const words = [...document.querySelectorAll(".words h1, .words p:not(.go), .go a")].flatMap(e => { if (e.tagName === "A") return [box(e)]; const range = document.createRange(); range.selectNodeContents(e); return [...range.getClientRects()]; }), low = [(() => { const range = document.createRange(); range.selectNodeContents($(".small")); return range.getBoundingClientRect(); })()], px = q => parseFloat(getComputedStyle($(q)).fontSize);
         return { words: Math.round(card.top - Math.max(...words.map(b => b.bottom))), board: Math.round(con.top - card.bottom), end: Math.round(box($(".window")).bottom), side: Math.round(Math.min(card.left, innerWidth - card.right)), planet: cx + R > card.right + 8 && cy - R < card.top - 8 && cy - R > 20, pane: Math.round((innerWidth < 900 ? innerWidth - 8 : innerWidth / 2 - 6) - Math.max(...words.map(b => b.right))), print: Math.round(con.bottom - Math.max(...low.map(b => b.bottom))), apart: low.every((a, i) => low.every((b, k) => k <= i || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)), over: document.documentElement.scrollWidth - innerWidth, size: [px("h1"), px(".lead")] };`);

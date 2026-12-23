@@ -18,8 +18,8 @@ The board is a private claude.ai artifact. Only you can open it unless you choos
 the Bridge connector, so the same board can appear as a card inside the chat, and [Answers Are In](https://answers.hermitsh.ai)'s, for surveys.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/board-7-dark.png">
-  <img src="img/board-7-light.png" alt="Bridge's board page on a computer, for a made-up launch of a booking site, its lanes side by side. On the left four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. In the middle, sixteen are being worked on, each with who is on it. On the right, six are waiting and say on what, five are queued, six run on their own, and thirty-five are done, folded away. Since you last looked: 2 new, 2 moved." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="img/board-8-dark.png">
+  <img src="img/board-8-light.png" alt="Bridge's board page on a computer, for a made-up launch of a booking site, its lanes side by side. On the left four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. In the middle, sixteen are being worked on, each with who is on it. On the right, six are waiting and say on what, five are queued, six run on their own, and thirty-five are done, folded away. Since you last looked: 2 new, 2 moved." width="100%">
 </picture>
 
 Bridge's board page, from its plugin. Made-up content.
@@ -119,8 +119,8 @@ lane in your browser to do that. What you send from the card goes into the chat 
 The card shows the board as it stood when Claude showed it. The page is the live one.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/since-6-dark.png">
-  <img src="img/since-6-light.png" alt="The card shown again later, after the sign-in and the eight questions. Two things need you now, and how late people can cancel comes first, open, with its three answers. Above them, what has moved since you last saw it." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="img/since-7-dark.png">
+  <img src="img/since-7-light.png" alt="The card shown again later, after the sign-in and the eight questions. Two things need you now, and how late people can cancel comes first, open, with its three answers. Above them, what has moved since you last saw it." width="100%">
 </picture>
 
 What passes through the connector, and what hermitsh can see: [What it keeps](what-it-keeps.md).

@@ -1,6 +1,6 @@
 // node tools/on-the-bridge.mjs: makes the picture of the card on a phone, for the front page (site/landing.html) and the "On the Bridge" page
 // (site/on-the-bridge.html), from the real card at /preview?bench, at three times its size:
-//   site/img/phone-5-light.png  the made-up launch board as a phone shows it, down to the last lane, with the line that has a choice on it
+//   site/img/phone-6-light.png  the made-up launch board as a phone shows it, down to the last lane, with the line that has a choice on it
 //                               open, first seen the evening before, so "Since you last saw it" is true of what it shows. The pages' drawing for phones
 //                               (tools/sky.mjs) is cut to its shape: if the script says another height, draw that again too.
 // On a computer both pages show the main picture, from tools/pictures.mjs. A picture never changes under a name once given out: a new one
@@ -10,7 +10,7 @@ import { evening } from "./evening.mjs";
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 import { decodePNG, small } from "./png.mjs";
 
-const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-otb-", NAME = "phone-5-light", OPEN = "cancel-cutoff", W = 366;
+const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-otb-", NAME = "phone-6-light", OPEN = "cancel-cutoff", W = 366;
 const demo = {}; new Function("window", readFileSync(new URL("card/preview-data.js", ROOT), "utf8"))(demo);
 const today = demo.PREVIEW.toolInput;
 // What the stand-in chat shows: each board in turn, one for each "Start again"

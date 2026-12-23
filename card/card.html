@@ -48,12 +48,14 @@ button:disabled { cursor: default; opacity: 0.4; }
 .brand { flex: none; display: inline-flex; align-items: center; gap: 0.4375rem; font-weight: 600; font-size: 0.9375rem; white-space: nowrap; }
 .brand svg { width: 1.375rem; height: 1.375rem; flex: none; color: var(--text); }
 .bar .label { order: 5; flex: 1 1 100%; padding: 0 0.75rem 0.25rem 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A short label shares the row with the name, on a phone too */
+.bar.short .label { order: 0; flex: 1 1 0; padding: 0; } .bar.short .grow { display: none; }
 @media (min-width: 34rem) { .bar .label { order: 0; flex: 1 1 0; padding: 0; } .bar .grow { display: none; } }
 .stamp { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; font: 500 0.75rem/1.2 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .icon-btn { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--secondary); flex: none; }
 .icon-btn svg { width: 1.0625rem; height: 1.0625rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.headline { margin: 0; padding: 0.125rem 1rem 0.625rem; font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.005em; }
+.headline { margin: 0; padding: 0.125rem 1rem 0.375rem; font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.005em; }
 .headline span { color: var(--muted); }
 
 .teams { position: relative; display: flex; flex-wrap: wrap; gap: 0.3125rem; padding: 0 1rem 0.625rem; }
@@ -81,7 +83,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 
 /* Lanes: a mono heading on a rule, then one line per piece of work */
 .lanes { padding: 0 1rem; }
-.lane { margin: 0 0 0.375rem; }
+.lane { margin: 0; }
 .lane-h { display: flex; width: 100%; align-items: baseline; gap: 0.5rem; min-height: 2.75rem; padding: 0.875rem 0 0.5rem; border-bottom: 1px solid var(--text); font: 500 0.75rem/1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
 .lane-h::before { content: "+"; width: 0.625rem; color: var(--muted); }
 .lane-h[aria-expanded="true"]::before { content: "\2212"; }
@@ -131,7 +133,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 .reply { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .unsent span { flex: 1; min-width: 0; line-height: 1.3; }
 .unsent { display: flex; align-items: center; gap: 0.75rem; margin: 0; font-size: 0.875rem; color: var(--red); }
-.snap { margin: 0; padding: 0 1rem 0.625rem; font-size: 0.875rem; color: var(--muted); }
+.snap { margin: 0; padding: 0 1rem 0.125rem; font-size: 0.875rem; color: var(--muted); }
 /* A reply's box: one line until more is typed, then as tall as the words, up to about ten lines */
 textarea[data-draft] { display: block; flex: 1; min-width: 0; height: 2.75rem; min-height: 2.75rem; max-height: 14rem; margin: 0; resize: none; overflow-y: auto; background: transparent; border: 0; border-bottom: 1px solid var(--secondary); border-radius: 0; padding: 0.6875rem 0.125rem 0.625rem; font: inherit; font-size: 1rem; line-height: 1.3; color: inherit; }
 textarea[data-draft]::placeholder { color: var(--muted); opacity: 1; }
@@ -166,10 +168,13 @@ textarea[data-draft]:focus { outline: 0; box-shadow: inset 0 -1px 0 var(--red); 
 .said { margin: 0; padding: 0 1rem 0.375rem; font-size: 0.84375rem; color: var(--secondary); }
 .said.bad { color: var(--red); }
 .more-rows { display: block; width: 100%; padding: 0.5rem 0 0.5rem 1.25rem; color: var(--secondary); font-size: 0.9375rem; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
-.hint { margin: 0; padding: 0 1rem 0.75rem; font-size: 0.84375rem; color: var(--muted); }
+/* Under Send: where replies go with Feedback beside it, and the sentence. A link to the page takes a row of its own */
+.foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.75rem; padding: 0 1rem 0.5rem; }
+.foot .links { grid-area: 1 / 2; margin: -0.25rem 0 -0.5rem; }
+.foot.two .links { grid-area: 3 / 1 / auto / -1; margin: 0; }
+.hint { margin: 0; font-size: 0.84375rem; color: var(--muted); }
 /* Written by the card, never by Claude or a board line: beside Send wherever it shows, and never part of what is sent */
-.hint:not(.links) { padding-bottom: 0.125rem; }
-.yes-first { margin: 0; padding: 0 1rem 0.5rem; font-size: 0.84375rem; line-height: 1.4; color: var(--secondary); }
+.yes-first { grid-column: 1 / -1; margin: 0; font-size: 0.84375rem; line-height: 1.4; color: var(--secondary); }
 .said:empty { display: none; }
 .copybox { display: block; width: calc(100% - 2rem); margin: 0 1rem 0.75rem; font: 0.75rem/1.4 var(--mono); color: var(--text); background: transparent; border: 1px solid var(--rule); padding: 0.5rem; height: 6rem; resize: none; }
 .link { min-height: 2.75rem; color: var(--secondary); font-size: 0.875rem; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
@@ -180,23 +185,28 @@ html[data-mode="fullscreen"] #app { position: fixed; inset: 0 0 auto 0; height: 
 html[data-mode="fullscreen"] .ask.live { position: sticky; bottom: calc(-4rem - var(--safe-bottom, 0px)); z-index: 2; background: var(--paper); border-top: 1px solid var(--rule); padding-bottom: 0.5rem; }
 html[data-mode="fullscreen"] .bar { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 0.5px solid var(--rule); padding-bottom: 0.5rem; margin-bottom: 0.625rem; }
 html[data-mode="fullscreen"] .lanes { columns: 22rem auto; column-gap: 1.75rem; }
-html[data-mode="fullscreen"] .lane { break-inside: avoid; margin-bottom: 0.875rem; }
+html[data-mode="fullscreen"] .lane { break-inside: avoid; margin-bottom: 0.5rem; }
 html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
 .counts { display: none; flex-wrap: wrap; gap: 0.25rem 0.875rem; margin: 0 1rem 0.5rem; padding: 0.3125rem 0; border-top: 1px solid var(--text); border-bottom: 0.5px solid var(--rule); font: 500 0.6875rem/1.3 var(--mono); color: var(--secondary); }
 .counts .you { color: var(--red); }
 /* Full screen with room and a mouse: the board page's compact type and rows (15 px titles, rows about 29 px apart, columns
-   23rem wide), so a whole board is in view at once. Phones, touch screens and the card in the chat keep the sizes above,
+   at least 20.5rem wide, so four from 1,416 pixels), so a whole board is in view at once. The counts and the names share a row, and so do the lines under Send. Phones, touch screens and the card in the chat keep the sizes above,
    which are made for a finger; the reply box, the buttons, the links and the sentence beside Send keep theirs everywhere. */
 @media (min-width: 68.75rem) and (hover: hover) and (pointer: fine) {
   html[data-mode="fullscreen"] .bar { padding-top: 0.125rem; padding-bottom: 0.125rem; margin-bottom: 0.375rem; }
   html[data-mode="fullscreen"] .headline { font-size: 1.0625rem; padding-bottom: 0.25rem; }
-  html[data-mode="fullscreen"] .snap { font-size: 0.8125rem; padding-bottom: 0.5rem; }
-  html[data-mode="fullscreen"] .counts { display: flex; }
-  html[data-mode="fullscreen"] .teams { gap: 0.25rem; padding-bottom: 0.5rem; }
+  html[data-mode="fullscreen"] .snap { font-size: 0.8125rem; padding-bottom: 0.375rem; }
+  html[data-mode="fullscreen"] .sum { display: flex; align-items: flex-start; gap: 0 1.25rem; margin: 0 1rem 0.5rem; padding: 0.25rem 0; border-top: 1px solid var(--text); border-bottom: 0.5px solid var(--rule); }
+  html[data-mode="fullscreen"] .counts { display: flex; flex: none; margin: 0; padding: 0.3125rem 0; border: 0; }
+  html[data-mode="fullscreen"] .teams { flex: 1; min-width: 0; gap: 0.25rem; padding: 0; }
   html[data-mode="fullscreen"] .chip { min-height: 1.5rem; padding: 0 0.4375rem; font-size: 0.75rem; border-radius: 999px; }
   html[data-mode="fullscreen"] .who button { min-height: 1.75rem; font-size: 0.875rem; }
-  html[data-mode="fullscreen"] .lanes { columns: 23rem auto; column-gap: 1.5rem; }
-  html[data-mode="fullscreen"] .lane { margin-bottom: 0.625rem; }
+  html[data-mode="fullscreen"] .lanes { columns: 20.5rem auto; column-gap: 1.5rem; }
+  html[data-mode="fullscreen"] .title { white-space: normal; }
+  html[data-mode="fullscreen"] .foot { grid-template-columns: auto minmax(0, 1fr) auto; }
+  html[data-mode="fullscreen"] .foot .yes-first { grid-area: 1 / 2; }
+  html[data-mode="fullscreen"] .foot .links, html[data-mode="fullscreen"] .foot.two .links { grid-area: 1 / 3; }
+  html[data-mode="fullscreen"] .lane { margin-bottom: 0.5rem; }
   html[data-mode="fullscreen"] .lane-h { min-height: 0; padding: 0.25rem 0; font-size: 0.6875rem; }
   html[data-mode="fullscreen"] .lane-h .peek { font-size: 0.75rem; }
   html[data-mode="fullscreen"] .row-h { min-height: 0; padding: 0.25rem 0.25rem 0.25rem 0; }
@@ -207,6 +217,22 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   html[data-mode="fullscreen"] .step, html[data-mode="fullscreen"] .must { font-size: 0.875rem; }
   html[data-mode="fullscreen"] .choice { min-height: 1.875rem; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 0.9375rem; }
   html[data-mode="fullscreen"] .choice .ring { width: 1rem; height: 1rem; }
+}
+/* There each lane has a place of its own, as on the board page: what needs the person, what is being worked on, and the rest under each other; from
+   1,416 pixels what is waiting has a column too. Opening a line makes its own column longer and moves no lane to another. A board without one of these
+   lanes flows into columns, as above */
+@media (min-width: 68.75rem) and (hover: hover) and (pointer: fine) {
+  html[data-mode="fullscreen"] .lanes:has(> .you):has(> .now) { columns: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; align-items: start; }
+  html[data-mode="fullscreen"] .lanes:has(> .you):has(> .now) > .lane { grid-column: 3; }
+  html[data-mode="fullscreen"] .lanes:has(> .you):has(> .now) > .you { grid-area: 1 / 1 / -1; }
+  html[data-mode="fullscreen"] .lanes:has(> .you):has(> .now) > .now { grid-area: 1 / 2 / -1; }
+}
+@media (min-width: 88.5rem) and (hover: hover) and (pointer: fine) {
+  html[data-mode="fullscreen"] .lanes:has(> .you):has(> .now):has(> .wait) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html[data-mode="fullscreen"] .lanes:has(> .you):has(> .now):has(> .wait) > .lane { grid-column: 4; }
+  html[data-mode="fullscreen"] .lanes:has(> .you):has(> .now):has(> .wait) > .you { grid-area: 1 / 1 / -1; }
+  html[data-mode="fullscreen"] .lanes:has(> .you):has(> .now):has(> .wait) > .now { grid-area: 1 / 2 / -1; }
+  html[data-mode="fullscreen"] .lanes:has(> .you):has(> .now):has(> .wait) > .wait { grid-area: 1 / 3 / -1; }
 }
 </style>
 </head>
@@ -565,21 +591,21 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (!b) { app.innerHTML = `<p class="loading">${esc(S.problem || "Loading the board…")}</p>`; return sized(); }
     const full = S.mode === "fullscreen";
     const sizer = S.canFull ? `<button class="icon-btn" data-act="${full ? "inline" : "full"}" aria-label="${full ? "Back to the chat" : "Open the whole board"}">${full ? I_SMALL : I_FULL}</button>` : "";
-    const bar = `<div class="bar"><span class="brand">${MARK}Bridge</span><span class="grow"></span><span class="label">${esc(b.label)}</span>${sizer}</div>`;
+    const bar = `<div class="bar${b.label.length > 18 ? "" : " short"}"><span class="brand">${MARK}Bridge</span><span class="grow"></span><span class="label">${esc(b.label)}</span>${sizer}</div>`;
     const snap = `<p class="snap">${movedLine()}A snapshot${b.asOf ? ` from ${esc(b.asOf)}` : ""}. For a newer one, ask Claude to show the board again.</p>`;
     const headline = b.headline ? `<p class="headline">${esc(b.headline)}${b.sub ? ` <span>${esc(b.sub)}</span>` : ""}</p>` : "";
     const chips = full && S.teams.length > 1 ? whoRow() : "";
     const count = id => S.items.filter(it => it.lane === id).length;
     const counts = full ? `<p class="counts"><span class="you">${count("you")} need you</span><span>${count("now")} in progress</span>${count("wait") ? `<span>${count("wait")} waiting</span>` : ""}<span>${count("next")} queued</span><span>${count("done")} done</span></p>` : "";
     const n = draftIds().length;
-    app.innerHTML = bar + headline + snap + counts + chips + `<div class="lanes">${LANES.map(lane).join("")}</div>
+    app.innerHTML = bar + headline + snap + (counts || chips ? `<div class="sum">${counts}${chips}</div>` : "") + `<div class="lanes">${LANES.map(lane).join("")}</div>
       <div class="ask ${n ? "live" : ""}"><textarea rows="1" data-draft="" aria-label="Ask or tell ${esc(coordinator())} something" placeholder="Ask or tell ${esc(coordinator())}…">${esc(S.drafts[NEW] || "")}</textarea><button class="btn primary" data-act="send" data-on="foot" ${n && !S.sending ? "" : "disabled"}>${sendLabel()}</button></div>
       ${roomLine(NEW)}
       <p class="said ${S.bad ? "bad" : ""}" role="status" tabindex="-1">${esc(S.said)}</p>
       ${S.copyText ? `<textarea class="copybox" readonly aria-label="Your replies, to copy">${esc(S.copyText)}</textarea>` : ""}
-      <p class="hint">Replies go into this chat as your message.</p>
+      <div class="foot${b.url ? " two" : ""}"><p class="hint">Replies go into this chat as your message.</p>
       <p class="yes-first">Claude is told to ask in the chat before it sends, spends, publishes, deletes or signs anything.</p>
-      <p class="hint links">${b.url ? `<button class="link" data-act="link">Open the live board on claude.ai</button> ` : ""}<button class="link" data-act="feedback">Feedback</button></p>`;
+      <p class="hint links">${b.url ? `<button class="link" data-act="link">Open the live board on claude.ai</button> ` : ""}<button class="link" data-act="feedback">Feedback</button></p></div>`;
     app.querySelectorAll("textarea[data-draft]").forEach(grow);
     placeWho();
     if (where) {
@@ -854,7 +880,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.5" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.6" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

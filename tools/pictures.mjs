@@ -4,15 +4,15 @@
 //
 // It serves the connector from its own process and starts a headless Edge or Chrome (tools/headless.mjs, which also
 // makes sure it stops, and touches no other process), drives them over the DevTools protocol, and writes:
-//   docs/img/main-5-*.png, site/img/main-5-light*.png  the main picture: the card full screen, compact, with the whole board and
-//                                              its foot, 1,200 wide, with what moved since the evening before (ONLY=main)
-//   docs/img/board-7-*.png   the board page's own picture, its lanes side by side in a window 1,200 by 1,046 (ONLY=page)
-//   docs/img/since-6-*.png                     the card shown again later, saying what moved (ONLY=stills)
-//   docs/img/using-the-card-7-*.gif            an answer marked and sent, then the next showing; loops (ONLY=loop)
-//   site/img/loop-6-light.gif, loop-6-still-light.png  the landing page's own: that loop on the page's paper colour, and its
+//   site/img/main-6-light*.png                 the card full screen, compact, with one line open, 1,104 wide, for "On the Bridge" (ONLY=main).
+//                                              The whole board at once, the README's and the front page's first picture, is made by tools/whole-board.mjs
+//   docs/img/board-8-*.png   the board page's own picture, its lanes side by side in a window 1,200 wide (ONLY=page)
+//   docs/img/since-7-*.png                     the card shown again later, saying what moved (ONLY=stills)
+//   docs/img/using-the-card-8-*.gif            an answer marked and sent, then the next showing; loops (ONLY=loop)
+//   site/img/loop-7-light.gif, loop-7-still-light.png  the landing page's own: that loop on the page's paper colour, and its
 //                                              first frame as a still (ONLY=site)
 //   site/img/two-card-1.png, two-page-2.png    the front page's pair: the card in a chat, and the board page, each 560 wide on screen (ONLY=two)
-//   site/img/og-main-8.png                     the 1280 x 640 card for link previews, saying "Made-up content", also the GitHub social preview, made
+//   site/img/og-main-9.png                     the 1280 x 640 card for link previews, saying "Made-up content", also the GitHub social preview, made
 //                                              from tools/social.html after the main picture (ONLY=og)
 // Pictures made before these are no longer made; the README's last set stays one release for caches, then goes.
 // The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
@@ -26,15 +26,15 @@ import { createServer } from "node:http";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 import { evening } from "./evening.mjs";
-import { decodePNG, encodePNG, mapTo, palette, small } from "./png.mjs";
+import { decodePNG, encodePNG, mapTo, palette, small, half } from "./png.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const OUT = new URL("docs/img/", ROOT);
 const PREFIX = "bridge-pictures-"; // this script's browser profile folders, in the temp folder
 const WIDTH = 504, DENSITY = 3.43;
-// The main picture's frame: 1,200 wide and as tall as the card full screen with the demo board and its foot needs. MAIN_2X is
+// That picture's frame: 1,104 wide and as tall as the card full screen with the demo board and its foot needs. MAIN_2X is
 // the width of the site's high-density copy.
-const MAIN_W = 1200, MAIN_H = 976, MAIN_2X = 2080; // the card comes out 480 wide on screen, about 1,646 pixels in the picture
+const MAIN_W = 1104, MAIN_H = 898, MAIN_2X = 2080; // the card comes out 480 wide on screen, about 1,646 pixels in the picture
 const only = (process.env.ONLY || "").split(",").filter(Boolean), want = part => !only.length || only.includes(part);
 
 
@@ -177,7 +177,7 @@ async function main() {
       await fresh(dark);
       // Shown again later: what moved since you last saw it
       await js(`document.getElementById("t-reset").click(); return 1;`); await sleep(1800);
-      save(new URL(`since-6-${theme}.png`, OUT), small(await piece(`const r = row("double-booking-emails"); return [0, at(r).bottom];`)));
+      save(new URL(`since-7-${theme}.png`, OUT), small(await piece(`const r = row("double-booking-emails"); return [0, at(r).bottom];`)));
     }
 
     // The loop, light and dark, at the same narrow width: the board, the line with a choice on it, an answer marked and sent, then the next
@@ -226,7 +226,7 @@ async function main() {
       made.push([fileURLToPath(url), gif.length, gif.readUInt16LE(6), gif.readUInt16LE(8), `${frames.length} frames, ${frames.reduce((s, f) => s + f.ms, 0) / 1000} s, loops`]);
       } finally { loop.server.close(); }
     };
-    for (const theme of want("loop") ? ["light", "dark"] : []) await makeLoop(theme, OUT, "using-the-card-7", null);
+    for (const theme of want("loop") ? ["light", "dark"] : []) await makeLoop(theme, OUT, "using-the-card-8", null);
 
 
     // The site's own pictures, for its landing page: the loop and its still with the landing page's paper colour behind the
@@ -234,7 +234,7 @@ async function main() {
     const SITE = new URL("site/img/", ROOT), PAPER = { light: "#f4f0e7" };
     for (const theme of want("site") ? ["light"] : []) {
       mkdirSync(SITE, { recursive: true });
-      await makeLoop(theme, SITE, "loop-6", PAPER[theme]);
+      await makeLoop(theme, SITE, "loop-7", PAPER[theme]);
     }
 
     // The main picture: the card itself, full screen, as the connector shows it on a screen 1,200 wide with a mouse, where
@@ -270,14 +270,8 @@ async function main() {
       mkdirSync(new URL("site/img/", ROOT), { recursive: true });
       for (const theme of ["light", "dark"]) {
         const dark = theme === "dark";
-        // For the README: twice the pixels
-        await card(dark, 2400 / W);
-        save(new URL(`main-5-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
-        // The site's copies: 1,040 pixels wide, and the high-density one
-        if (!dark) for (const [name, width] of [["", 1040], ["-2x", MAIN_2X]]) {
-          await card(dark, width / W);
-          save(new URL(`site/img/main-5-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: W, height: H })));
-        }
+        // The high-density one, and the same at 1,040 pixels
+        if (!dark) { await card(dark, MAIN_2X / W); const large = await shot({ x: 0, y: 0, width: W, height: H }); save(new URL(`site/img/main-6-${theme}-2x.png`, ROOT), small(large)); save(new URL(`site/img/main-6-${theme}.png`, ROOT), small(half(large))); }
         // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same picture, fitted with a
         // clear margin into its 1200 by 676 frame, centred
         if (process.env.ORG_OUT && !dark) {
@@ -296,7 +290,7 @@ async function main() {
     // line with a choice on it open and every other line closed, and what moved since it was last opened, the evening before.
     // The page's clock is held at one moment, so a rerun draws the same picture.
     if (want("page")) {
-      const W = 1200, H = 1046;               // as tall as the page with every lane but Done open
+      const W = 1200; let H = 1400;           // as tall as the page with every lane but Done open: measured below
       const fit = async () => {
         const m = await js(`const f = document.querySelector(".foot").getBoundingClientRect();
           return { bottom: Math.ceil(f.bottom), open: document.querySelectorAll("details.row[open]").length, lanes: [...document.querySelectorAll("details.lane[open]")].map(l => l.id.slice(5)).join(), first: document.querySelector("details.row[open] summary")?.dataset.key || "" };`);
@@ -315,7 +309,8 @@ async function main() {
       // For the README and docs only, at twice the pixels: the landing page links to the plugin's instructions instead
       for (const theme of ["light", "dark"]) {
         await page(theme === "dark", 2);
-        save(new URL(`board-7-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+        H = (await js(`return Math.ceil(document.querySelector(".foot").getBoundingClientRect().bottom);`)) + 14;
+        save(new URL(`board-8-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H }))); H = 1400;
       }
       await cdp("Emulation.setEmulatedMedia", { features: [] });
     }
@@ -339,7 +334,7 @@ async function main() {
     await view(1280, 640, 1);
     await go(pathToFileURL(fileURLToPath(new URL("tools/social.html", ROOT))).href);
     await sleep(600);
-    save(new URL("site/img/og-main-8.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
+    save(new URL("site/img/og-main-9.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
     }
 
   } finally {

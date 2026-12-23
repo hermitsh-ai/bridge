@@ -279,8 +279,11 @@ assert.match(file("../plugin/skills/board/SKILL.md"), /If you don't keep this bo
   for (const r of rules) assert.match(r, /^html\[data-mode="fullscreen"\] /, "every compact rule is for full screen only: " + r);
   assert.match(m[1], /\.row-h \{ min-height: 0;/, "rows lose the 44-pixel touch height");
   assert.match(m[1], /\.title \{ font-size: 0\.9375rem; \}/, "titles at the board page's 15 pixels");
-  assert.match(m[1], /\.lanes \{ columns: 23rem auto;/, "columns as wide as the board page's");
-  assert.doesNotMatch(m[1], /input|\.btn|\.reply|\.link|\.ask|\.yes-first/, "the reply box, the buttons, the links and the sentence beside Send keep their size");
+  assert.match(m[1], /\.lanes \{ columns: 20\.5rem auto;/, "four columns from 1,416 pixels, so a whole board is in view on a laptop, as on the board page");
+  assert.match(pageSource, /@media \(min-width: 87\.5rem\) \{\s*\.lanes \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/, "the board page: four columns there too");
+  assert.ok(cardSource.includes('.lanes:has(> .you):has(> .now) > .lane { grid-column: 3; }') && cardSource.includes('@media (min-width: 88.5rem) and (hover: hover) and (pointer: fine) {') && cardSource.includes('.lanes:has(> .you):has(> .now):has(> .wait) > .wait { grid-area: 1 / 3 / -1; }'), "full screen, each lane has a place of its own, as on the board page");
+  assert.ok(/\.title \{ white-space: normal; \}/.test(m[1]) && /\.lanes \.title \{ white-space: normal; \}/.test(pageSource), "side by side no title is cut");
+  assert.doesNotMatch(m[1].replace(/[^\n]*\{ grid-area: 1 \/ [23]; \}/g, ""), /input|\.btn|\.reply|\.link|\.ask|\.yes-first/, "the reply box, the buttons, the links and the sentence beside Send keep their size");
   assert.match(cardSource, /\.counts \{ display: none;/, "the counts line shows only in the compact full screen");
   assert.match(m[1], /\.counts \{ display: flex;/, "and there it does");
   // Send says how many replies wait, from one
@@ -346,30 +349,30 @@ assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", 
 const home = await (await get("/")).text();
 assert.ok(!home.includes("{{"), "the landing page is filled in");
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
-// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-8.png
+// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-9.png
 for (const p of ["/og.png", "/img/og-board.png"]) assert.equal((await get(p)).status, 404, p + " is no longer served");
 // The picture link previews show now: the whole board, 1280 by 640, under 1 MB, one of the site's own pictures, saying
-// "Made-up content" beside the address. The ones before it, og-main.png to og-main-7.png, still answer, unchanged, for
+// "Made-up content" beside the address. The ones before it, og-main.png to og-main-8.png, still answer, unchanged, for
 // previews already shared.
-for (const p of ["/img/og-main.png", "/img/og-main-2.png", "/img/og-main-3.png", "/img/og-main-4.png", "/img/og-main-5.png", "/img/og-main-6.png", "/img/og-main-7.png"]) assert.equal((await get(p)).status, 200, p + ", a previous link preview, is still served");
-assert.ok(file("../tools/social.html").includes('<img src="../site/img/whole-1-2x.png" alt="">'), "the link preview shows the front page's whole board");
+for (const p of ["/img/og-main.png", "/img/og-main-2.png", "/img/og-main-3.png", "/img/og-main-4.png", "/img/og-main-5.png", "/img/og-main-6.png", "/img/og-main-7.png", "/img/og-main-8.png"]) assert.equal((await get(p)).status, 200, p + ", a previous link preview, is still served");
+assert.ok(file("../tools/social.html").includes('<img src="../site/img/whole-2-2x.png" alt="">'), "the link preview shows the front page's whole board");
 assert.ok(file("../tools/social.html").includes('<span class="site">bridge.hermitsh.ai</span><span class="made">Made-up content</span></p>'), "the card says Made-up content after the address");
 {
-  const now = await get("/img/og-main-8.png"), bytes = Buffer.from(await now.arrayBuffer());
+  const now = await get("/img/og-main-9.png"), bytes = Buffer.from(await now.arrayBuffer());
   assert.equal(now.status, 200);
   assert.equal(now.headers.get("content-type"), "image/png");
   assert.equal(now.headers.get("content-security-policy"), "default-src 'none'");
-  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-8.png", import.meta.url))), "it is site/img/og-main-8.png");
+  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-9.png", import.meta.url))), "it is site/img/og-main-9.png");
   assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1280, 640]);
   assert.ok(bytes.length < 1024 * 1024, "under 1 MB");
 }
-for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-8.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
+for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-9.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
 // The demo, where posts link, has the same link preview, filled in
 {
   const demo = await (await get("/preview")).text();
   assert.ok(!demo.includes("{{"), "/preview is filled in");
-  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-8.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
+  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-9.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
     assert.ok(demo.includes(tag), "/preview: " + tag);
 }
 // Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
@@ -730,7 +733,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.14", sha256: "b298a3d4e4bc582aed93693dccc93942576c2569dbee4632cbd62f0d058e61ad" };
+const PLUGIN_LOCK = { version: "0.4.15", sha256: "ee4a80a70dbc90a2c6a49ab36663eb53112f86624519ee2193efd0acf113382e" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1237,10 +1240,12 @@ const PICTURES = {
   "board-4-light.png": "16bb8cae7bb816063d3a63413a4eac34540cb83e2c83b9cc9cfc4fcf2b066cd6",
   "board-5-dark.png": "caafdb5c3917e5d120fc19b4dcbb20a966eae963c5cb2dcf47e82b1b8b29f563",
   "board-5-light.png": "f7b49aea22721208e1d20ffb798c44a177e67f2af416c3f2a75b97722c2d738e",
-  "board-7-dark.png": "ea890de6514f0b9f4bcb29757b8f3f1a57dc1fff447b058c26d08bbdc74cfac8",
-  "board-7-light.png": "3af14f87b99a144e2af0c3e7cd06dea798d11235cd26cc9d93564329b510d05c",
   "board-6-dark.png": "52d072ed6ab018534c6406aa3e921a57eed4fbcb24ec2195e7642d906e4569ff",
   "board-6-light.png": "0416024fade20abe2bba77b2675c18ae51761288c10bd664f3273a125b62e4af",
+  "board-7-dark.png": "ea890de6514f0b9f4bcb29757b8f3f1a57dc1fff447b058c26d08bbdc74cfac8",
+  "board-7-light.png": "3af14f87b99a144e2af0c3e7cd06dea798d11235cd26cc9d93564329b510d05c",
+  "board-8-dark.png": "75ae2aee16b06f989e49936d7c6b2282f0639e2947e274a2941664787eef4935",
+  "board-8-light.png": "7c012b0dfd4b20dea1d5ef6d4c170424e9f4ac9ca7048853f2320257a4ef69f3",
   "main-2-dark.png": "f9a573de17b608cffcc2f45aff906c8cb59c7c236785b077bf702e4c8e00a137",
   "main-2-light.png": "645fddc8682f8378b684585f7cc6850c64363949b5346425652a3b8d52b150f3",
   "main-3-dark.png": "20a4b182e8edce9ec162a3f8082621226012472e871e737c1e2900085468bbdd",
@@ -1254,10 +1259,16 @@ const PICTURES = {
   "since-5-light.png": "0a3188bec9471b10699dc9e2676e9e90b02e4d0bb64aab66e45b33e31f734319",
   "since-6-dark.png": "85a017c4a6da02209634fdd7300a8b062201af6745abb27fce9c5cb12665875c",
   "since-6-light.png": "3267bb61e9e3c6617a4476506c79149d27bf0dd9c2cef5409dd24bdc2cbcd4ec",
+  "since-7-dark.png": "de12aba9e729e2e623e0810eb38c884b08fed36ef9a8e25009ba67efe87407e7",
+  "since-7-light.png": "e54c42412214d3dec5ead1174f33018a5934ef40d68c405227e4425eb8ceaf51",
   "using-the-card-6-dark.gif": "1289f3caa56d1f162b8820f2a44e6cb799dbd771eebf47da9988ef5e99ad10dc",
   "using-the-card-6-light.gif": "69897f20ff96ac10b9ea2e8a9d32ac74718e63c8c6ce1f56b7384b0d569d6a3f",
   "using-the-card-7-dark.gif": "d0bb8d16414372137b0445ecc25f68f37f6f525c29faa5d3629aecd62948bf99",
-  "using-the-card-7-light.gif": "4c6eac653047698719af6b9464c541ade6bcf0a41c6d31506c1e53206af9d1e7"
+  "using-the-card-7-light.gif": "4c6eac653047698719af6b9464c541ade6bcf0a41c6d31506c1e53206af9d1e7",
+  "using-the-card-8-dark.gif": "dd7327ab833ba63c0ae62bc1401e2cf21eef1ea5941a9c9cdf5a8e11042834f0",
+  "using-the-card-8-light.gif": "e2049e19de415097c14fc7eb7155e3ac880a461e1646d0c33f960979cf779dee",
+  "whole-2-dark.png": "b365303642fed10e5096dc1d8646d40eba35763667dc7e9ca1a25708aecab3c7",
+  "whole-2-light.png": "6b7a2d8d77e316d5d0d086761d988e7cf814036a262104ccbf3c88d3f2c98137"
 };
 const SITE_PICTURES = {
   "console-2.svg": "014dd47a2335b528afcd90be4c0af4c3596e736d105a19d83896c54a8a31c114",
@@ -1273,6 +1284,8 @@ const SITE_PICTURES = {
   "loop-5-still-light.png": "354d00fa8fdfc6758bf051ce4932b58d4952d7500af00df70012d2afe75761e8",
   "loop-6-light.gif": "7433ec0204ced14cad6f1bde3711a8bb0eb155cd6f61323981821fb09ae65659",
   "loop-6-still-light.png": "1c9dd061661c4e9da4e493560b546f89f68e1bf2a96c9ad6c1a1a916951fb4a4",
+  "loop-7-light.gif": "66412afa7087d796d238ba6012430812e81e21038b9c67bfe49be7970da8bd0a",
+  "loop-7-still-light.png": "c8aa48774cb3d082cad1e26ce5d1ae528b8ff299372761e8f0af3f891405bdd1",
   "main-2-dark-2x.png": "14340384c57a4f1dc129ddd2f4ab7944b00ea28ce442065d3455c031caae87fa",
   "main-2-dark.png": "d397f5cd28a5b93a64bd6563994fe27bc315c1097300aa1d4bbc1522b4710315",
   "main-2-light-2x.png": "22c9d890e8a8f505a45facb27469d55e6ce503aec6166803ab424ba8e1d038bc",
@@ -1287,6 +1300,8 @@ const SITE_PICTURES = {
   "main-4-light.png": "6cdeee397d33bdae055097ba2929362b5c18a88b55f460a885796a179f53731f",
   "main-5-light-2x.png": "f880935a2e36d736a36e05980c55b9d9c9e815eb06db6f723fe3d739b2490033",
   "main-5-light.png": "6742ceca27c294aa2df8a19b573c0dbfe27446bd55bede478a400b3345031f3f",
+  "main-6-light-2x.png": "effaffc99222e76c777491e3594c21cf4f03c2a10c010092d1db0975d95563d1",
+  "main-6-light.png": "633c16800eef62fde3d2dfae7714529aab39a5d9f50e488a77069f38f1d7e4c6",
   "og-main-2.png": "2c92d39ba1ee51c894b98c5c88ff6a0a050ed6720a9be3d5a0bc1518e6aefd89",
   "og-main-3.png": "c9f213918f8744e40ccdc5c7de8d3c620737d852c2e790c1aebf4bda5823c8a2",
   "og-main-4.png": "266d789b15972c86bb5d73f09c25a07eeb673dc388356a6c14b5dffc608adf36",
@@ -1294,16 +1309,21 @@ const SITE_PICTURES = {
   "og-main-6.png": "15afcedfa1a4c368a20394c6b81d56fd18f9db54a802556064232d963d22dbe6",
   "og-main-7.png": "812a5f5fb3ec4f590d4a354444444e4873016eff556774c4e8b0022a352bba5c",
   "og-main-8.png": "aab74066c873d66510e612408331748103b3aa0a967fe8be20b0f0b1b00f3a62",
+  "og-main-9.png": "1ca541a4608ee725ab8879362a72bb49e7c784f629e82b846b050d65707894eb",
   "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff",
   "page-1-light.png": "3af14f87b99a144e2af0c3e7cd06dea798d11235cd26cc9d93564329b510d05c",
+  "page-2-light.png": "7c012b0dfd4b20dea1d5ef6d4c170424e9f4ac9ca7048853f2320257a4ef69f3",
   "phone-3-light.png": "bf5695cb0e6b838f931499ff966ea117886c3cf567904b83fabcdde90d8b611a",
   "phone-4-dark.png": "128590e3e6c85feb4327806670c114dfa0a92fa06a1c8f47b62f4764f17023f0",
   "phone-4-light.png": "35a23099fb594b9adcfd916de79d7ce039a96dd990c59ba5bf91d925c358ba1f",
   "phone-5-light.png": "2dfb5d5e633ed336a6e1fcf727ef7d066581c73a9c181333bf1f49aa4b8526c7",
+  "phone-6-light.png": "08cb8f2c5e14b7d72643be48dc36c3e3dd4cfb4d5589a6e52697a8e029d80ec5",
   "planet-1-phone.png": "6b88d795446399e6eb55962fbf84eaebfcb86f7feee12190a5714670e90b1158",
   "planet-1.png": "6052780a9777d140d448b3039f1e7c74d30f030494f5292e832b55d9ed260b52",
   "planet-2-phone.png": "127dc6615201abc5fa906a5aea2d4ad87a50ad0bc17f3d3d074380fa21d87027",
   "planet-2.png": "8ef3a6f9044fdb909e3bbc6312005e8dfc3fcbeb83860798226e2de795bd2aa3",
+  "planet-3-phone.png": "6283dbc685ddbce42267e1ecf44e44f49df7aa908800344d83216c7be9b2f7ce",
+  "planet-3.png": "5c8b5e71177e5b00ee08713140906071494b03116870dc3cada7ed9a1500c5c8",
   "post-1.png": "f266483f112a62b69ba90ffbf0a8101a2a8210f18b1bdd04be66b5f607b75780",
   "sky-1-middle.svg": "00efedd908dbdf324bdc58d458ad70ced0722358e220e7f2e1bf426b26294e04",
   "sky-1-phone.svg": "4673ac621413e9404adfff81530fb4ac0eed5d159afea68eefca1a14e762b29d",
@@ -1311,6 +1331,7 @@ const SITE_PICTURES = {
   "sky-2-phone.svg": "7d77c829f74f860f60c0dcf3c827d1ea39c3764a543a491ad8800499a88c734c",
   "sky-3-stars.svg": "83f261c1e7ed6214f44985608184f521b80fda6de9add38bdc1afafb95016011",
   "sky-4-stars.svg": "05a4a274214e99cca66687a49fb1e19a8b9247cefe1ca5f7116f52c813483eec",
+  "sky-5-phone.svg": "5ee641a2665273a35dec5fdd59e07746a1e9837aee4089a62f032d4c59fdf150",
   "slips-1-side.svg": "7f779f3c6130f89f50b5162d20d3e0100e242e02454685774a27f21c8aa0f71f",
   "slips-1-stack.svg": "a9fde3a80b3d56bfed5c2572bd658e845e46342c81faedd7e0f77593fd1a294b",
   "slips-2-side.svg": "85ff9f04c2c82f3528f6495a2a4510884db4bcc8194df79e611300d2edceee8a",
@@ -1320,7 +1341,10 @@ const SITE_PICTURES = {
   "two-page-2.png": "02c9a147020ad9cf88e42f2cc5d6d46acab14dd143a954e02ad47fc8699a3c2e",
   "whole-1-2x.png": "4be69c923d2829e5643fbbe0dafa74eb07262cd70f53488334929425d759e84b",
   "whole-1-phone.png": "6b3d831586883e999fa8f140d26e10cb017a406b8c2be21fa51716a89f40aa0d",
-  "whole-1.png": "809909900920fe55c7f89933776315bd2aa84c74ed009c7c7ed28828ad35b4e3"
+  "whole-1.png": "809909900920fe55c7f89933776315bd2aa84c74ed009c7c7ed28828ad35b4e3",
+  "whole-2-2x.png": "138eca4cc8c346331355e4276f9c9b2050e3447b230915ea9295e4f7ccbc0549",
+  "whole-2-phone.png": "f1f7238520c3b703e3977c41687403cad1c7eff862712109b0b66f98ef76b874",
+  "whole-2.png": "b4a6cf382afed5b8d8c4ebc2c1cdf9fff1b0e44e8563eaa171295aa20b22d271"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {
   const sum = createHash("sha256").update(readFileSync(new URL(dir + f, import.meta.url))).digest("hex");
@@ -1571,7 +1595,7 @@ assert.equal((await handle(new Request("https://x.test/help", { method: "POST" }
 // four for its next edit
 {
   const dir = FILES.filter(([p]) => p.startsWith("/img/directory/")), notes = file("../directory/README.md");
-  assert.deepEqual(dir.map(([p, src]) => p + " " + src), ["/img/directory/board.png docs/img/main-light.png", "/img/directory/what-moved.png directory/live/2-what-moved.png", "/img/directory/dark-reply.png directory/live/4-dark-reply.png", "/img/directory/sent.png directory/live/5-sent.png", "/img/directory/board-2.png docs/img/main-2-light.png", "/img/directory/what-moved-2.png directory/live/2-what-moved-2.png", "/img/directory/dark-reply-2.png directory/live/4-dark-reply-2.png", "/img/directory/sent-2.png directory/live/5-sent-2.png", "/img/directory/board-3.png docs/img/main-3-light.png", "/img/directory/what-moved-3.png directory/live/2-what-moved-3.png", "/img/directory/dark-reply-3.png directory/live/4-dark-reply-3.png", "/img/directory/sent-3.png directory/live/5-sent-3.png", "/img/directory/board-4.png docs/img/main-5-light.png", "/img/directory/what-moved-4.png directory/screenshots/2-what-moved-4.png", "/img/directory/dark-reply-4.png directory/screenshots/4-dark-reply-4.png", "/img/directory/sent-4.png directory/screenshots/5-sent-4.png"], "the Directory's four pictures, and the four before them, served");
+  assert.deepEqual(dir.map(([p, src]) => p + " " + src), ["/img/directory/board.png docs/img/main-light.png", "/img/directory/what-moved.png directory/live/2-what-moved.png", "/img/directory/dark-reply.png directory/live/4-dark-reply.png", "/img/directory/sent.png directory/live/5-sent.png", "/img/directory/board-2.png docs/img/main-2-light.png", "/img/directory/what-moved-2.png directory/live/2-what-moved-2.png", "/img/directory/dark-reply-2.png directory/live/4-dark-reply-2.png", "/img/directory/sent-2.png directory/live/5-sent-2.png", "/img/directory/board-3.png docs/img/main-3-light.png", "/img/directory/what-moved-3.png directory/live/2-what-moved-3.png", "/img/directory/dark-reply-3.png directory/live/4-dark-reply-3.png", "/img/directory/sent-3.png directory/live/5-sent-3.png", "/img/directory/board-4.png docs/img/main-5-light.png", "/img/directory/what-moved-4.png directory/live/2-what-moved-4.png", "/img/directory/dark-reply-4.png directory/live/4-dark-reply-4.png", "/img/directory/sent-4.png directory/live/5-sent-4.png", "/img/directory/board-5.png docs/img/whole-2-light.png", "/img/directory/what-moved-5.png directory/screenshots/2-what-moved-5.png", "/img/directory/dark-reply-5.png directory/screenshots/4-dark-reply-5.png", "/img/directory/sent-5.png directory/screenshots/5-sent-5.png"], "the Directory's four pictures, and the four before them, served");
   for (const [p, src] of dir) assert.ok(notes.includes("| `https://bridge.hermitsh.ai" + p + "` | `" + src + "`"), "directory/README.md gives " + p + " beside " + src);
 }
 // Each is a fixed file through the shared route, byte for byte from its own file: kept a day, nosniff, a closed content
@@ -1595,9 +1619,14 @@ assert.equal((await handle(new Request("https://x.test/help", { method: "POST" }
     ["/img/directory/sent-3.png", "../directory/live/5-sent-3.png", [1331, 2048], "4824b42486bc12112f658dd65f8b12ddfa862d6340ad3725bd56cf2d1d0ad68c"],
     // The launch of a booking site, with card 0.5.4, for the listing edit after that
     ["/img/directory/board-4.png", "../docs/img/main-5-light.png", [2400, 1952], "60c17dbb6c0ed4d29475f08ea55c75139a2932e1de7c8603ea0cfbafae217606"],
-    ["/img/directory/what-moved-4.png", "../directory/screenshots/2-what-moved-4.png", [1331, 1994], "b46cdc42618d1191e9b11588628aa57bc87f8236965dd97480e6d6f26967723c"],
-    ["/img/directory/dark-reply-4.png", "../directory/screenshots/4-dark-reply-4.png", [1331, 2310], "3cbcb987d468a27dcb202f869ebb7421f81f49088229ebee3e731845bdd32243"],
-    ["/img/directory/sent-4.png", "../directory/screenshots/5-sent-4.png", [1331, 2140], "20e1d2714e5b39f57fb574464dbd2dd170a1a16c16c27e2db5bb4d6e281f9ba8"]
+    ["/img/directory/what-moved-4.png", "../directory/live/2-what-moved-4.png", [1331, 1994], "b46cdc42618d1191e9b11588628aa57bc87f8236965dd97480e6d6f26967723c"],
+    ["/img/directory/dark-reply-4.png", "../directory/live/4-dark-reply-4.png", [1331, 2310], "3cbcb987d468a27dcb202f869ebb7421f81f49088229ebee3e731845bdd32243"],
+    ["/img/directory/sent-4.png", "../directory/live/5-sent-4.png", [1331, 2140], "20e1d2714e5b39f57fb574464dbd2dd170a1a16c16c27e2db5bb4d6e281f9ba8"],
+    // The same with card 0.5.6, the first with every lane in view
+    ["/img/directory/board-5.png", "../docs/img/whole-2-light.png", [2400, 1133], "6b7a2d8d77e316d5d0d086761d988e7cf814036a262104ccbf3c88d3f2c98137"],
+    ["/img/directory/what-moved-5.png", "../directory/screenshots/2-what-moved-5.png", [1331, 1810], "f4b906e42b44793e796400ab3f7c37005e13584b529f856c2a76d112c4781ddb"],
+    ["/img/directory/dark-reply-5.png", "../directory/screenshots/4-dark-reply-5.png", [1331, 2124], "a8a07c59e3181ac76eea484e276573d40de1d66be7954d9dd9aadafcc474b2fd"],
+    ["/img/directory/sent-5.png", "../directory/screenshots/5-sent-5.png", [1331, 1954], "3b4577004c10b408aa7125760d1bc10d1e9756c36252208132b2d0f2c7d40d03"]
   ];
   const seenSteps = [], countEnv = { EVENTS: { writeDataPoint: p => seenSteps.push(p) } };
   for (const [path, source, size, sum] of DIRECTORY) {
@@ -1722,21 +1751,21 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   // The panel is scenery: nothing on it stands for a line on the board, and none of it is in the page's own words
   assert.ok(!/lamp-1|class="lamps"/.test(page) && page.includes('<div class="console"><p class="small">'), "landing: the panel is only a drawing");
   const WHOLE_ALT = BOARD_ALT.replace(/Needs you has four lines.*$/, `Every lane is in view: Needs you has ${lane("you")} lines, Working now has ${lane("now")}, Waiting on has ${lane("wait")} and says on what, Queued has ${lane("next")}, Runs on its own has ${lane("auto")} and Done has ${lane("done")}.`);
-  assert.ok(page.includes('<a class="card" href="/preview#full"><picture><source media="(max-width:899px)" srcset="/img/whole-1-phone.png" width="1656" height="1602"><img src="/img/whole-1.png" srcset="/img/whole-1.png 1240w, /img/whole-1-2x.png 2480w"') && page.includes('width="1240" height="616" alt="' + WHOLE_ALT + '"'), "landing: the whole board at once, every lane in view, first");
+  assert.ok(page.includes('<a class="card" href="/preview#full"><picture><source media="(max-width:899px)" srcset="/img/whole-2-phone.png" width="1800" height="1533"><img src="/img/whole-2.png" srcset="/img/whole-2.png 1240w, /img/whole-2-2x.png 2480w"') && page.includes('width="1240" height="585" alt="' + WHOLE_ALT + '"'), "landing: the whole board at once, every lane in view, first");
   // The other page has a sky of its own, and the board nearer, with one line open
-  { const tour = file("../site/on-the-bridge.html"); assert.ok(tour.includes('alt="' + BOARD_ALT + '"') && ["phone-5-light.png", "main-5-light.png"].every(n => tour.includes("/img/" + n) && !page.includes("/img/" + n)), "On the Bridge shows the same board with one line open"); }
+  { const tour = file("../site/on-the-bridge.html"); assert.ok(tour.includes('alt="' + BOARD_ALT + '"') && ["phone-6-light.png", "main-6-light.png"].every(n => tour.includes("/img/" + n) && !page.includes("/img/" + n)), "On the Bridge shows the same board with one line open"); }
   assert.ok(page.indexOf('class="card"') < page.indexOf(", then say:</h2>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="card"'), "landing: the board comes after the button and before what to say");
   assert.ok(page.includes(' · <a href="/on-the-bridge">Before and after</a> · '), "landing: the way to On the Bridge");
   // The board page: what it is, what it takes, the way to it, and its picture, the whole page on every window. That several chats can report
   // to the page is said nowhere until a separate chat, with the plugin and the pasted message only, has been seen to do it
-  assert.ok(page.includes('<div><h2>The board page</h2><p>A private page that lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>\n<picture><img src="/img/page-1-light.png" loading="lazy" width="2400" height="2092"'), "landing: the board page");
-  assert.ok(readFileSync(new URL("../site/img/page-1-light.png", import.meta.url)).equals(readFileSync(new URL("../docs/img/board-7-light.png", import.meta.url))), "landing: the board page's picture is the docs' own");
+  assert.ok(page.includes('<div><h2>The board page</h2><p>A private page that lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>\n<picture><img src="/img/page-2-light.png" loading="lazy" width="2400" height="2002"'), "landing: the board page");
+  assert.ok(readFileSync(new URL("../site/img/page-2-light.png", import.meta.url)).equals(readFileSync(new URL("../docs/img/board-8-light.png", import.meta.url))), "landing: the board page's picture is the docs' own");
   assert.ok(!/several/i.test(text), "landing: not said that several chats report to the page");
   for (const bad of [/all (of )?your chats/i, /which (chat|session) is waiting/i, /answer all/i]) assert.ok(!bad.test(text), "landing never says " + bad);
   assert.ok(file("../card/preview.html").includes('if (first && location.hash === "#full") { frame.classList.add("full"); if (!bench) { history.replaceState(null, "", location.pathname + location.search); over(true); } }'), "/preview#full opens the board full screen, as a layer that Back closes");
   // The loop: a still until it is on screen, the README's words for it, made-up content said beside Pause, and still for less motion or data
-  assert.ok(page.includes('data-moving="gif" style="--shape:1008/1216"') && page.includes('<picture hidden><img data-src="/img/loop-6-still-light.png" width="1008" height="1216"'), "landing: the loop, still at first");
-  assert.ok(page.includes('<noscript><img loading="lazy" src="/img/loop-6-still-light.png" width="1008" height="1216"'), "landing: without scripts, the still");
+  assert.ok(page.includes('data-moving="gif" style="--shape:1008/1260"') && page.includes('<picture hidden><img data-src="/img/loop-7-still-light.png" width="1008" height="1260"'), "landing: the loop, still at first");
+  assert.ok(page.includes('<noscript><img loading="lazy" src="/img/loop-7-still-light.png" width="1008" height="1260"'), "landing: without scripts, the still");
   assert.ok(page.includes('f.querySelector("picture").hidden = false;') && page.includes('rootMargin: "200px 0px"') && page.includes("const show = on => { load();"), "landing: the still loads only near the screen, and before it moves");
   { const words = "A board; then one of its lines, open, with three answers and Claude's pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."; assert.ok(page.split('alt="' + words.replace("'", "&rsquo;") + '"').length === 3 && file("../README.md").includes(words), "landing: the loop has the README's words"); }
   assert.ok(page.includes('<div class="under-loop"><span>Made-up.</span><button type="button" hidden>Pause</button></div>'), "landing: Made-up, beside Pause");
@@ -1835,9 +1864,9 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   // Only the site's own pictures, each one served, and one drawing for each width of window
   const asked = [...page.matchAll(/(?:src|srcset)="([^"]+)"/g)].flatMap(m => m[1].split(", ").map(u => u.split(" ")[0]));
   for (const u of asked) assert.equal((await get(u)).status, 200, "On the Bridge shows " + u);
-  assert.deepEqual(asked.filter(u => u.endsWith(".svg")), ["/img/sky-2-phone.svg", "/img/sky-1-middle.svg", "/img/sky-1-wide.svg", "/img/slips-2-stack.svg", "/img/slips-2-side.svg"], "On the Bridge: its drawings");
+  assert.deepEqual(asked.filter(u => u.endsWith(".svg")), ["/img/sky-5-phone.svg", "/img/sky-1-middle.svg", "/img/sky-1-wide.svg", "/img/slips-2-stack.svg", "/img/slips-2-side.svg"], "On the Bridge: its drawings");
   // A drawing is an image and nothing more: no script, no link, nothing from outside, and no style that its own policy would refuse
-  for (const n of ["sky-1-wide", "sky-1-middle", "sky-2-phone", "sky-3-stars", "globe-1", "sky-4-stars", "globe-2", "lintel-1", "console-2", "console-3", "lamp-1-off", "lamp-1-lit", "slips-2-side", "slips-2-stack"]) {
+  for (const n of ["sky-1-wide", "sky-1-middle", "sky-5-phone", "sky-3-stars", "globe-1", "sky-4-stars", "globe-2", "lintel-1", "console-2", "console-3", "lamp-1-off", "lamp-1-lit", "slips-2-side", "slips-2-stack"]) {
     const svg = file(`../site/img/${n}.svg`);
     assert.ok(!/<script|<foreignObject|<image|<a[\s>]|<style|\sstyle=|\son\w+=|javascript:|data:/i.test(svg), n + ": only a drawing");
     assert.deepEqual([...svg.matchAll(/(?:href|url)\s*[=(]\s*["']?([^"')\s]+)/g)].map(m => m[1]).filter(u => !u.startsWith("#")), [], n + ": nothing from outside");
