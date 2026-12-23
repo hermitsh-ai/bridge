@@ -62,6 +62,15 @@ try {
   await open(`${site.origin}/preview?try=${Date.now()}`, true); await js(`${card}.querySelector('[data-act="done"]').click(); return 1;`); await sleep(800); await js(`${card}.querySelector('[data-act="send"]').click(); return 1;`); await sleep(2500);
   check(await js(`const s = document.querySelector(".frame.full .top"); return !!s && s.innerText.replace(/\\s+/g, " ").includes("In Claude, your reply would go into the chat.") && ${card}.querySelector(".headline").textContent.startsWith("Three things need you.");`), "after Send, still the whole board, and the strip says where the reply would go");
 
+  // A tab keeps its board through a reload, but not into another sample: one left by an earlier release is dropped, with the card's own notes
+  for (const [why, of, keeps] of [["from an earlier sample", '"preview-data.js?v=00000000"', false], ["from before that was noted", "undefined", false], ["of this sample", "was.of", true]]) {
+    await open(`${site.origin}/preview?try=${Date.now()}`);
+    await js(`const was = JSON.parse(sessionStorage.getItem("bridge-sample")); localStorage.setItem("bridge-seen:old", "{}"); sessionStorage.setItem("bridge-sample", JSON.stringify({ ...was, of: ${of}, sends: 2, cur: { ...was.cur, headline: "A board left in this tab.", sub: "" } })); return 1;`);
+    await cdp("Page.reload"); await sleep(1800);
+    const h = await js(`return { line: ${card}.querySelector(".headline").textContent, note: localStorage.getItem("bridge-seen:old") };`);
+    check(keeps ? h.line.startsWith("A board left in this tab.") : h.line.startsWith("Your sign-in at the payment company") && !h.note, `a board left in this tab ${why} is ${keeps ? "kept" : "dropped"}: "${h.line.slice(0, 40)}"`);
+  }
+
   for (const [w, h] of [[375, 700], [1280, 800]]) for (const scheme of ["light", "dark"]) {
     const at = `${w} wide, ${scheme}:`;
     await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });

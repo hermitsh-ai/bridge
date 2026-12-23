@@ -136,13 +136,14 @@ body.phone .chat { max-width: 24.5rem; }
   // On a computer the sample opens as the whole board, as the pictures of it show; whoever makes it small finds it small after a reload
   let small = !matchMedia("(min-width: 68.75rem) and (hover: hover) and (pointer: fine)").matches;
   // The sample as it stands is kept for this tab, so a reload loses nothing: the board, and in the card's own storage the words not sent
-  // yet. A new visit, or "Start again", begins from the first board with nothing kept.
-  const KEEP = "bridge-sample";
-  const remember = () => { try { sessionStorage.setItem(KEEP, JSON.stringify({ cur, sends, went, small })); } catch (e) {} };
+  // yet. A new visit, or "Start again", begins from the first board with nothing kept. So does a tab that was open when the sample itself changed:
+  // its board is another sample's, and OF, the address of the sample's data with its version, says so.
+  const KEEP = "bridge-sample", OF = document.querySelector('script[src^="preview-data.js"]').getAttribute("src");
+  const remember = () => { try { sessionStorage.setItem(KEEP, JSON.stringify({ of: OF, cur, sends, went, small })); } catch (e) {} };
   const forget = () => { try { sessionStorage.removeItem(KEEP); for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("bridge")) localStorage.removeItem(k); } } catch (e) {} };
   if (!bench) {
     let was = null; try { was = JSON.parse(sessionStorage.getItem(KEEP) || "null"); } catch (e) {}
-    if (was && was.cur && Array.isArray(was.cur.items) && was.sends >= 0) { cur = was.cur; sends = was.sends; went = String(was.went || ""); small = small || was.small === true; } else { forget(); remember(); }
+    if (was && was.of === OF && was.cur && Array.isArray(was.cur.items) && was.sends >= 0) { cur = was.cur; sends = was.sends; went = String(was.went || ""); small = small || was.small === true; } else { forget(); remember(); }
   }
   const input = () => bench ? P.toolInput : cur;
   const result = () => bench ? P.toolResult : { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: cur } };
