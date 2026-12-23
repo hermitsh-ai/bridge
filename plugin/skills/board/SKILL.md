@@ -164,8 +164,8 @@ the line really changes.
 
 - **One decision with two to four short answers:** put the answers on the line, in `choices`:
   `[{ "t": "The fern", "pick": 1 }, { "t": "The lettering, no picture" }]`. `pick` marks your recommendation, one at most. The line shows them as
-  rows. The person marks one, may add words, and sends it like any reply: "The lettering, no picture. Note: a little
-  smaller, please." Name the answers in `next` too: an older page or card shows only that.
+  rows. The person marks one, may add words, and sends it like any reply: `Chose "The lettering, no picture". Note: a little
+  smaller, please.` What is in the quotes is the answer you wrote; only the note is theirs. Name the answers in `next` too: an older page or card shows only that.
 - **Two decisions:** two lines, each with its own answers.
 - **Three or more questions about one thing:** a survey (below). A survey is for a lot of questions, never for one.
 - **Pictures to choose between:** put them on a page, give its address as the line's `link`, and keep the answers on the line.

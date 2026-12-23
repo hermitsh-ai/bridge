@@ -272,7 +272,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     openRows: Object.create(null),
     allRows: Object.create(null),     // lanes shown in full inline
     drafts: Object.create(null),      // unsent words, by line id (NEW is the box at the bottom)
-    marked: Object.create(null),      // the answer marked on a line with choices, in its own words, by line id: not sent either
+    marked: Object.create(null),      // the answer marked on a line with choices, and the question it answers, by line id: not sent either
     told: Object.create(null),        // what was sent from this card, by line id
     tap: null,                        // where and when the last tap was
     filter: "", who: false,           // the one name whose lines show, and whether the list of every name is open
@@ -357,7 +357,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       delete S.drafts[id];
     }
     // A marked answer that its line no longer offers is not an answer to it any more
-    for (const id of Object.keys(S.marked)) if (!items.some(it => it.id === id && it.choices.some(c => c.t === S.marked[id]))) delete S.marked[id];
+    for (const id of Object.keys(S.marked)) if (!markOn(items.find(it => it.id === id))) delete S.marked[id];
     for (const id of Object.keys(S.told)) if (!items.some(it => it.id === id)) delete S.told[id];
     if (S.filter && !teams.some(t => t.name === S.filter)) S.filter = "";
     if (!before.length) { recall(); mark(); }
@@ -401,9 +401,12 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const shortOf = name => S.teams.find(t => t.name === name)?.short || name;
   const chatOf = it => S.teams.find(t => t.name === teamsOf(it)[0])?.chat || "";
   const coordinator = () => S.board?.coordinator || "Claude";
-  // What a line would send: the answer marked on it, then what is typed. With both, the words are a note to the answer, as Answers Are In
-  // writes one. A line with neither has nothing to send.
-  const draftOf = id => { const m = S.marked[id], words = one(S.drafts[id]); return !m ? words : words ? `${m}${/[.!?\u2026]$/.test(m) ? "" : "."} Note: ${words}` : m; };
+  // What a line would send: the answer marked on it, then what is typed. An answer is Claude's words, so it goes in quotes, after "Chose": it
+  // can never pass for something the person typed, whatever it says. Their own words follow as a note, outside the quotes. A mark counts only
+  // for the question it was made on: when the line's words change, it is no answer to them.
+  const askOf = it => JSON.stringify([it.title, it.next]);
+  const markOn = it => { const m = it && S.marked[it.id]; return m && m.q === askOf(it) && it.choices.some(c => c.t === m.t) ? m.t : ""; };
+  const draftOf = id => { const m = markOn(S.items.find(it => it.id === id)), words = one(S.drafts[id]); return !m ? words : `Chose ${JSON.stringify(m)}.${words ? ` Note: ${words}` : ""}`; };
   // ── quick taps (the rule and its numbers are Answers Are In's) ──
   // The second half of a double tap: within 450 ms of the last tap and on the same spot. On an answer or on "I've done this" it would undo what the
   // first half did, or mark what a line has just put under the finger, so it is left out there, and the card says so. Every other quick
@@ -498,8 +501,8 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       const was = S.marks?.lines[it.id];
       if (was && was !== "new") parts.push(`<p class="was">Was in ${esc(LANES.find(x => x.id === was)?.title || was)} when you last saw this board.</p>`);
       if (S.told[it.id]) parts.push(`<p class="told">Handed to the chat.</p>`);
-      if (it.choices.length) parts.push(`<div class="choices" role="radiogroup" aria-label="${esc(it.title)}">${it.choices.map((c, i) => { const on = S.marked[it.id] === c.t; return `<button class="choice" role="radio" aria-checked="${on}" tabindex="${on || (!S.marked[it.id] && !i) ? 0 : -1}" data-act="choose" data-id="${esc(it.id)}" data-n="${i}"><span class="ring"></span><span class="t">${esc(c.t)}${c.pick ? ' <span class="theirs">Claude\'s pick</span>' : ""}</span></button>`; }).join("")}</div>`);
-      if (l.id !== "done" || draft) parts.push(`<div class="reply"><textarea rows="1" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="${MAX}" placeholder="${it.choices.length ? S.marked[it.id] ? "Add a note…" : "Or say it your own way…" : "Reply…"}">${esc(S.drafts[it.id] || "")}</textarea>${l.id === "you" && !it.choices.length ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${hasWord(it, draft)}">${doneWord(it) === "Done." ? "I've done this" : "I've answered"}</button>` : ""}</div>${roomLine(it.id)}<p class="unsent ${it.choices.length && !draft ? "off" : ""}" data-unsent="${esc(it.id)}" role="status" ${draft || it.choices.length ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
+      if (it.choices.length) parts.push(`<div class="choices" role="radiogroup" aria-label="${esc(it.title)}">${it.choices.map((c, i) => { const on = markOn(it) === c.t; return `<button class="choice" role="radio" aria-checked="${on}" tabindex="${on || (!markOn(it) && !i) ? 0 : -1}" data-act="choose" data-id="${esc(it.id)}" data-n="${i}"><span class="ring"></span><span class="t">${esc(c.t)}${c.pick ? ' <span class="theirs">Claude\'s pick</span>' : ""}</span></button>`; }).join("")}</div>`);
+      if (l.id !== "done" || draft) parts.push(`<div class="reply"><textarea rows="1" data-draft="${esc(it.id)}" aria-label="Reply about ${esc(it.title)}" maxlength="${MAX}" placeholder="${it.choices.length ? markOn(it) ? "Add a note…" : "Or say it your own way…" : "Reply…"}">${esc(S.drafts[it.id] || "")}</textarea>${l.id === "you" && !it.choices.length ? `<button class="btn small" data-act="done" data-id="${esc(it.id)}" aria-pressed="${hasWord(it, draft)}">${doneWord(it) === "Done." ? "I've done this" : "I've answered"}</button>` : ""}</div>${roomLine(it.id)}<p class="unsent ${it.choices.length && !draft ? "off" : ""}" data-unsent="${esc(it.id)}" role="status" ${draft || it.choices.length ? "" : "hidden"}>Not sent yet. Press Send, below.</p>`);
       more = `<div class="more">${parts.join("")}</div>`;
     }
     return `<div class="row ${open ? "open" : ""}${open && it.choices?.length ? " asks" : ""}"><button class="row-h" data-act="row" data-id="${esc(it.id)}" aria-expanded="${open}"><span class="mark" aria-hidden="true">${l.mark}</span><span class="title">${esc(it.title)}</span><span class="tag" data-tag="${esc(it.id)}">${tagOf(it)}</span>${it.waitingOn ? `<span class="on">on ${esc(it.waitingOn)}</span>` : ""}${quietOf(it) ? `<span class="quiet-line">${quietOf(it)}</span>` : ""}</button>${more}</div>`;
@@ -617,7 +620,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       for (const [from, to] of [[d.d, S.drafts], [d.t, S.told]]) if (isObj(from)) for (const [id, v] of Object.entries(from)) {
         if (typeof v === "string" && (id === NEW || S.items.some(it => it.id === id)) && to[id] === undefined) to[id] = v.slice(0, MAX);
       }
-      if (isObj(d.c)) for (const it of S.items) if (Object.hasOwn(d.c, it.id) && S.marked[it.id] === undefined && it.choices.some(c => c.t === d.c[it.id])) S.marked[it.id] = d.c[it.id];
+      if (isObj(d.c)) for (const it of S.items) if (Object.hasOwn(d.c, it.id) && S.marked[it.id] === undefined && isObj(d.c[it.id])) { S.marked[it.id] = { q: d.c[it.id].q, t: d.c[it.id].t }; if (!markOn(it)) delete S.marked[it.id]; }
     } catch (e) {}
   }
 
@@ -784,7 +787,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       const it = S.items.find(x => x.id === id), c = it?.choices[Number(b.dataset.n)];
       if (!c) return;
       if (twice) return sayQuick(app.querySelector(`[data-unsent="${CSS.escape(id)}"]`), "That second tap didn't count. Tap again.");
-      if (S.marked[id] === c.t) delete S.marked[id]; else S.marked[id] = c.t;
+      if (markOn(it) === c.t) delete S.marked[id]; else S.marked[id] = { q: askOf(it), t: c.t };
       render(); touch(id);
     }
     else if (act === "send") { if (tooEarly(e)) sayQuick(app.querySelector(".said"), "That tap didn't count: Send had only just moved. Check your replies, then tap again."); else send(); }

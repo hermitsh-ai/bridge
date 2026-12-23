@@ -300,7 +300,7 @@ summary::-webkit-details-marker { display: none; }
   // Lines ticked done and not yet sent: item id -> the step it was ticked for (see stepKey). A tick is a draft of its own:
   // Send all sends "Done." for it, in front of any words typed for the same line. Kept in this browser as drafts are.
   var ticks = Object.create(null);
-  // The answer marked on a line with choices, in its own words, by line id: a draft like any other until Send all.
+  // The answer marked on a line with choices, with the line's step as it then stood, by line id: a draft like any other until Send all.
   var chosen = Object.create(null);
   var thread = null;
 
@@ -680,24 +680,25 @@ summary::-webkit-details-marker { display: none; }
   function plain(v) { return str(v).normalize("NFKC").replace(new RegExp(HIDDEN.source, "gu"), " ").replace(/\s+/g, " ").trim(); }
   // Only on a line that needs the person and that a reply can settle; a survey asks its own questions
   function choicesOf(it) { return it.lane === "you" && !str(it.must).trim() && it.survey !== true && !surveyUrl(it.survey) ? readChoices(it.choices, plain) : []; }
-  function chosenFor(it) { var c = it.id ? str(chosen[it.id]) : ""; return c && choicesOf(it).some(function (o) { return o.t === c; }) ? c : ""; }
+  // A mark counts only for the step it was made on, as a tick does: when the line changes, it is no answer to what the line now asks
+  function chosenFor(it) { var c = it.id ? chosen[it.id] : null; return c && c.k === stepKey(it) && choicesOf(it).some(function (o) { return o.t === c.t; }) ? c.t : ""; }
   function takeChosen(v) {
     if (!v || typeof v !== "object" || Array.isArray(v)) return;
-    Object.keys(v).forEach(function (k) { if (k && typeof v[k] === "string" && v[k].length <= 80) chosen[k] = v[k]; });
+    Object.keys(v).forEach(function (id) { var c = v[id]; if (id && c && typeof c === "object" && typeof c.t === "string" && c.t.length <= 80 && typeof c.k === "string") chosen[id] = { k: c.k, t: c.t }; });
   }
-  // An answer its line no longer offers goes, as a tick goes when the step changes
+  // A mark goes when its line's step changes, or no longer offers that answer, as a tick goes
   function pruneChosen() {
     if (!gotItems) return;
     var keep = Object.create(null), gone = false;
     Object.keys(chosen).forEach(function (id) { var it = items.filter(function (x) { return x.id === id; })[0]; if (it && chosenFor(it)) keep[id] = chosen[id]; else gone = true; });
     if (gone) { chosen = keep; saveChosen(); }
   }
-  // What a line would send besides its tick: the answer marked on it, then what is typed. With both, the words are a note to the
-  // answer, as Answers Are In writes one.
-  function replyOf(it) { var c = chosenFor(it), words = it.id ? str(drafts[it.id]).trim() : ""; return !c ? words : words ? c + (/[.!?\u2026]$/.test(c) ? "" : ".") + " Note: " + words : c; }
+  // What a line would send besides its tick: the answer marked on it, then what is typed. An answer is Claude's words, so it goes in quotes,
+  // after "Chose": it can never pass for something the person typed. Their own words follow as a note, outside the quotes.
+  function replyOf(it) { var c = chosenFor(it), words = it.id ? str(drafts[it.id]).trim() : ""; return !c ? words : "Chose " + JSON.stringify(c) + "." + (words ? " Note: " + words : ""); }
   function choose(it, t, e) {
     if (second(e)) return sayQuick(e.currentTarget.parentNode.nextSibling, "That second tap didn't count. Tap again.");
-    if (chosenFor(it) === t) delete chosen[it.id]; else chosen[it.id] = t;
+    if (chosenFor(it) === t) delete chosen[it.id]; else chosen[it.id] = { k: stepKey(it), t: t };
     saveChosen();
     render();
   }
@@ -889,7 +890,7 @@ summary::-webkit-details-marker { display: none; }
     saved.forEach(function (d) {
       if (str(drafts[d.key]) === d.raw) delete drafts[d.key];
       if (d.tick) delete ticks[d.key];
-      if (d.chosen && chosen[d.key] === d.chosen) delete chosen[d.key];
+      if (d.chosen && chosen[d.key] && chosen[d.key].t === d.chosen) delete chosen[d.key];
       if (d.key === "" && $("ask").value === d.raw) { $("ask").value = ""; grow($("ask")); }
     });
     saveDrafts();
