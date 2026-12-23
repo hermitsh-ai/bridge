@@ -753,7 +753,7 @@ assert.equal(nowHash, PLUGIN_LOCK.sha256, `plugin/ changed since ${PLUGIN_LOCK.v
 // reply can't approve are the full plugin's own. It has its own version and lock.
 {
   const root = new URL("../directory-plugin/", import.meta.url), at = f => readFileSync(new URL(f, root)), read = f => at(f).toString("utf8");
-  const LOCK = { version: "0.1.0", sha256: "7f518541faa23f693de4db12dee90c2bc45f1ee2a0e8b936315b4580c109dea0" };
+  const LOCK = { version: "0.1.0", sha256: "159f3b625f4546f7337b5406c48a01be2deec73f4b51cd97ff5528f081c33658" };
   assert.deepEqual(filesIn(root), [".claude-plugin/icon.png", ".claude-plugin/plugin.json", ".mcp.json", "LICENSE", "README.md", "skills/board/SKILL.md"], "directory-plugin: these files and no others");
   for (const f of filesIn(root)) assert.ok(at(f).length < 256 * 1024, "directory-plugin: " + f + " is small");
   for (const f of [".mcp.json", "LICENSE"]) assert.equal(read(f), file("../plugin/" + f), "directory-plugin: " + f + " is the full plugin's");
@@ -772,7 +772,7 @@ assert.equal(nowHash, PLUGIN_LOCK.sha256, `plugin/ changed since ${PLUGIN_LOCK.v
   const about = head.match(/description: >-\n([\s\S]*?)\n[a-z]/)[1].replace(/\s+/g, " ").trim(), needs = head.slice(head.indexOf("compatibility: >-") + 17).replace(/\s+/g, " ").trim();
   assert.ok(about.length <= 1024 && needs.length <= 500, "directory-plugin skill: within the limits");
   assert.ok(p.description.includes("This version keeps no page between chats.") && about.includes("It keeps no page: the board lives in the chat it is shown in.") && readme.includes("**This version keeps no page.** The board is a card in the chat you ask in.") && flatS.includes("**This version keeps no page.** The board is what you have shown in this chat, and nothing carries it to another chat."), "directory-plugin: it keeps no page, said in all four places");
-  assert.ok(readme.includes("Bridge doesn't watch your other chats.") && readme.includes("Install one of the two, not both."), "directory-plugin README: what it doesn't do");
+  assert.ok(readme.includes("Bridge doesn't watch your other chats: what Claude can't see isn't on the board until you tell it.") && readme.includes("Install one of the two, not both."), "directory-plugin README: what it doesn't do");
   for (const [n, s] of [["SKILL.md", skill], ["README.md", readme]]) {
     for (const bad of [/template\.html|publish_files|declare_capabilities|db_(list|write|query)|\binbox\b|meta\/board|storageKey/, /\$[A-Za-z_{(]/, /<script|<html|<!doctype/i, /credential|password|token|api key/i, /\b(curl|wget|npx|bash|shell|sudo)\b/i, /keeps nothing|no logs|no tracking/i]) assert.ok(!bad.test(s), "directory-plugin " + n + " has " + bad);
     assert.ok(!/\bwe\b|\bour\b/i.test(s.replace(/"[^"]*"/g, "").replace(/```[\s\S]*?```/g, "")), "directory-plugin " + n + ": hermitsh never says we");   // what a person types may
