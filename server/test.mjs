@@ -1361,7 +1361,10 @@ assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes
   // Browser copies are dropped once 30 days old, as /privacy says, not after 30 days unused
   const untrue = ["They stay on your device, and are dropped the next time a card opens after 30 days unused."];
   for (const t of untrue) assert.ok(!helpText.includes(t) && !helpText.includes("30 days unused"), "/help never says: " + t);
-  for (const p of ["Make me a board for my house move", "I run a small shop.", "Show me an example Bridge board."]) assert.ok(help.includes(p) && file("../README.md").includes(p), "/help and the README share the tested prompt: " + p);
+  for (const p of ["Make me a board for my house move", "I run a small shop.", "Show me an example Bridge board."]) assert.ok(help.includes(p), "/help: the tested prompt: " + p);
+  // The README's first is the message the front page opens Claude with: everything in hand, on one board
+  { const first = file("../README.md").match(/## Say one of these\n\n- (.*)\n- I run a small shop\./)?.[1]; assert.ok(first && first.length > 100 && FIRST_PROMPT.startsWith(first), "README: the front page's message first, without its last sentence"); }
+  assert.ok(file("../README.md").includes("- Show me an example Bridge board."), "README: and the example");
   assert.ok(!help.includes("\r"), "/help is sent with a carriage return");
   // The landing page links it in plain view, just under the button
   // The landing page links it where people get stuck, after the permission line, and first in the footer

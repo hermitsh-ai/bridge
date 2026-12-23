@@ -15,7 +15,7 @@ In Claude's connectors directory. No new account. Free.
 
 ## Say one of these
 
-- Make me a board for my house move: the movers are booked for the 14th, I need to sign the new lease, Sam is packing the kitchen this week.
+- Show me a Bridge board of my week: what's waiting on me, and who's on the rest. Use my email and calendar if you can see them.
 - I run a small shop. Priya is reshooting the blue mugs, Tom lists them once her photos are in, four refunds need my OK. Show me the board.
 - Show me an example Bridge board.
 
