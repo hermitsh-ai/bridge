@@ -8,7 +8,7 @@
     {
       "name": "hermitsh-bridge",
       "source": "./plugin",
-      "description": "One status board for any project, kept by Claude: what needs you first, then who is on the rest."
+      "description": "One status board for any project, kept by Claude: what needs you first, then who is on the rest. Adds two connectors: Bridge and Answers Are In."
     }
   ]
 }
