@@ -726,7 +726,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.5", sha256: "fe0d07d6a08523c33b0add6322c5da7ed2a909a56427cb684f513f7464efefa3" };
+const PLUGIN_LOCK = { version: "0.4.6", sha256: "16e7647b72186b29cc062d28af8df490817eadc07b90411314a24889d9e57acf" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const pluginFiles = (dir, base = "") => readdirSync(new URL(dir, pluginRoot), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? pluginFiles(dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1251,6 +1251,7 @@ const readmeSentences = md => readmeUnits(md).flatMap(u => u.split(/(?<=[.?!])\s
 const keptSentences = JSON.parse(file("old-readme-sentences.json")).sentences;
 // Replaced on purpose, each with what took its place, so every change can be read here
 const replaced = {
+  "A chip per team to see only that team's lines.": "The busiest names in a row, those with something waiting on you first.",
   // /preview shows the card by itself; the stand-in chat with its tools is at ?bench
   "To try the card before deploying anything, serve the `card` folder over http and open `preview.html`: a stand-in chat that plays the chat app's side, with a made-up board.": "To try the card before deploying anything, serve the `card` folder over http and open `preview.html?bench`: a stand-in chat that plays the chat app's side, with a made-up board and tools for checking it.",
   // The wording check: Claude is told to act on replies; nothing makes it
@@ -1312,6 +1313,23 @@ for (const [old, now] of Object.entries(replaced)) {
 }
 assert.deepEqual(keptSentences.filter(s => !(s in replaced) && !nowText.includes(s)), [], "sentences of the old README in neither the README nor docs/");
 
+// ── the row of names: who is busy ──
+// The card and the board page rank and fit the row with the same words of code. Most active first: what needs the person, then what isn't
+// done, then the newest change, then the board's own order. Nothing open, no place in the row. tools/who-filters.mjs uses both in a browser.
+{
+  const block = s => s.slice(s.indexOf("  // ── who is busy ──"), s.indexOf("  // ── end who is busy ──")).replace(/\r\n/g, "\n"), mine = block(cardSource), theirs = block(pageSource);
+  assert.ok(mine.length > 1500 && mine === theirs, "the card and the page rank names by the same code");
+  const { busiest, ROW_MOST } = new Function(mine + "\nreturn { busiest, ROW_MOST };")(), teams = it => it.team.split("+").map(s => s.trim()), it = (team, lane, updated = 0) => ({ team, lane, updated });
+  const order = (names, lines) => busiest(names, lines, teams, x => x.updated).map(w => w.name + (w.open || w.auto ? "" : " (idle)")).join(", ");
+  assert.equal(order(["A", "B", "C"], [it("A", "now"), it("A", "now"), it("A", "next"), it("B", "you")]), "B, A, C (idle)", "one thing that needs the person outranks three that don't");
+  assert.equal(order(["A", "B"], [it("A", "you"), it("B", "you"), it("B", "wait")]), "B, A", "then the one with more open");
+  assert.equal(order(["A", "B", "C"], [it("A", "now", 5), it("B", "now", 9), it("C", "now", 5)]), "B, A, C", "then the newest change, then the board's order");
+  assert.equal(order(["A", "B", "C"], [it("A", "auto", 99), it("B", "next", 1), it("C", "done", 100)]), "B, A, C (idle)", "what runs on its own keeps a name in the row, last; finished work doesn't");
+  assert.equal(order(["A", "B"], [it("A+B", "now"), it("B", "now")]), "B, A", "a line two names share counts for both");
+  assert.equal(order(["constructor", "__proto__"], [it("__proto__", "now")]), "__proto__, constructor (idle)", "a name is only a name");
+  assert.equal(ROW_MOST, 8);
+  assert.ok(!/innerHTML/.test(pageBetween("  function renderTeams(", "  function renderLanes(")) && between("  function whoRow() {", "  // The row fits its window").includes("<span>${esc(w.name)}</span>"), "names are shown as text, never as markup");
+}
 // ── /help, the site's pictures, and the landing page's sentences ──
 // /help holds the connection edge cases and the plugin section, each under an anchor the main page can link to. It is
 // filled in as the main page is, and served with the pages' headers.

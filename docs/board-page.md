@@ -48,7 +48,7 @@ Bridge's board page, from its plugin. Made-up content.
   first.
 - A line that needs you, is being worked on or is waiting, and hasn't changed for more than a day, says so:
   "no change since Monday". "Last change", at the top, says when the board last moved.
-- A chip per team to see only that team's lines.
+- The busiest names in a row, those with something waiting on you first. Press one to see only its lines, and again for everyone. "All" lists every name, with those that have nothing open last.
 - Light and dark, phone and computer.
 
 Nothing in the page names a person, a team or a project. All of that comes from the board's data, so one page serves

@@ -56,7 +56,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 .headline { margin: 0; padding: 0.125rem 1rem 0.625rem; font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.005em; }
 .headline span { color: var(--muted); }
 
-.teams { display: flex; flex-wrap: wrap; gap: 0.3125rem; padding: 0 1rem 0.625rem; }
+.teams { position: relative; display: flex; flex-wrap: wrap; gap: 0.3125rem; padding: 0 1rem 0.625rem; }
 .chip { font: 500 0.75rem/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid var(--rule); min-height: 2.75rem; padding: 0 0.625rem; display: inline-flex; align-items: center; gap: 0.3125rem; color: var(--secondary); }
 .chip[aria-pressed="true"] { background: var(--text); color: var(--paper); border-color: var(--text); }
 .dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; border: 1px solid var(--muted); flex: none; }
@@ -64,6 +64,20 @@ button:disabled { cursor: default; opacity: 0.4; }
 .dot.you { background: var(--red); border-color: var(--red); }
 .chip[aria-pressed="true"] .dot { border-color: var(--paper); }
 .chip[aria-pressed="true"] .dot.now { background: var(--paper); }
+.chip span:not(.dot) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 13rem; }
+/* The busiest names, then All: a list of every name, and how many lines each has open */
+.chip.all { color: var(--text); border-style: dashed; }
+.chip.all[aria-expanded="true"] { border-style: solid; border-color: var(--text); }
+.chip[hidden] { display: none; }
+.who { position: absolute; z-index: 5; top: calc(100% - 0.375rem); left: 1rem; width: min(20rem, calc(100% - 2rem)); max-height: min(60vh, 27rem); overflow-y: auto; background: var(--paper); border: 1px solid var(--text); box-shadow: 0.25rem 0.25rem 0 var(--rule); }
+.who button { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.75rem; padding: 0.25rem 0.75rem; border-bottom: 1px solid var(--rule); font-size: 1rem; line-height: 1.25; text-align: left; color: var(--text); }
+.who button:last-child { border-bottom: 0; }
+.who button b { margin-left: auto; font: 400 0.75rem/1 var(--mono); color: var(--muted); }
+.who button[aria-pressed="true"] { background: var(--text); color: var(--paper); }
+.who button[aria-pressed="true"] b { color: inherit; }
+.who button[aria-pressed="true"] .dot { border-color: var(--paper); }
+.who button.idle { color: var(--muted); }
+.who p { margin: 0; padding: 0.5rem 0.75rem 0.25rem; font: 500 0.6875rem/1.3 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--rule); }
 
 /* Lanes: a mono heading on a rule, then one line per piece of work */
 .lanes { padding: 0 1rem; }
@@ -166,6 +180,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   html[data-mode="fullscreen"] .counts { display: flex; }
   html[data-mode="fullscreen"] .teams { gap: 0.25rem; padding-bottom: 0.5rem; }
   html[data-mode="fullscreen"] .chip { min-height: 1.5rem; padding: 0 0.4375rem; font-size: 0.625rem; border-radius: 999px; }
+  html[data-mode="fullscreen"] .who button { min-height: 1.75rem; font-size: 0.875rem; }
   html[data-mode="fullscreen"] .lanes { columns: 23rem auto; column-gap: 1.5rem; }
   html[data-mode="fullscreen"] .lane { margin-bottom: 0.625rem; }
   html[data-mode="fullscreen"] .lane-h { min-height: 0; padding: 0.25rem 0; font-size: 0.6875rem; }
@@ -244,7 +259,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     allRows: Object.create(null),     // lanes shown in full inline
     drafts: Object.create(null),      // unsent words, by line id (NEW is the box at the bottom)
     told: Object.create(null),        // what was sent from this card, by line id
-    filter: "",
+    filter: "", who: false,           // the one name whose lines show, and whether the list of every name is open
     mode: "inline", host: {}, canFull: false,
     sending: false, flight: null, said: "", bad: false, copyText: "",
     marks: null                       // what moved since the person last saw this board: { lines: { id: "new" | lane it was in }, gone, seen }
@@ -315,6 +330,35 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     render();
   }
 
+  // ── who is busy ──
+  // The order of the row that shows one person's, place's or chat's lines: the most active first. By lines that need the person,
+  // then by lines not yet done, then by the newest change, then as the board lists them. What runs on its own keeps a name in the
+  // row, after everyone with work in hand, and lifts nobody. (The same in card/card.html and the board page: server/test.mjs
+  // compares the two.)
+  function busiest(names, lines, teamsOf, newest) {
+    return names.map(function (name, i) {
+      var w = { name: name, at: i, you: 0, now: 0, open: 0, auto: 0, newest: 0 };
+      lines.forEach(function (it) {
+        if (it.lane === "done" || teamsOf(it).indexOf(name) === -1) return;
+        if (it.lane === "auto") w.auto++; else w.open++;
+        if (it.lane === "you") w.you++;
+        if (it.lane === "now") w.now++;
+        w.newest = Math.max(w.newest, newest(it));
+      });
+      return w;
+    }).sort(function (a, b) { return b.you - a.you || b.open - a.open || (b.auto ? 1 : 0) - (a.auto ? 1 : 0) || b.newest - a.newest || a.at - b.at; });
+  }
+  // The row shows as many of the busiest as fit, eight at most and never fewer than two: on one line, or two on a phone. "All" opens
+  // the list of everyone, and shows only when somebody is left out. The name that is switched on is never the one to go.
+  var ROW_MOST = 8;
+  function fitRow(row, all, left, phone) {
+    var chips = [].slice.call(row.children).filter(function (e) { return e !== all && e.tagName === "BUTTON"; });
+    function lines() { var tops = []; chips.concat(all).forEach(function (e) { if (!e.hidden && tops.indexOf(e.offsetTop) === -1) tops.push(e.offsetTop); }); return tops.length; }
+    chips.forEach(function (e) { e.hidden = false; });
+    all.hidden = !left;
+    for (var i = chips.length - 1; i > 1 && lines() > (phone ? 2 : 1); i--) if (chips[i].getAttribute("aria-pressed") !== "true") { chips[i].hidden = true; all.hidden = false; }
+  }
+  // ── end who is busy ──
   const teamsOf = it => it.team.split("+").map(s => s.trim()).filter(Boolean);
   const shown = it => !S.filter || teamsOf(it).includes(S.filter);
   const inLane = id => S.items.filter(it => it.lane === id && shown(it)).sort((a, b) => a.order - b.order);
@@ -410,6 +454,28 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     return `<section class="lane ${l.id}"><button class="lane-h" data-act="lane" data-id="${l.id}" aria-expanded="${open}"><span>${l.title}</span>${held ? `<span class="held">${held} not sent</span>` : ""}${open ? "" : `<span class="peek">${esc(list.map(it => it.title).join(" · "))}</span>`}<span class="n">${list.length}</span></button>${body}</section>`;
   }
 
+  // The row of names: the busiest, then All. A name with nothing open is only in the list. The one switched on always shows, and
+  // pressing it again shows everyone.
+  function whoRow() {
+    const all = busiest(S.teams.map(t => t.name), S.items, teamsOf, it => S.marks?.lines[it.id] ? 1 : 0);
+    const dot = w => `<span class="dot ${w.you ? "you" : w.now ? "now" : ""}"></span>`, on = w => S.filter === w.name;
+    const busy = all.filter(w => w.open || w.auto), row = busy.slice(0, ROW_MOST), far = all.find(w => on(w) && !row.includes(w));
+    const chip = w => `<button class="chip" data-act="team" data-id="${esc(w.name)}" aria-pressed="${on(w)}">${dot(w)}<span>${esc(w.name)}</span>${on(w) ? '<i class="sign" aria-hidden="true">\u00D7</i>' : ""}</button>`;
+    const entry = w => `<button class="${w.open || w.auto ? "" : "idle"}" data-act="pick" data-id="${esc(w.name)}" aria-pressed="${on(w)}">${dot(w)}<span>${esc(w.name)}</span>${w.open ? `<b>${w.open} open</b>` : w.auto ? "<b>on its own</b>" : ""}</button>`;
+    const idle = all.filter(w => !w.open && !w.auto);
+    const button = `<button class="chip all" data-act="who" data-left="${all.length > row.length ? 1 : ""}" aria-expanded="${S.who}" aria-label="Show all ${all.length} names">All ${all.length} <i class="sign" aria-hidden="true">${S.who ? "\u25B4" : "\u25BE"}</i></button>`;
+    const list = S.who ? `<div class="who" role="group" aria-label="Every name on this board"><button data-act="pick" data-id="" aria-pressed="${!S.filter}"><span>Everyone</span></button>${busy.map(entry).join("")}${idle.length ? `<p>Nothing open</p>${idle.map(entry).join("")}` : ""}</div>` : "";
+    return `<div class="teams" role="group" aria-label="Show one team">${row.map(chip).join("")}${far ? chip(far) : ""}${button}${list}</div>`;
+  }
+  // The row fits its window, and the list opens under its button and stays inside the row
+  function placeWho() {
+    const list = app.querySelector(".who"), b = app.querySelector('[data-act="who"]'); if (!b) return;
+    fitRow(b.parentElement, b, !!b.dataset.left, matchMedia("(max-width: 40rem)").matches);
+    if (!list) return;
+    const row = list.parentElement, side = 16;
+    list.style.left = `${Math.max(side, Math.min(b.offsetLeft, row.clientWidth - list.offsetWidth - side))}px`;
+  }
+
   // Draws the card, and puts the keyboard back where it was: a redraw must never take a box out from under a hand.
   function render() {
     const at = document.activeElement, where = at && app.contains(at) ? { draft: at.dataset.draft, act: at.dataset.act, id: at.dataset.id, a: at.selectionStart, b: at.selectionEnd } : null;
@@ -421,11 +487,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     const bar = `<div class="bar"><span class="brand">${MARK}Bridge</span><span class="grow"></span><span class="label">${esc(b.label)}</span>${sizer}</div>`;
     const snap = `<p class="snap">${movedLine()}A snapshot${b.asOf ? ` from ${esc(b.asOf)}` : ""}. For a newer one, ask Claude to show the board again.</p>`;
     const headline = b.headline ? `<p class="headline">${esc(b.headline)}${b.sub ? ` <span>${esc(b.sub)}</span>` : ""}</p>` : "";
-    const chips = full && S.teams.length > 1 ? `<div class="teams" role="group" aria-label="Show one team">${S.teams.map(t => {
-      const mine = S.items.filter(it => teamsOf(it).includes(t.name));
-      const dot = mine.some(it => it.lane === "you") ? "you" : mine.some(it => it.lane === "now") ? "now" : "";
-      return `<button class="chip" data-act="team" data-id="${esc(t.name)}" aria-pressed="${S.filter === t.name}"><span class="dot ${dot}"></span>${esc(t.name)}</button>`;
-    }).join("")}</div>` : "";
+    const chips = full && S.teams.length > 1 ? whoRow() : "";
     const count = id => S.items.filter(it => it.lane === id).length;
     const counts = full ? `<p class="counts"><span class="you">${count("you")} need you</span><span>${count("now")} in progress</span>${count("wait") ? `<span>${count("wait")} waiting</span>` : ""}<span>${count("next")} queued</span><span>${count("done")} done</span></p>` : "";
     const n = draftIds().length;
@@ -438,6 +500,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       <p class="yes-first">Claude is told to ask in the chat before it sends, spends, publishes, deletes or signs anything.</p>
       <p class="hint links">${b.url ? `<button class="link" data-act="link">Open the live board on claude.ai</button> ` : ""}<button class="link" data-act="feedback">Feedback</button></p>`;
     app.querySelectorAll("textarea[data-draft]").forEach(grow);
+    placeWho();
     if (where) {
       const el = where.draft !== undefined ? app.querySelector(`[data-draft="${CSS.escape(where.draft)}"]`)
         : where.act ? app.querySelector(`[data-act="${CSS.escape(where.act)}"]${where.id !== undefined ? `[data-id="${CSS.escape(where.id)}"]` : ""}`) || app.querySelector('[data-act="full"], [data-act="inline"]') : null;
@@ -606,6 +669,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   }
   function applyMode(mode) {
     S.mode = mode === "fullscreen" ? "fullscreen" : "inline";
+    S.who = false;
     if (S.mode === "inline") S.filter = "";
     root.style.setProperty("--card-h", `${innerHeight}px`);
     lastH = 0;
@@ -623,17 +687,21 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     if (S.host.displayMode && S.host.displayMode !== S.mode) applyMode(S.host.displayMode);
     else if (could !== S.canFull) render();
   }
-  addEventListener("resize", () => { app.querySelectorAll("textarea[data-draft]").forEach(grow); if (S.mode === "fullscreen") root.style.setProperty("--card-h", `${innerHeight}px`); });
-  addEventListener("keydown", e => { if (e.key === "Escape" && S.mode === "fullscreen" && !e.target.matches?.("textarea[data-draft]")) setMode("inline"); });
+  addEventListener("resize", () => { app.querySelectorAll("textarea[data-draft]").forEach(grow); if (S.mode === "fullscreen") { root.style.setProperty("--card-h", `${innerHeight}px`); placeWho(); } });
+  addEventListener("keydown", e => { if (e.key === "Escape" && S.mode === "fullscreen" && !e.target.matches?.("textarea[data-draft]")) { if (S.who) { S.who = false; render(); app.querySelector('[data-act="who"]')?.focus(); } else setMode("inline"); } });
 
   app.addEventListener("click", e => {
     const b = e.target.closest("[data-act]");
+    // A press anywhere else closes the list of names
+    if (S.who && !e.target.closest(".teams")) { S.who = false; if (!b || b.disabled) render(); else { app.querySelector(".who")?.remove(); app.querySelector('[data-act="who"]')?.setAttribute("aria-expanded", "false"); } }
     if (!b || b.disabled) return;
     const act = b.dataset.act, id = b.dataset.id;
     if (act === "row") { openRow(id); render(); }
     else if (act === "lane") { const l = LANES.find(x => x.id === id); if (l) { if (S.mode === "fullscreen") S.open[id] = !laneOpen(l); else S.inlineLane = laneOpen(l) ? null : id; render(); } }
     else if (act === "rows") { S.allRows[id] = true; render(); app.querySelector(`[data-act="lane"][data-id="${CSS.escape(id)}"]`)?.focus(); }
-    else if (act === "team") { S.filter = S.filter === id ? "" : id; render(); }
+    else if (act === "team") { S.filter = S.filter === id ? "" : id; S.who = false; render(); }
+    else if (act === "who") { S.who = !S.who; render(); }
+    else if (act === "pick") { S.filter = id; S.who = false; render(); app.querySelector(id ? '.chip[aria-pressed="true"]' : '[data-act="who"]')?.focus({ preventScroll: true }); }
     else if (act === "done") {
       // "Done." (or, on a survey page's line, "Answers are in…") goes in front of whatever is typed, and comes off again:
       // it never replaces their words.

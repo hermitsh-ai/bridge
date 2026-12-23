@@ -108,7 +108,7 @@ html.is-over { overflow: hidden; }
 .bar b { font-weight: 500; }
 .bar .is-you { color: var(--you); }
 
-.teams { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.teams { position: relative; display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .chip { font: 400 0.625rem/1 var(--label); background: transparent; border: 1px solid var(--ghost); border-radius: 999px; padding: 0.25rem 0.4375rem; display: inline-flex; align-items: center; gap: 0.3125rem; cursor: pointer; }
 .chip:hover { border-color: var(--ink); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -117,6 +117,25 @@ html.is-over { overflow: hidden; }
 .dot.is-you { background: var(--you); border-color: var(--you); }
 .chip[aria-pressed="true"] .dot { border-color: var(--bg); }
 .chip[aria-pressed="true"] .dot.is-now { background: var(--bg); }
+.chip .sign { font-style: normal; }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 13rem; }
+/* The busiest names, then All: a list of every name, and how many lines each has open */
+.chip.is-all { border-style: dashed; border-color: var(--soft); }
+.chip.is-all[aria-expanded="true"] { border-style: solid; border-color: var(--ink); }
+.chip[hidden] { display: none; }
+@media (max-width: 40rem) { .chip { padding: 0.4375rem 0.5625rem; font-size: 0.6875rem; } }
+.who { position: absolute; z-index: 5; top: calc(100% + 0.25rem); left: 0; width: min(18rem, 100%); max-height: min(60vh, 27rem); overflow-y: auto; background: var(--bg); border: 1px solid var(--ink); box-shadow: 0.25rem 0.25rem 0 var(--ghost); }
+.who button { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.375rem 0.625rem; background: none; border: 0; border-bottom: 1px solid var(--ghost); font: 400 0.9375rem/1.25 var(--display); text-align: left; color: var(--ink); cursor: pointer; }
+.who button:last-child { border-bottom: 0; }
+.who button:hover { background: var(--ghost); }
+.who button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.who button b { margin-left: auto; font: 400 0.6875rem/1 var(--label); color: var(--soft); }
+.who button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.who button[aria-pressed="true"] b { color: inherit; }
+.who button[aria-pressed="true"] .dot { border-color: var(--bg); }
+.who button.is-idle { color: var(--soft); }
+.who p { margin: 0; padding: 0.4375rem 0.625rem 0.1875rem; font: 500 0.625rem/1.3 var(--label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); border-bottom: 1px solid var(--ghost); }
+@media (max-width: 40rem), (pointer: coarse) { .who button { min-height: 2.75rem; } }
 
 /* Lanes flow into columns when the pane is wide */
 .lanes { columns: 23rem auto; column-gap: 1.5rem; }
@@ -255,7 +274,7 @@ summary::-webkit-details-marker { display: none; }
   var items = [];
   var replies = [];
   var meta = null;
-  var filter = "";
+  var filter = "", whoOpen = false, rowWas = [];   // the one name whose lines show; is the list of every name open; the names as last drawn
   var gotItems = false, metaKnown = false, gotData = false, metaWait = null;
   var openRows = Object.create(null), firstShown = false;
   // Unsent words, by item id ("" is the box at the top). Kept in this browser so they survive closing the board.
@@ -444,6 +463,36 @@ summary::-webkit-details-marker { display: none; }
   function defaultTeam() { return meta && Array.isArray(meta.teams) && meta.teams.length ? (teamList()[0] || { name: "" }).name : ""; }
   function shortTeams(it) { return teamsOf(it).map(function (t) { return teamInfo(t).short; }).join("+"); }
   function visible(it) { return !filter || teamsOf(it).indexOf(filter) !== -1; }
+
+  // ── who is busy ──
+  // The order of the row that shows one person's, place's or chat's lines: the most active first. By lines that need the person,
+  // then by lines not yet done, then by the newest change, then as the board lists them. What runs on its own keeps a name in the
+  // row, after everyone with work in hand, and lifts nobody. (The same in card/card.html and the board page: server/test.mjs
+  // compares the two.)
+  function busiest(names, lines, teamsOf, newest) {
+    return names.map(function (name, i) {
+      var w = { name: name, at: i, you: 0, now: 0, open: 0, auto: 0, newest: 0 };
+      lines.forEach(function (it) {
+        if (it.lane === "done" || teamsOf(it).indexOf(name) === -1) return;
+        if (it.lane === "auto") w.auto++; else w.open++;
+        if (it.lane === "you") w.you++;
+        if (it.lane === "now") w.now++;
+        w.newest = Math.max(w.newest, newest(it));
+      });
+      return w;
+    }).sort(function (a, b) { return b.you - a.you || b.open - a.open || (b.auto ? 1 : 0) - (a.auto ? 1 : 0) || b.newest - a.newest || a.at - b.at; });
+  }
+  // The row shows as many of the busiest as fit, eight at most and never fewer than two: on one line, or two on a phone. "All" opens
+  // the list of everyone, and shows only when somebody is left out. The name that is switched on is never the one to go.
+  var ROW_MOST = 8;
+  function fitRow(row, all, left, phone) {
+    var chips = [].slice.call(row.children).filter(function (e) { return e !== all && e.tagName === "BUTTON"; });
+    function lines() { var tops = []; chips.concat(all).forEach(function (e) { if (!e.hidden && tops.indexOf(e.offsetTop) === -1) tops.push(e.offsetTop); }); return tops.length; }
+    chips.forEach(function (e) { e.hidden = false; });
+    all.hidden = !left;
+    for (var i = chips.length - 1; i > 1 && lines() > (phone ? 2 : 1); i--) if (chips[i].getAttribute("aria-pressed") !== "true") { chips[i].hidden = true; all.hidden = false; }
+  }
+  // ── end who is busy ──
 
   /* ---- Replies: saved to the board's inbox, then the coordinator is rung through a comment sent to Claude ---- */
 
@@ -1012,30 +1061,74 @@ summary::-webkit-details-marker { display: none; }
     bar.hidden = false;
   }
 
+  // The row of names: the busiest, then All. A name with nothing open is only in the list. The one switched on always shows, and
+  // pressing it again shows everyone. The board changes while it is open, so the row keeps its order while someone is using it:
+  // nothing moves under a finger.
   function renderTeams() {
     var wrap = $("teams");
-    wrap.textContent = "";
+    var held = !!rowWas.length && (!!filter || whoOpen || wrap.contains(document.activeElement) || wrap.matches(":hover"));
     var names = teamList().map(function (t) { return t.name; });
-    function chip(name, label, state, tip) {
-      var b = el("button", "chip");
+    if (gotItems && metaKnown && filter && names.indexOf(filter) === -1) filter = "";
+    var lines = items.filter(function (it) { return LANES.some(function (l) { return l.id === it.lane; }) && str(it.title).trim(); });
+    var all = busiest(names, lines, teamsOf, function (it) { return past(num(it.updated)); });
+    function was(w) { for (var i = 0; i < rowWas.length; i++) if (rowWas[i].name === w.name) return i; return rowWas.length; }
+    if (held) all = all.map(function (w, i) { return [was(w), i, w]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (r) { return r[2]; });
+    all.forEach(function (w) { var k = was(w); w.busy = w.open + w.auto > 0; w.row = w.busy || (held && k < rowWas.length && rowWas[k].row); });
+    rowWas = all.map(function (w) { return { name: w.name, row: w.row }; });
+    wrap.textContent = "";
+    function press(b, w) {
       b.type = "button";
-      b.setAttribute("data-key", "chip:" + name);
-      b.title = tip;
-      b.setAttribute("aria-pressed", filter === name ? "true" : "false");
-      if (state != null) b.appendChild(el("i", "dot" + (state ? " is-" + state : "")));
-      b.appendChild(document.createTextNode(label));
-      b.addEventListener("click", function () { filter = filter === name ? "" : name; render(); });
+      b.setAttribute("aria-pressed", filter === w.name ? "true" : "false");
+      if (w.name) b.appendChild(el("i", "dot" + (w.you ? " is-you" : w.now ? " is-now" : "")));
+      b.appendChild(el("span", "", w.name || "Everyone"));
       return b;
     }
-    wrap.appendChild(chip("", "Everyone", null, "Show every team"));
-    names.forEach(function (name) {
-      var mine = items.filter(function (it) { return teamsOf(it).indexOf(name) !== -1; });
-      var state = mine.some(function (it) { return it.lane === "you"; }) ? "you" : mine.some(function (it) { return it.lane === "now"; }) ? "now" : "";
-      var tip = name + (state === "you" ? ": waiting on you" : state === "now" ? ": working" : ": idle");
-      wrap.appendChild(chip(name, name, state, tip));
-    });
-    wrap.hidden = false;
+    function chip(w) {
+      var on = filter === w.name, b = press(el("button", "chip"), w);
+      b.setAttribute("data-key", "chip:" + w.name);
+      b.title = w.name + (w.you ? ": waiting on you" : w.now ? ": working" : ": idle");
+      if (on) { var x = el("i", "sign", "\u00D7"); x.setAttribute("aria-hidden", "true"); b.appendChild(x); }
+      b.addEventListener("click", function () { filter = on ? "" : w.name; whoOpen = false; render(); });
+      return b;
+    }
+    function entry(w) {
+      var b = press(el("button", w.name && !w.busy ? "is-idle" : ""), w);
+      b.setAttribute("data-key", "who:" + w.name);
+      if (w.busy) b.appendChild(el("b", "", w.open ? w.open + " open" : "on its own"));
+      b.addEventListener("click", function () { filter = w.name; whoOpen = false; render(); var to = wrap.querySelector(filter ? '.chip[aria-pressed="true"]' : ".is-all"); if (to) to.focus({ preventScroll: true }); });
+      return b;
+    }
+    var row = all.filter(function (w) { return w.row; }).slice(0, ROW_MOST);
+    row.forEach(function (w) { wrap.appendChild(chip(w)); });
+    all.forEach(function (w) { if (filter === w.name && row.indexOf(w) === -1) wrap.appendChild(chip(w)); });
+    wrap.hidden = names.length < 2;
+    var more = el("button", "chip is-all", "All " + all.length + " " + (whoOpen ? "\u25B4" : "\u25BE"));
+    more.type = "button"; more.setAttribute("data-key", "all"); more.setAttribute("aria-expanded", whoOpen ? "true" : "false"); more.setAttribute("aria-label", "Show all " + all.length + " names");
+    more.addEventListener("click", function () { whoOpen = !whoOpen; render(); });
+    wrap.appendChild(more);
+    if (whoOpen) {
+      var list = el("div", "who"), idle = all.filter(function (w) { return !w.busy; });
+      list.setAttribute("role", "group"); list.setAttribute("aria-label", "Every name on this board");
+      list.appendChild(entry({ name: "" }));
+      all.forEach(function (w) { if (w.busy) list.appendChild(entry(w)); });
+      if (idle.length) { list.appendChild(el("p", "", "Nothing open")); idle.forEach(function (w) { list.appendChild(entry(w)); }); }
+      wrap.appendChild(list);
+    }
+    leftOut = all.length > row.length;
+    placeRow();
   }
+  var leftOut = false;
+  // The row fits its window, and the list opens under its button and stays inside the row
+  function placeRow() {
+    var wrap = $("teams"), more = wrap.querySelector(".is-all"), list = wrap.querySelector(".who");
+    if (!more || wrap.hidden) return;
+    fitRow(wrap, more, leftOut, matchMedia("(max-width: 40rem)").matches);
+    if (list) list.style.left = Math.max(0, Math.min(more.offsetLeft, wrap.clientWidth - list.offsetWidth)) + "px";
+  }
+  addEventListener("resize", placeRow);
+  // A press anywhere else, or Escape, closes the list of names
+  document.addEventListener("click", function (e) { if (whoOpen && !(e.target.closest && e.target.closest("#teams")) && e.target.isConnected) { whoOpen = false; renderTeams(); } });
+  document.addEventListener("keydown", function (e) { if (whoOpen && e.key === "Escape") { whoOpen = false; renderTeams(); var b = $("teams").querySelector(".is-all"); if (b) b.focus(); } });
 
   function renderLanes(by) {
     var main = $("lanes");
