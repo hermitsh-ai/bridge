@@ -873,7 +873,7 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   const demo = (() => { const window = {}; new Function("window", file("../card/preview-data.js"))(window); return window.PREVIEW.board; })();
   const waits = demo.items.filter(it => it.lane === "wait");
   assert.ok(waits.length >= 3 && waits.every(it => it.waitingOn && it.waitingOn.length <= 80), "the made-up board has waiting lines, each saying on what");
-  assert.ok(waits.some(it => it.waitingOn.startsWith("you")), "one waits on the person later, to show it isn't Needs you");
+  assert.ok(!waits.some(it => /^you\b/i.test(it.waitingOn)), "none waits on the reader: in the example, all that does is under Needs you, so nobody wonders why a line isn't");
 }
 
 // ── one open, the tick, and replies that don't echo ──
