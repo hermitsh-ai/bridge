@@ -28,17 +28,17 @@ Call `show_board` with the whole board as it stands now. The server keeps no boa
   "headline": "Two things need you.",
   "sub": "Picking the logo takes a minute.",
   "asOf": "10:42 AM",
-  "teams": [ "Planning", "Design", { "name": "Writing", "short": "Write" }, "Mailing" ],
+  "teams": [ "Planning chat", "Design chat", { "name": "Mailing chat", "short": "Mail chat" }, "Maya" ],
   "items": [
-    { "id": "pick-logo", "lane": "you", "team": "Design", "title": "Pick a logo for the newsletter",
+    { "id": "pick-logo", "lane": "you", "team": "Design chat", "title": "Pick a logo for the newsletter",
       "next": "Three choices are in the design chat. Reply with the one you like.", "since": "18 Dec" },
-    { "id": "sign-in-mailer", "lane": "you", "team": "Mailing", "title": "Sign in to the mailing service",
+    { "id": "sign-in-mailer", "lane": "you", "team": "Mailing chat", "title": "Sign in to the mailing service",
       "must": "Open the mailing service from the mailing chat and sign in." },
-    { "id": "lead-story", "lane": "now", "team": "Writing", "title": "Draft the lead story", "next": "First draft by tomorrow noon." },
-    { "id": "print", "lane": "wait", "team": "Planning", "title": "Print copies for the library", "waitingOn": "the printer's quote" },
-    { "id": "layout", "lane": "next", "team": "Design", "title": "Lay out the newsletter" },
-    { "id": "backup", "lane": "auto", "team": "Planning", "title": "Copy the drafts folder", "next": "Every Sunday night" },
-    { "id": "survey", "lane": "done", "team": "Planning", "title": "Sum up the reader survey" }
+    { "id": "lead-story", "lane": "now", "team": "Maya", "title": "Draft the lead story", "next": "First draft by tomorrow noon." },
+    { "id": "print", "lane": "wait", "team": "Planning chat", "title": "Print copies for the library", "waitingOn": "the printer's quote" },
+    { "id": "layout", "lane": "next", "team": "Design chat", "title": "Lay out the newsletter" },
+    { "id": "backup", "lane": "auto", "team": "Planning chat", "title": "Copy the drafts folder", "next": "Every Sunday night" },
+    { "id": "survey", "lane": "done", "team": "Planning chat", "title": "Sum up the reader survey" }
   ]
 }
 ```

@@ -193,6 +193,14 @@ try {
     check(s.ticked.join() === "b" && s.send === "Send all (1)", `an unchanged line keeps its tick through a reload: ${s.send}`);
     const stored = await js(`return localStorage.getItem("tick-check-ticks");`);
     check(/^\{"b":"you:[0-9a-z]+"\}$/.test(stored || ""), "what is kept is the line's id and a short key, no words: " + stored);
+    // A long due date or name never takes the title's room: under "Needs you" both are whole; elsewhere the title keeps half its line
+    const room = await js(`const long = "Say whether the community hall can be booked for the second weekend, before the band is asked to hold the date", due = "when the printer replies, likely Monday", name = "The neighbourhood events and planning chat";
+      window.__setItems([{ id: "a", lane: "you", title: "Sign the lease", order: 1 }, { id: "b", lane: "you", title: long, due, team: "Planning chat", order: 2 }, { id: "c", lane: "now", title: long, due, team: name }, { id: "d", lane: "done", title: long, team: name }]);
+      await new Promise(r => setTimeout(r, 250)); for (const l of ["now", "done"]) { document.getElementById("lane-" + l).open = true; }
+      await new Promise(r => setTimeout(r, 100)); const out = {}; for (const [l, id] of [["you", "b"], ["now", "c"], ["done", "d"]]) { document.getElementById("lane-" + l).open = true; await new Promise(r => setTimeout(r, 120)); const row = document.querySelector('[data-key="row:' + id + '"]'), t = row.querySelector(".title"), g = row.querySelector(".tag");
+        const w = row.clientWidth; out[l] = { share: t.clientWidth / w, lines: Math.round(t.offsetHeight / parseFloat(getComputedStyle(t).lineHeight) || t.offsetHeight / 20), cut: t.scrollWidth > t.clientWidth + 1, tagCut: g.scrollWidth > g.clientWidth + 1, out: row.scrollWidth > w + 1 }; } return out;`);
+    check(room.you.share > 0.5 && room.you.lines <= 5 && !room.you.cut && !room.you.tagCut && !room.you.out, `beside a long due date, what needs you is whole: ${Math.round(room.you.share * 100)}% of its line, ${room.you.lines} lines`);
+    check(room.now.share > 0.5 && room.done.share > 0.5 && !room.now.out && !room.done.out, `and elsewhere the title keeps its room: ${Math.round(room.now.share * 100)}% and ${Math.round(room.done.share * 100)}%`);
     // A time ahead of the clock, as when Claude guessed it, is never shown as the last change or on its line
     const ahead = await js(`const at = Date.now(), old = at - 3 * 864e5, far = at + 30 * 864e5;
       window.__setItems([{ id: "a", lane: "you", title: "Sign the lease", order: 1, updated: old }, { id: "c", lane: "now", title: "Pack the kitchen", updated: far }, { id: "d", lane: "done", title: "Find a flat", doneAt: far }]);

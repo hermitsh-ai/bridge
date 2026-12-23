@@ -142,7 +142,8 @@ summary::-webkit-details-marker { display: none; }
 .tick input { width: 0.875rem; height: 0.875rem; margin: 0; accent-color: var(--ink); cursor: pointer; }
 .tick input:disabled { cursor: default; opacity: 0.55; }
 .tick input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.line .row > summary { grid-template-columns: minmax(0, 1fr) auto; }
+/* The title keeps at least 55% of its line, however long the due date or the name beside it is */
+.line .row > summary { grid-template-columns: minmax(55%, 1fr) minmax(0, auto); }
 .line .row[open] > summary { grid-template-columns: minmax(0, 1fr); }
 .line .row[open] .tag { grid-column: 1; }
 .line .mark { display: none; }
@@ -155,11 +156,11 @@ summary::-webkit-details-marker { display: none; }
   .tick input { width: 1.125rem; height: 1.125rem; }
   .line .row > summary { min-height: 2.75rem; align-content: center; }
 }
-.row > summary { display: grid; grid-template-columns: 0.625rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.5rem; padding: 0.25rem 0; }
+.row > summary { display: grid; grid-template-columns: 0.625rem minmax(55%, 1fr) minmax(0, auto); align-items: baseline; gap: 0.5rem; padding: 0.25rem 0; }
 .mark { font: 400 0.625rem/1 var(--label); color: var(--soft); text-align: center; }
 .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row[open] .title { white-space: normal; overflow: visible; font-weight: 500; }
-.tag { max-width: 45vw; overflow: hidden; text-overflow: ellipsis; font: 400 0.625rem/1.2 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
+.tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 0.625rem/1.2 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
 .row[open] > summary { grid-template-columns: 0.625rem minmax(0, 1fr); }
 .row[open] .tag { grid-column: 2; max-width: none; white-space: normal; }
 .tag .flag { color: var(--you); font-weight: 500; }
@@ -181,11 +182,13 @@ summary::-webkit-details-marker { display: none; }
 #lane-you .line { background: var(--wash); box-shadow: inset 2px 0 0 var(--you); }
 #lane-you .line .row > summary { background: none; box-shadow: none; padding-left: 0; padding-right: 0.5rem; }
 #lane-you .line .more { background: none; box-shadow: none; padding-left: 0; }
-/* What needs the person is never cut; on a phone, who has it goes under it */
+/* What needs the person is never cut, title or due date: both take the lines they need. On a phone, who has it goes under it */
 #lane-you .title { font-weight: 500; white-space: normal; overflow: visible; }
+#lane-you .line .row:not([open]) > summary { grid-template-columns: minmax(0, 1fr) fit-content(40%); }
+#lane-you .line .row:not([open]) .tag { white-space: normal; overflow: visible; text-align: right; }
 @media (max-width: 40rem) {
-  #lane-you .line .row > summary { grid-template-columns: minmax(0, 1fr); }
-  #lane-you .line .tag { grid-column: 1; max-width: none; white-space: normal; }
+  #lane-you .line .row:not([open]) > summary { grid-template-columns: minmax(0, 1fr); }
+  #lane-you .line .row:not([open]) .tag { grid-column: 1; text-align: left; }
 }
 #lane-you .mark { color: var(--you); }
 #lane-you .more { padding: 0.125rem 0.5rem 0.5rem 1.5625rem; background: var(--wash); box-shadow: inset 2px 0 0 var(--you); }
