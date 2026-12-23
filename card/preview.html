@@ -133,17 +133,18 @@ body.phone .chat { max-width: 24.5rem; }
 
   // The board the card is showing at /preview, and how many times Send was pressed
   let cur = P.board, sends = 0, went = "";
-  // On a computer the sample opens as the whole board, as the pictures of it show; whoever makes it small finds it small after a reload
-  let small = !matchMedia("(min-width: 68.75rem) and (hover: hover) and (pointer: fine)").matches;
+  // On a computer the sample opens as the whole board, as the pictures of it show; whoever makes it small finds it small after a reload. A window that
+  // was only narrow doesn't count as that
+  let small = !matchMedia("(min-width: 68.75rem) and (hover: hover) and (pointer: fine)").matches, made = false;
   // The sample as it stands is kept for this tab, so a reload loses nothing: the board, and in the card's own storage the words not sent
   // yet. A new visit, or "Start again", begins from the first board with nothing kept. So does a tab that was open when the sample itself changed:
   // its board is another sample's, and OF, the address of the sample's data with its version, says so.
   const KEEP = "bridge-sample", OF = document.querySelector('script[src^="preview-data.js"]').getAttribute("src");
-  const remember = () => { try { sessionStorage.setItem(KEEP, JSON.stringify({ of: OF, cur, sends, went, small })); } catch (e) {} };
+  const remember = () => { try { sessionStorage.setItem(KEEP, JSON.stringify({ of: OF, cur, sends, went, small: made })); } catch (e) {} };
   const forget = () => { try { sessionStorage.removeItem(KEEP); for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("bridge")) localStorage.removeItem(k); } } catch (e) {} };
   if (!bench) {
     let was = null; try { was = JSON.parse(sessionStorage.getItem(KEEP) || "null"); } catch (e) {}
-    if (was && was.of === OF && was.cur && Array.isArray(was.cur.items) && was.sends >= 0) { cur = was.cur; sends = was.sends; went = String(was.went || ""); small = small || was.small === true; } else { forget(); remember(); }
+    if (was && was.of === OF && was.cur && Array.isArray(was.cur.items) && was.sends >= 0) { cur = was.cur; sends = was.sends; went = String(was.went || ""); made = was.small === true; small = small || made; } else { forget(); remember(); }
   }
   const input = () => bench ? P.toolInput : cur;
   const result = () => bench ? P.toolResult : { content: [{ type: "text", text: "The card is showing the board." }], structuredContent: { board: cur } };
@@ -160,7 +161,7 @@ body.phone .chat { max-width: 24.5rem; }
     if (!layer) return;
     layer = false;
     if (!frame.classList.contains("full")) return;
-    frame.classList.remove("full"); showBar(); iframe.style.height = "120px"; small = true; remember();
+    frame.classList.remove("full"); showBar(); iframe.style.height = "120px"; small = made = true; remember();
     send({ method: "ui/notifications/host-context-changed", params: context() });
   });
   if (history.state && history.state.full) history.replaceState(null, "");   // a reload opens the page, not the layer
@@ -221,7 +222,7 @@ body.phone .chat { max-width: 24.5rem; }
   // "Answer the survey" asks the chat for the questions. Nothing on the board changes by it, and the card stays as it is; the page says what would come next
   function asked(text) {
     chat.querySelector(".went")?.remove(); went = text; remember(); showWent();
-    if (frame.classList.contains("full")) { frame.classList.remove("full"); showBar(); over(false); iframe.style.height = "120px"; small = true; remember(); send({ method: "ui/notifications/host-context-changed", params: context() }); }
+    if (frame.classList.contains("full")) { frame.classList.remove("full"); showBar(); over(false); iframe.style.height = "120px"; small = made = true; remember(); send({ method: "ui/notifications/host-context-changed", params: context() }); }
     (chat.querySelector(".went") || frame).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   function again(text) {
@@ -252,7 +253,7 @@ body.phone .chat { max-width: 24.5rem; }
         break;
       case "ui/request-display-mode":
         frame.classList.toggle("full", p.mode === "fullscreen"); showBar(); over(p.mode === "fullscreen");
-        if (!bench) { small = p.mode !== "fullscreen"; remember(); }
+        if (!bench) { small = made = p.mode !== "fullscreen"; remember(); }
         if (p.mode !== "fullscreen") iframe.style.height = "120px";
         reply({ mode: p.mode });
         send({ method: "ui/notifications/host-context-changed", params: context() });

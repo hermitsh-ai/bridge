@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs";
 import { browser, clearEarlier, connector, sleep } from "./headless.mjs";
 
-const ROOT = new URL("../", import.meta.url), PREFIX = "bridge-try-it-";
+const ROOT = new URL("../", import.meta.url), PART = process.argv[2] || "", PREFIX = `bridge-try-it-${PART || "all"}-`, does = n => !PART || PART === String(n); // all of it, or one of three parts (1, 2, 3), which can run side by side
 const PAPER = { light: "rgb(245, 242, 235)", dark: "rgb(23, 23, 25)" };
 const TOOL_WORDS = ["Phone width", "For developers", "stand-in", "Card preview", "Claude would"];
 clearEarlier(PREFIX);
@@ -44,6 +44,7 @@ try {
   const open = async (url, whole = url.includes("#full")) => { await js(`try { sessionStorage.clear(); } catch (e) {} return 1;`); await cdp("Page.navigate", { url }); await sleep(1800);
     if (!whole && await js(`return !!document.querySelector(".frame.full");`)) { await js(`${card}.querySelector('[data-act="inline"]').click(); return 1;`); await sleep(700); } };
 
+  if (does(1)) {
   // Before anything else the page says what this is and what to do; on a computer it opens as the whole board, as its pictures promise, with that line
   // in a strip above it, and Back leaves the page at once. On a phone it opens as the card, under the line
   for (const [w, h] of [[375, 700], [768, 1000], [1280, 800], [1600, 900]]) for (const hash of ["", "#full"]) {
@@ -62,6 +63,10 @@ try {
   await open(`${site.origin}/preview?try=${Date.now()}`, true); await js(`${card}.querySelector('[data-act="done"]').click(); return 1;`); await sleep(800); await js(`${card}.querySelector('[data-act="send"]').click(); return 1;`); await sleep(2500);
   check(await js(`const s = document.querySelector(".frame.full .top"); return !!s && s.innerText.replace(/\\s+/g, " ").includes("In Claude, your reply would go into the chat.") && ${card}.querySelector(".headline").textContent.startsWith("Three things need you.");`), "after Send, still the whole board, and the strip says where the reply would go");
 
+  // A window that was narrow and is made wide shows the whole board after a reload, as a new one does
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 1, mobile: false }); await open(`${site.origin}/preview?try=${Date.now()}`);
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }); await cdp("Page.reload"); await sleep(1800);
+  check(await js(`return !!document.querySelector(".frame.full");`), "opened narrow, made wide and loaded again: the whole board");
   // A tab keeps its board through a reload, but not into another sample: one left by an earlier release is dropped, with the card's own notes
   for (const [why, of, keeps] of [["from an earlier sample", '"preview-data.js?v=00000000"', false], ["from before that was noted", "undefined", false], ["of this sample", "was.of", true]]) {
     await open(`${site.origin}/preview?try=${Date.now()}`);
@@ -114,6 +119,8 @@ try {
     check(s.headline.startsWith("Two things need you.") && s.done.startsWith("Read two emails about a double booking"), `${at} "I've done this" and Send: two left ("${s.headline}")`);
   }
 
+  }
+  if (does(2)) {
   // Nothing typed is lost or hidden: a long reply is all in sight or scrolls in its own box, a folded lane says it holds one, a reload keeps it,
   // and a full box says so. After Send, what went into the chat is there to read, and a question isn't made a line. Start again starts again
   for (const [w, h] of [[375, 700], [1280, 800]]) {
@@ -201,6 +208,8 @@ try {
     check(opened.length === 1 && opened[0] === "https://bridge.hermitsh.ai/feedback", `${at} Feedback still opens`);
   }
 
+  }
+  if (does(3)) {
   // "Answer the survey" shows what went into the chat and where that card can be seen, moves nothing on the board, and counts no finished try
   for (const [w, h] of [[1280, 800], [375, 700]]) for (const hash of ["", "#full"]) {
     const at = `${w} wide, ${hash ? "full screen" : "in the page"}:`;
@@ -225,7 +234,13 @@ try {
     const top = Math.max(a.t, b.t), end = Math.min(a.b, b.b); if (end - top < 6) continue; under++;
     const y = await js(`scrollTo(0, ${Math.round(top)} - 400); return ${(top + end) / 2} - scrollY;`), x = (Math.max(a.l, b.l) + Math.min(a.r, b.r)) / 2;
     const tap = async () => { for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); };
-    await sleep(700); await tap(); let at = 0; for (const t of taps) { await sleep(t - at); at = t; await tap(); }
+    // Each tap takes a moment to arrive. When the last one came too late to be a quick one, that is the machine's doing: the case is played again
+    for (let go = 1; go < 6; go++) {
+      await js(`window.__at = []; ${card}.addEventListener("click", () => window.__at.push(performance.now()), true); return 1;`);
+      await sleep(700); await tap(); const from = Date.now(); for (const t of taps) { await sleep(Math.max(0, t - (Date.now() - from))); await tap(); }
+      const [ms, gap] = await js(`const a = window.__at; return [a.at(-1) - a[0], a.at(-1) - a.at(-2)];`); if (ms < 580 || gap < 440) break;
+      await open(`${siteL.origin}/preview?try=${Date.now()}`); await js(`scrollTo(0, ${Math.round(top)} - 400); return 1;`);
+    }
     await sleep(150); const said = await js(`return ${card}.querySelector(".row.open .go.sv .label")?.textContent;`); await sleep(1500);
     check(await js(`return !document.querySelector(".went") && ${card}.querySelector(".row.open .row-h").dataset.id === "eight-questions";`) && said === "That tap didn't count. Tap again.", `${w} wide, taps at 0, ${taps.join(" and ")} ms: the line opens, nothing goes into the chat, and it says so (${said})`);
     await tap(); await sleep(1700); check(await js(`return !!document.querySelector(".went");`), `${w} wide: a tap once it has stood still counts`);
@@ -240,6 +255,7 @@ try {
   await type("payment-sign-in", "Signed in."); await press('[data-act="send"]'); await sleep(1500);
   const sent = await js(`return [...document.querySelectorAll(".msg.me")].map(m => m.textContent).join(" | ");`);
   check(sent.includes("Board replies (1):") && sent.includes("[payment-sign-in]"), "/preview?bench: Send shows what the card said, as before");
+  }
 } finally {
   if (web) await web.close();
   site?.server.close();
