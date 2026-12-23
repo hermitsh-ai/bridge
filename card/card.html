@@ -272,7 +272,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     openRows: Object.create(null),
     allRows: Object.create(null),     // lanes shown in full inline
     drafts: Object.create(null),      // unsent words, by line id (NEW is the box at the bottom)
-    marked: Object.create(null),      // the answer marked on a line with choices, and the question it answers, by line id: not sent either
+    marked: Object.create(null),      // the answer marked on a line with choices, and a short code for the question it answers, by line id: not sent either
     told: Object.create(null),        // what was sent from this card, by line id
     tap: null,                        // where and when the last tap was
     filter: "", who: false,           // the one name whose lines show, and whether the list of every name is open
@@ -403,8 +403,9 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   const coordinator = () => S.board?.coordinator || "Claude";
   // What a line would send: the answer marked on it, then what is typed. An answer is Claude's words, so it goes in quotes, after "Chose": it
   // can never pass for something the person typed, whatever it says. Their own words follow as a note, outside the quotes. A mark counts only
-  // for the question it was made on: when the line's words change, it is no answer to them.
-  const askOf = it => JSON.stringify([it.title, it.next]);
+  // for the question it was made on: when the line's words change, it is no answer to them. What is kept to tell is a short code made from the
+  // question, never its words.
+  const askOf = it => hash(JSON.stringify([it.title, it.next]));
   const markOn = it => { const m = it && S.marked[it.id]; return m && m.q === askOf(it) && it.choices.some(c => c.t === m.t) ? m.t : ""; };
   const draftOf = id => { const m = markOn(S.items.find(it => it.id === id)), words = one(S.drafts[id]); return !m ? words : `Chose ${JSON.stringify(m)}.${words ? ` Note: ${words}` : ""}`; };
   // ── quick taps (the rule and its numbers are Answers Are In's) ──
