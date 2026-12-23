@@ -131,7 +131,7 @@ Five PNGs in `directory/screenshots/`, each cropped to the card alone, no prompt
 | `5-sent.png` | After Send: both replies handed to the chat, each line showing what was said | Where are we on the spring newsletter? |
 
 These are the names as submitted. `directory/screenshots/` now holds the three to give at the next portal edit (below):
-`2-what-moved-3.png`, `4-dark-reply-3.png` and `5-sent-3.png`. The ones given before are in `directory/live/`.
+`2-what-moved-4.png`, `4-dark-reply-4.png` and `5-sent-4.png`. The ones given before are in `directory/live/`.
 
 To make them again: `node directory/tools/shoot.mjs directory/screenshots`. It starts the connector itself on a free port and
 needs Edge or Chrome (set `BROWSER` if it is somewhere else).
@@ -195,16 +195,29 @@ was left as it was.
   | # | Address | File | Prompt |
   | --- | --- | --- | --- |
   | 1 | `https://bridge.hermitsh.ai/img/directory/board-3.png` | `docs/img/main-3-light.png`: the card full screen with the whole made-up newsletter, one line open | Where does everything stand on the spring newsletter? Show me the board. |
-  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-3.png` | `directory/screenshots/2-what-moved-3.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
-  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-3.png` | `directory/screenshots/4-dark-reply-3.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
-  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-3.png` | `directory/screenshots/5-sent-3.png`: after Send, two replies handed to the chat, none of their words shown back | Where are we on the spring newsletter? |
+  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-3.png` | `directory/live/2-what-moved-3.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
+  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-3.png` | `directory/live/4-dark-reply-3.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
+  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-3.png` | `directory/live/5-sent-3.png`: after Send, two replies handed to the chat, none of their words shown back | Where are we on the spring newsletter? |
 
 ## The next listing edit
 
 Not sent. It needs the owner's yes:
 
-- **Pictures:** the first shows the row of names as it was before card 0.5.2. The new one is
-  `docs/img/main-4-light.png`; it needs its own address under `/img/directory/` before it is given.
+- **Pictures:** four new ones, from card 0.5.4: the launch of a booking site, run by twelve made-up agents. The ones in the listing show the newsletter,
+  the row of names as it was before card 0.5.2, and lines without answers to choose from.
+
+  | # | Address | File | Prompt |
+  | --- | --- | --- | --- |
+  | 1 | `https://bridge.hermitsh.ai/img/directory/board-4.png` | `docs/img/main-5-light.png`: the card full screen with the whole made-up launch, the line with a choice on it open | Show me a Bridge board: everything you and your agents are on, with what needs me first. |
+  | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-4.png` | `directory/screenshots/2-what-moved-4.png`: the card shown again after the sign-in and the eight questions, saying what moved | Where are we on the launch now? |
+  | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-4.png` | `directory/screenshots/4-dark-reply-4.png`: dark, an answer marked and a note under it, not sent yet | What needs me on the launch? |
+  | 4 | `https://bridge.hermitsh.ai/img/directory/sent-4.png` | `directory/screenshots/5-sent-4.png`: after Send, two replies handed to the chat | What needs me on the launch? |
+
+- **The first words.** The front page now opens with "Everything Claude is running for you, in front of you at once." It is never said without the
+  lines under it: "Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that
+  chat knows." If the listing takes it, it takes both.
+- **What the card does** gains one thing: a line that is one decision can show its answers, up to four, with Claude's pick marked. It goes into the chat
+  as a reply does.
 - **Compliance, financial transactions.** The answer makes the same promise. Replace it with: "None. It moves no money,
   and a reply on the card isn't the go-ahead for spending; Claude is told to ask for that yes in the chat."
 

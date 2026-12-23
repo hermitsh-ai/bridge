@@ -50,7 +50,7 @@ try {
     check(s.frames === 1 && s.msgs === 0 && !TOOL_WORDS.some(t => s.text.includes(t)), `${at} the card and nothing of the stand-in chat`);
     check(s.paper === PAPER[scheme] && s.cardPaper === PAPER[scheme], `${at} on the landing page's paper, as the device is (${s.paper}, card ${s.cardPaper})`);
     check(s.demoBelow && s.text.includes("A demo with made-up content."), `${at} the line about the demo, below the card`);
-    check(s.headline.startsWith("Four things need you.") && !s.moved, `${at} it starts at four, with nothing marked`);
+    check(s.headline.startsWith("Your sign-in at the payment company is due tomorrow") && !s.moved, `${at} it starts at the first board, with nothing marked`);
     let e = await end();
     check(!e.panel && !e.bar, `${at} nothing about adding it before a try is finished, but the line under the card`);
     const cut = () => js(`const d = ${card}, i = d.querySelector('[data-draft=""]'), p = d.createElement("span"); p.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:" + getComputedStyle(i).font; p.textContent = i.placeholder; d.body.append(p);
@@ -60,10 +60,15 @@ try {
     await press('[data-act="full"]'); await sleep(700); whole = await cut();
     check(whole.n === 8 && !whole.cut && whole.hint, `${at} and full screen too`);
     await press('[data-act="inline"]'); await sleep(700);
-    await type("pick-logo", "The second one, with the darker red."); await press('[data-act="send"]'); await sleep(2600);
+    await type("payment-sign-in", "Signed in, just now."); await sleep(700);
+    // Each Send that is lit has words that can be read on it, whatever the device's light
+    const lit = await js(`const lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).slice(0, 3).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      return [...${card}.querySelectorAll('[data-act="send"]')].filter(b => !b.disabled).map(b => { const c = getComputedStyle(b), [x, y] = [lum(c.color), lum(c.backgroundColor)].sort((a, b) => b - a); return Math.round((x + 0.05) / (y + 0.05) * 10) / 10; });`);
+    check(lit.length === 2 && lit.every(c => c >= 7), `${at} both Send buttons can be read (${lit.join(", ")} to 1)`);
+    await press('[data-act="send"]'); await sleep(2600);
     s = await state();
     check(s.frames === 1 && s.msgs === 0, `${at} after Send, still the card by itself`);
-    check(s.headline.startsWith("Three things need you.") && s.done.startsWith("Pick a logo for the newsletter") && s.moved, `${at} after Send, the logo is done and three are left ("${s.headline}"; Done: "${s.done.slice(0, 40)}")`);
+    check(s.headline.startsWith("Three things need you.") && s.done.startsWith("Sign in at the payment company") && s.moved, `${at} after Send, the sign-in is done and three are left ("${s.headline}"; Done: "${s.done.slice(0, 40)}")`);
     await sleep(700); e = await end();   // after the scroll back to the top of the card
     check(e.panel && e.under && e.side && e.to === "/add/tried,/add/tried", `${at} the way to your own board, under the card`);
     check(e.panelPress !== e.bar && (e.bar ? e.barPress && e.one : true), `${at} and its button in sight: ${e.bar ? "in the bar" : "under the card"}`);
@@ -72,32 +77,32 @@ try {
     await js(`scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); return 1;`); await sleep(500);
     check(await js(`const d = document.querySelector(".demo").getBoundingClientRect(), b = document.querySelector(".bar").getBoundingClientRect(); return d.bottom <= (b.height ? b.top : innerHeight) + 1;`), `${at} the last line of the page is clear of the bar`);
     // The card opens the first line that needs you by itself; open it only if it is closed
-    await js(`const b = ${card}.querySelector('[data-act="row"][data-id="sign-in-mailer"]'); if (b.getAttribute("aria-expanded") !== "true") b.click(); return 1;`); await sleep(300);
-    await press('[data-act="done"][data-id="sign-in-mailer"]'); await sleep(200);
+    await js(`const b = ${card}.querySelector('[data-act="row"][data-id="double-booking-emails"]'); if (b.getAttribute("aria-expanded") !== "true") b.click(); return 1;`); await sleep(300);
+    await press('[data-act="done"][data-id="double-booking-emails"]'); await sleep(200);
     await press('[data-act="send"]'); await sleep(2600);
     s = await state();
-    check(s.headline.startsWith("Two things need you.") && s.done.startsWith("Sign in to the mail service"), `${at} "I've done this" and Send: two left ("${s.headline}")`);
+    check(s.headline.startsWith("Two things need you.") && s.done.startsWith("Read two emails about a double booking"), `${at} "I've done this" and Send: two left ("${s.headline}")`);
   }
 
   // Nothing typed is lost or hidden: a long reply is all in sight or scrolls in its own box, a folded lane says it holds one, a reload keeps it,
   // and a full box says so. After Send, what went into the chat is there to read, and a question isn't made a line. Start again starts again
   for (const [w, h] of [[375, 700], [1280, 800]]) {
-    const at = `${w} wide:`, LONG = "Could the fern be a little smaller, so that the name still reads on an envelope? ".repeat(4).trim();
+    const at = `${w} wide:`, LONG = "Signed in, but it asks for a second person to confirm the account, and I am away until noon. ".repeat(4).trim();
     await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
     await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
     await open(`${site.origin}/preview?try=${Date.now()}`);
-    const one = await js(`return ${card}.querySelector('[data-draft="pick-logo"]').offsetHeight;`);
-    await type("pick-logo", LONG); await sleep(200);
-    const box = await js(`const t = ${card}.querySelector('[data-draft="pick-logo"]'), d = ${card}; return { h: t.offsetHeight, all: t.scrollHeight <= t.clientHeight + 1 || t.offsetHeight >= 200, side: d.documentElement.scrollWidth <= d.documentElement.clientWidth, w: t.offsetWidth, row: t.parentElement.offsetWidth };`);
+    const one = await js(`return ${card}.querySelector('[data-draft="payment-sign-in"]').offsetHeight;`);
+    await type("payment-sign-in", LONG); await sleep(200);
+    const box = await js(`const t = ${card}.querySelector('[data-draft="payment-sign-in"]'), d = ${card}; return { h: t.offsetHeight, all: t.scrollHeight <= t.clientHeight + 1 || t.offsetHeight >= 200, side: d.documentElement.scrollWidth <= d.documentElement.clientWidth, w: t.offsetWidth, row: t.parentElement.offsetWidth };`);
     check(one <= 46 && box.h > one * 1.5 && box.all && box.side && box.w > box.row * 0.9, `${at} the box is one line, grows with the words, and a long reply gets the whole width`);
     // Send is where the reply is, on the line itself
-    const by = await js(`const d = ${card}, b = d.querySelector('[data-on="line"]'), t = d.querySelector('[data-draft="pick-logo"]'), r = b.getBoundingClientRect(), q = t.getBoundingClientRect(); return { text: b.textContent, near: r.top - q.bottom, h: r.height, off: b.disabled };`);
+    const by = await js(`const d = ${card}, b = d.querySelector('[data-on="line"]'), t = d.querySelector('[data-draft="payment-sign-in"]'), r = b.getBoundingClientRect(), q = t.getBoundingClientRect(); return { text: b.textContent, near: r.top - q.bottom, h: r.height, off: b.disabled };`);
     check(by.text === "Send (1)" && by.near >= 0 && by.near < 80 && by.h >= 44 && !by.off, `${at} Send is right under the words being typed`);
     await press('[data-act="lane"][data-id="now"]'); await sleep(250);
     const folded = () => js(`const b = ${card}.querySelector('.lane.you .lane-h'); return b.getAttribute("aria-expanded") + " " + (b.querySelector(".held")?.textContent || "");`);
     check(await folded() === "false 1 not sent", `${at} a folded lane says that it holds a reply not sent (${await folded()})`);
     await cdp("Page.reload"); await sleep(1800);
-    check(await js(`const d = ${card}; if (!d.querySelector('[data-draft="pick-logo"]')) d.querySelector('[data-act="row"][data-id="pick-logo"]').click(); return d.querySelector('[data-draft="pick-logo"]').value === ${JSON.stringify(LONG)};`), `${at} a reload keeps words not sent yet`);
+    check(await js(`const d = ${card}; if (!d.querySelector('[data-draft="payment-sign-in"]')) d.querySelector('[data-act="row"][data-id="payment-sign-in"]').click(); return d.querySelector('[data-draft="payment-sign-in"]').value === ${JSON.stringify(LONG)};`), `${at} a reload keeps words not sent yet`);
     // Nothing is ever cut: a reply that is too long stays whole, says by how much, and doesn't go
     await type("", "x".repeat(2275)); const longer = await js(`const d = ${card}; return [d.querySelector('[data-room=""]').textContent, d.querySelector('[data-draft=""]').value.length];`);
     check(longer[0].startsWith("275 characters too many to send. It's all still here:") && longer[1] === 2275, `${at} 2,275 characters are all kept, and the box says how many are too many`);
@@ -111,7 +116,7 @@ try {
     await cdp("Page.reload"); await sleep(1800); v = await seen();
     check(v.went && v.headline.startsWith("Three things need you.") && v.panel, `${at} a reload keeps the board as it stands`);
     await js(`document.querySelector(".demo .again").click(); return 1;`); await sleep(1500); v = await seen();
-    check(!v.went && v.headline.startsWith("Four things need you.") && !v.panel, `${at} "Start again" starts from the first board, with nothing kept`);
+    check(!v.went && v.headline.startsWith("Your sign-in at the payment company is due tomorrow") && !v.panel, `${at} "Start again" starts from the first board, with nothing kept`);
   }
 
   // Full screen: Send stays in view from the first draft, and the browser's Back closes full screen before it leaves the page
@@ -119,10 +124,10 @@ try {
     const at = `full screen, ${w} wide:`; await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
     await cdp("Page.navigate", { url: site.origin + "/help" }); await sleep(600); await js(`try { sessionStorage.clear(); localStorage.clear(); } catch (e) {} return 1;`); await cdp("Page.navigate", { url: site.origin + "/preview#full" }); await sleep(2000);
     const spot = () => js(`const d = ${card}, b = d.querySelector('[data-on="foot"]').getBoundingClientRect(), a = d.getElementById("app"); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight, line: !!d.querySelector('[data-on="line"]'), scroll: a.scrollTop };`);
-    await type("pick-logo", "The second one"); await sleep(200); await js(`${card}.getElementById("app").scrollTop = 0; return 1;`); await sleep(150); const p = await spot();
+    await type("payment-sign-in", "Signed in"); await sleep(200); await js(`${card}.getElementById("app").scrollTop = 0; return 1;`); await sleep(150); const p = await spot();
     check(p.bottom <= p.h && p.top > 0 && !p.line, `${at} Send is in view with the board at its top (${JSON.stringify(p)})`);
     await js(`history.back(); return 1;`); await sleep(700); const b1 = await js(`return { path: location.pathname, full: !!document.querySelector(".frame.full") };`);
-    check(b1.path === "/preview" && !b1.full && await js(`return ${card}.querySelector('[data-draft="pick-logo"]').value;`) === "The second one", `${at} Back closes full screen, stays on the page and keeps the words`);
+    check(b1.path === "/preview" && !b1.full && await js(`return ${card}.querySelector('[data-draft="payment-sign-in"]').value;`) === "Signed in", `${at} Back closes full screen, stays on the page and keeps the words`);
     await js(`${card}.querySelector('[data-act="full"]').click(); return 1;`); await sleep(700); await js(`${card}.querySelector('[data-act="inline"]').click(); return 1;`); await sleep(700);
     await js(`history.back(); return 1;`); await sleep(900); check(await js(`return location.pathname;`) === "/help", `${at} the next Back leaves the page`);
   }
@@ -133,7 +138,7 @@ try {
   await open(`${site.origin}/preview?try=${Date.now()}#full`);
   let s = await state();
   check(s.full, "full screen: opened full screen");
-  await type("pick-logo", "The second one."); await press('[data-act="send"]'); await sleep(2600);
+  await type("payment-sign-in", "Signed in."); await press('[data-act="send"]'); await sleep(2600);
   s = await state();
   check(s.full && s.frames === 1 && s.headline.startsWith("Three things need you."), "full screen: after Send, the board again, still full screen");
   for (const [w, h] of [[1280, 800], [375, 700]]) {
@@ -145,15 +150,15 @@ try {
   await press('[data-act="inline"]'); await sleep(900);
   check((await end()).panel, "full screen: back in the page, the way to your own board is under the card");
 
-  // A line's made-up link (mail.example.com) opens nothing and says so, under the card or, full screen, over it; Feedback
+  // A line's made-up link (pay.example.com) opens nothing and says so, under the card or, full screen, over it; Feedback
   // still opens
   for (const [w, h] of [[1280, 800], [375, 700]]) for (const hash of ["", "#full"]) {
     const at = `${w} wide, ${hash ? "full screen" : "in the page"}:`;
     await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
     await open(`${site.origin}/preview?try=${Date.now()}${hash}`);
     await js(`window.__opened = []; window.open = u => { window.__opened.push(String(u)); return null; }; return 1;`);
-    await js(`const b = ${card}.querySelector('[data-act="row"][data-id="sign-in-mailer"]'); if (b.getAttribute("aria-expanded") !== "true") b.click(); return 1;`); await sleep(300);
-    await press('[data-act="go"][data-id="sign-in-mailer"]'); await sleep(400);
+    await js(`const b = ${card}.querySelector('[data-act="row"][data-id="payment-sign-in"]'); if (b.getAttribute("aria-expanded") !== "true") b.click(); return 1;`); await sleep(300);
+    await press('[data-act="go"][data-id="payment-sign-in"]'); await sleep(400);
     const link = await js(`const n = document.querySelector(".made-up"), r = n?.getBoundingClientRect();
       const f = document.querySelector("iframe"), fr = f.getBoundingClientRect(), y = f.contentDocument.querySelector(".yes-first").getBoundingClientRect();
       const clear = !r || r.bottom <= fr.top + y.top || r.top >= fr.top + y.bottom || r.right <= fr.left + y.left || r.left >= fr.left + y.right;
@@ -166,13 +171,23 @@ try {
     check(opened.length === 1 && opened[0] === "https://bridge.hermitsh.ai/feedback", `${at} Feedback still opens`);
   }
 
+  // "Answer the survey" shows what went into the chat and where that card can be seen, moves nothing on the board, and counts no finished try
+  for (const [w, h] of [[1280, 800], [375, 700]]) for (const hash of ["", "#full"]) {
+    const at = `${w} wide, ${hash ? "full screen" : "in the page"}:`;
+    await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 }); await open(`${site.origin}/preview?try=${Date.now()}${hash}`);
+    await js(`${card}.querySelector('[data-act="row"][data-id="eight-questions"]').click(); return 1;`); await sleep(400); await press('[data-act="survey"]'); await sleep(2200);
+    const v = await js(`const w = document.querySelector(".went"), a = w?.querySelector("a"); return { said: w?.querySelector(".said").textContent || "", says: w?.textContent || "", to: a?.href, tab: a?.target, rel: a?.rel, seen: !!w && w.getBoundingClientRect().top >= -1 && w.getBoundingClientRect().top < innerHeight / 2, full: !!document.querySelector(".frame.full"), headline: ${card}.querySelector(".headline").textContent, panel: !document.querySelector(".yours").hidden, side: document.documentElement.scrollWidth <= innerWidth };`);
+    check(v.said.startsWith("Show the survey for [eight-questions]") && v.says.includes("put the eight questions on one card") && v.to === "https://answers.hermitsh.ai/preview" && v.tab === "_blank" && v.rel === "noopener", `${at} the survey's button shows what went, and links to that card's own sample`);
+    check(v.seen && !v.full && v.side && !v.panel && v.headline.startsWith("Your sign-in at the payment company"), `${at} in sight, with the board as it was and no try counted`);
+  }
+
   // The stand-in chat, which nothing links to
   await open(`${site.origin}/preview?bench`);
   const b = await js(`return { tools: ["t-phone", "t-dark", "t-reset"].every(id => document.getElementById(id)), log: !!document.querySelector("details.log"), msgs: document.querySelectorAll(".msg").length, robots: document.querySelector('meta[name="robots"]')?.content, ending: document.querySelectorAll(".yours, .bar").length };`);
   check(b.tools && b.log && b.msgs === 2 && b.robots === "noindex" && !b.ending, "/preview?bench: the stand-in chat with its tools, not for search engines");
-  await type("pick-logo", "The second one."); await press('[data-act="send"]'); await sleep(1500);
+  await type("payment-sign-in", "Signed in."); await press('[data-act="send"]'); await sleep(1500);
   const sent = await js(`return [...document.querySelectorAll(".msg.me")].map(m => m.textContent).join(" | ");`);
-  check(sent.includes("Board replies (1):") && sent.includes("[pick-logo]"), "/preview?bench: Send shows what the card said, as before");
+  check(sent.includes("Board replies (1):") && sent.includes("[payment-sign-in]"), "/preview?bench: Send shows what the card said, as before");
 } finally {
   if (web) await web.close();
   site?.server.close();

@@ -18,8 +18,8 @@ The board is a private claude.ai artifact. Only you can open it unless you choos
 the Bridge connector, so the same board can appear as a card inside the chat.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/board-5-dark.png">
-  <img src="img/board-5-light.png" alt="Bridge's board page for a made-up spring newsletter. Four things need you, each with a tick to say it's done, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. One has had no change since Saturday. The other lanes are closed, each with its count: fifteen being worked on, four waiting, four queued, six that run on their own and thirty done. Since you last looked: 2 new, 2 moved." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="img/board-6-dark.png">
+  <img src="img/board-6-light.png" alt="Bridge's board page for a made-up launch of a booking site. Four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. The other lanes are closed, each with its count: sixteen being worked on, six waiting, five queued, six that run on their own and thirty-five done. Since you last looked: 2 new, 2 moved." width="100%">
 </picture>
 
 Bridge's board page, from its plugin. Made-up content.
@@ -137,8 +137,8 @@ lane in your browser to do that. What you send from the card goes into the chat 
 The card shows the board as it stood when Claude showed it. The page is the live one.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/since-5-dark.png">
-  <img src="img/since-5-light.png" alt="The card shown again later. Three things need you now, the mail service sign-in comes first, and since you last saw it one line is new, two moved and one is gone." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="img/since-6-dark.png">
+  <img src="img/since-6-light.png" alt="The card shown again later, after the sign-in and the eight questions. Two things need you now, and how late people can cancel comes first, open, with its three answers. Above them, what has moved since you last saw it." width="100%">
 </picture>
 
 What passes through the connector, and what hermitsh can see: [What it keeps](what-it-keeps.md).

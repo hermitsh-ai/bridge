@@ -480,7 +480,7 @@ summary::-webkit-details-marker { display: none; }
   }
   // The team a line with none belongs to: the first listed team, when meta/board lists any.
   function defaultTeam() { return meta && Array.isArray(meta.teams) && meta.teams.length ? (teamList()[0] || { name: "" }).name : ""; }
-  function shortTeams(it) { return teamsOf(it).map(function (t) { return teamInfo(t).short; }).join("+"); }
+  function shortTeams(it) { return teamsOf(it).map(function (t) { return teamInfo(t).short; }).join(" + "); }
   function visible(it) { return !filter || teamsOf(it).indexOf(filter) !== -1; }
 
   // ── who is busy ──

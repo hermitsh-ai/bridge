@@ -12,7 +12,7 @@
 //    from inside it (a real page of another site here, so the board can't hear its keys, as on claude.ai);
 //  - only the survey scrolls, inside itself: it gets all the room under the header, however long or short it is, and the
 //    board behind it stays still until it is closed; on a phone the survey has the whole screen;
-//  - closing removes the embed and gives the focus back; after Send all, nothing below the button moves;
+//  - closing removes the embed and gives the focus back, by its buttons, by Escape and by the browser's Back; after Send all, nothing below the button moves;
 //  - where the page can't embed, the button opens the survey in its own tab; a link that isn't a claude.ai artifact shows
 //    no survey at all;
 //  - a survey shown in the chat (survey: true) is asked for with one press, which sends just that line's fixed words,
@@ -109,6 +109,11 @@ try {
     cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }).catch(() => {}); await sleep(500);
     const esc = await js(`return { hidden: document.getElementById("survey-veil").hidden && getComputedStyle(document.documentElement).overflowY !== "hidden", heard: window.__keys, removed: window.__removed, focus: document.activeElement.getAttribute("data-key"), ticked: document.querySelector('[data-key="tick:pick-cover"]').checked, sent: window.__writes.length };`);
     check(inside === "IFRAME" && esc.heard === 0 && esc.hidden && esc.removed === 1 && esc.focus === "survey:pick-cover" && !esc.ticked && esc.sent === 0, "Escape pressed inside the survey closes it, ticks nothing and gives the focus back");
+    // The browser's Back closes the survey, and only the survey: the board stays, at the same address, with nothing ticked
+    await js(`document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(500);
+    const was = await js(`const h = history.length, a = location.href; history.back(); await new Promise(r => setTimeout(r, 500)); return { h, same: location.href === a, hidden: document.getElementById("survey-veil").hidden, removed: window.__removed, focus: document.activeElement.getAttribute("data-key"), ticked: document.querySelector('[data-key="tick:pick-cover"]').checked, rows: document.querySelectorAll(".row").length };`);
+    check(was.same && was.hidden && was.removed === 2 && was.focus === "survey:pick-cover" && !was.ticked && was.rows > 0, "Back closes the survey and leaves the board as it was");
+    await js(`window.__removed = 1; return 1;`);
     await js(`document.querySelector('[data-key="survey:pick-cover"]').click(); return 1;`); await sleep(500);
 
     await js(`window.__emit({ answered: "yes" }); window.__emit({ close: "yes" }); window.__emit({ data: { close: 1 } }); window.__emit({ data: { answered: 1 } }); window.__emit("answered"); window.__emit(null); return 1;`); await sleep(300);

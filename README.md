@@ -1,10 +1,10 @@
 # Bridge
 
-**See what's waiting on you, and who's on the rest.** One board for any project, made by Claude in your chat.
+**Everything Claude is running for you, in front of you at once.** Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/main-4-dark.png">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/main-4-light.png" alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/main-5-dark.png">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/main-5-light.png" alt="A Bridge card, full screen, for a made-up launch of a booking site, run by twelve Claude agents. Four lines need you, and the third is open: how late can people cancel for free, due Thursday, with three answers, Claude's pick marked, and a box to say it your own way. Sixteen are being worked on, six are waiting and say on what, five are queued, six run on their own and thirty-five are done. Since you last saw it: 2 new, 2 moved." width="100%">
 </picture>
 
 **[Add to Claude](https://bridge.hermitsh.ai/add)** · [Try the board first](https://bridge.hermitsh.ai/preview)
@@ -15,30 +15,29 @@ In Claude's connectors directory. No new account. Free.
 
 ## Say one of these
 
-- Show me a Bridge board of my week: what's waiting on me, and who's on the rest. Use my email and calendar if you can see them.
-- I run a small shop. Priya is reshooting the blue mugs, Tom lists them once her photos are in, four refunds need my OK. Show me the board.
+- In the chat that runs the work: Show me a Bridge board: everything you and your agents are on, with what needs me first.
+- Show me a Bridge board of my week: what's waiting on me, and who's on the rest.
 - Show me an example Bridge board.
 
 ## What it does
 
-- What needs you comes first, with the step to take.
-- Everything else is one line: who is on it, where it stands, and what it is waiting on.
-- Reply on a line, or press "I've done this", then Send. It all goes into the chat as your own message.
+- Each piece of work is one line: who is on it, where it stands, and what it is waiting on.
+- Reply on a line, choose one of its answers, or press "I've done this", then Send. It all goes into the chat as your own message.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-6-dark.gif">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-6-light.gif" alt="A reply is typed on the card's first line and sent, it arrives in the chat as one message, and the board shown again says what moved." width="480">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-7-dark.gif">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/using-the-card-7-light.gif" alt="A board; then one of its lines, open, with three answers and Claude's pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved." width="480">
 </picture>
 
 A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.
 
 ## A board that lasts between chats
 
-Bridge's plugin keeps one as a page in your own claude.ai account. [How to get it](docs/board-page.md)
+Bridge's plugin keeps one as a page in your own claude.ai account, and several chats can report to it. [How to get it](docs/board-page.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-5-dark.png">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-5-light.png" alt="Bridge's board page for a made-up spring newsletter. Four things need you, each with a tick to say it's done, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. One has had no change since Saturday. The other lanes are closed, each with its count: fifteen being worked on, four waiting, four queued, six that run on their own and thirty done. Since you last looked: 2 new, 2 moved." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-6-dark.png">
+  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/board-6-light.png" alt="Bridge's board page for a made-up launch of a booking site. Four lines need you, each with a tick to say it's done, and the second is open: how late can people cancel for free, with three answers and Claude's pick marked. The other lanes are closed, each with its count: sixteen being worked on, six waiting, five queued, six that run on their own and thirty-five done. Since you last looked: 2 new, 2 moved." width="100%">
 </picture>
 
 The plugin's page. Made-up content.
@@ -49,6 +48,6 @@ The connector stores nothing from your board or replies, and writes no logs of i
 
 ## More
 
-[A board that lasts between chats: the plugin](docs/board-page.md) · [Help](docs/help.md) · [For developers](docs/developers.md) · [Feedback](https://bridge.hermitsh.ai/feedback) · [Report a security problem](https://github.com/hermitsh-ai/bridge/security)
+[Help](docs/help.md) · [For developers](docs/developers.md) · [Feedback](https://bridge.hermitsh.ai/feedback) · [Report a security problem](https://github.com/hermitsh-ai/bridge/security)
 
 [MIT](LICENSE), © 2026 Woods LLC. [Terms](https://hermitsh.ai/terms). An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.

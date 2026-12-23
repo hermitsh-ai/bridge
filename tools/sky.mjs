@@ -1,7 +1,7 @@
-// node tools/sky.mjs: draws the star chart behind the "On the Bridge" page (site/on-the-bridge.html) again, one drawing for each width of
-// window, so a visitor loads one: site/img/sky-1-wide.svg, -middle and -phone. It needs nothing but Node, and draws the same thing every
+// node tools/sky.mjs: draws the star chart behind the front page (site/landing.html) and the "On the Bridge" page (site/on-the-bridge.html) again, one drawing for each width of
+// window, so a visitor loads one: site/img/sky-1-wide.svg, sky-1-middle.svg and sky-2-phone.svg. It needs nothing but Node, and draws the same thing every
 // time. The card's place in each drawing is the page's own: move one and the other must follow. Give a changed drawing a new number.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 const INK = "#151515", RED = "#8a2b22", PAPER = "#f4f0e7", DESK = "#efe9dc", BR = "#857d6c";
 const f = n => String(+n.toFixed(2)), f1 = n => String(+n.toFixed(1));
 const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -118,10 +118,10 @@ const wide = scene({ id: "w", W: 1440, H: WH, x0, head: [19, -.000012], sill: [7
   lines: [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [6, 7], [7, 9], [6, 8], [8, 10], [11, 12], [12, 13], [12, 14], [14, 15], [15, 16], [16, 18], [18, 17]],
   plates: names.map((n, i) => [x0 - 75 + (i - 5) * 157, 23, ...n]) });
 // phone: 390 units across
-const PHONE = [1098, 3222], pw = 362, px = 14, py = 532, ph = pw * PHONE[1] / PHONE[0], SL = Math.round(py + ph + 118), PHH = SL + 118;
+const PHONE = [1098, 3639], pw = 362, px = 14, py = 532, ph = pw * PHONE[1] / PHONE[0], SL = Math.round(py + ph + 118), PHH = SL + 118;
 const phone = scene({ id: "p", W: 390, H: PHH, x0: 195, head: [14, -.00006], sill: [SL, .00016], edge: [SL + 12, .0003], V: { x: px - 6, y: py - 6, w: pw + 12, h: ph + 12, p: 6, g: .6 },
-  P: { cx: 322, cy: SL + 74, r: 150, step: 2 }, M: { x: 350, y: 186, r: 12 }, title: [[4, 44, 326, 106], [2, 134, 318, 218], [4, 222, 386, 520]], pole: { x: 130, y: -500, r0: 560, r1: 2480, dr: 120, da: 8 }, dust: [-20, SL + 10, 420, SL - 110, 60, 1100], field: 1650, tick: 7, seed: 9,
-  stars: [[352, 52, 2, "α"], [366, 112, 3], [330, 140, 2, "β", -13, 12], [34, SL - 88, 1, "γ"], [96, SL - 58, 2, "δ", 8, 10], [150, SL - 92, 3], [196, SL - 70, 2, "ζ"]], lines: [[0, 1], [1, 2], [3, 4], [4, 5], [5, 6]],
+  P: { cx: 322, cy: SL + 74, r: 150, step: 2 }, M: { x: 352, y: 74, r: 12 }, title: [[4, 44, 330, 104], [4, 98, 386, 520]], pole: { x: 130, y: -500, r0: 560, r1: 2480, dr: 120, da: 8 }, dust: [-20, SL + 10, 420, SL - 110, 60, 1100], field: 1650, tick: 7, seed: 9,
+  stars: [[262, 34, 2, "α"], [316, 40, 3], [374, 36, 2, "β", -13, 12], [34, SL - 88, 1, "γ"], [96, SL - 58, 2, "δ", 8, 10], [150, SL - 92, 3], [196, SL - 70, 2, "ζ"]], lines: [[0, 1], [1, 2], [3, 4], [4, 5], [5, 6]],
   plates: [["TRIM", KIT.trim()], ["HELM", KIT.helm()], ["KEYS", KIT.keys()]].map((n, i) => [120 + (i - 1) * 157, 24, ...n]) });
 
 // between the two, a tablet or a pane beside a chat: 720 units across, the computer card whole under the words
@@ -131,7 +131,7 @@ const middle = scene({ id: "m", W: 720, H: MH, x0: 360, head: [16, -.00003], sil
   stars: [[336, 52, 2, "α"], [346, 112, 3], [44, 904, 1, "γ"], [124, 938, 2, "δ", 8, 10], [206, 898, 2, "ε"], [292, 944, 3], [376, 904, 2, "ζ"], [452, 934, 3]], lines: [[0, 1], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]],
   plates: [["CIRCUITS", KIT.circuits(0)], ["TRIM", KIT.trim()], ["HELM", KIT.helm()], ["KEYS", KIT.keys()], ["CIRCUITS", KIT.circuits(8)]].map((n, i) => [285 + (i - 2) * 157, 23, ...n]) });
 
-// ── the same morning, before and after: seven messages as they came, and the lane they become. Two drawings: side by side, and stacked for a phone ──
+// ── the same morning, before and after: twelve agents' reports as they came, and the lane they become. Two drawings: side by side, and stacked for a phone ──
 const HAIR = `fill="none" stroke="${INK}" stroke-width=".4"`, esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const star = (x, y, r = 5.5, col = RED) => `<path d="M${f(x - r)} ${f(y)}h${f(2 * r)}M${f(x)} ${f(y - r)}v${f(2 * r)}" stroke="${col}" stroke-width=".8"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r * .36)}" fill="${col}"/>`;
 // a stamp with a small ringed world on it, and the lines of a postmark
@@ -146,36 +146,44 @@ const slip = ({ x, y, w, h, base, lines, who, says, em, kind, size, small, seed 
   const tail = kind === "mail" ? "" : kind === "chat" ? `M${x + 18} ${y + h}v9l11 -9` : `M${x + w - 18} ${y + h}v9l-11 -9`;
   return `<rect x="${x + 4}" y="${y + 4}" width="${w}" height="${h}" rx="${kind === "mail" ? 1 : 5}" fill="${PAPER}"/><rect x="${x + 4}" y="${y + 4}" width="${w}" height="${h}" rx="${kind === "mail" ? 1 : 5}" fill="url(#${id}h)" stroke="${INK}" stroke-width=".5"/>`
     + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${kind === "mail" ? 1 : 5}" fill="#faf7f0" stroke="${INK}" stroke-width="1"/>${tail ? `<path d="${tail}" fill="#faf7f0" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/><path d="M${kind === "chat" ? x + 18.6 : x + w - 28.4} ${y + h}h9.8" stroke="#faf7f0" stroke-width="1.6"/>` : `<rect x="${x + 2.6}" y="${y + 2.6}" width="${w - 5.2}" height="${h - 5.2}" ${HAIR}/>${stamp(x + w - 28, y + 7)}`}`
-    + `${lines ? dump(x + 13, y + small * .72 + base * .22 + base * .2, w - 26, lines, base * .165, seed) : ""}<text x="${x + 13}" y="${f(y + small * .72 + base * .22)}" ${MONO} font-size="${small}" letter-spacing=".7" fill="#4d483e">${esc(who.toUpperCase())}</text><text x="${x + 13}" y="${f(last + base * .76)}" ${SERIF} font-size="${size}" textLength="${f(em * size)}" lengthAdjust="spacingAndGlyphs" fill="${INK}">${esc(says)}</text>`; };
-// the Needs you lane, as the card draws it, in the frame the card has above
-const laneOf = ({ x, y, w, pad, size, small, gap, two }) => {
-  const rows = [["Pick a logo for the newsletter", "Due Friday · Design chat"], ["Sign in to the mail service", "Do in chat · Mailing chat"], ["Choose the paper for the cover", "Due Thursday · Printer"], [...two, "Omar"]];
+    + `${lines ? dump(x + 13, y + small * .72 + base * .22 + base * .2, w - 26, lines, base * .165, seed) : ""}<text x="${x + 13}" y="${f(y + small * .72 + base * .22)}" ${MONO} font-size="${small}" fill="#4d483e">${esc(who)}</text><text x="${x + 13}" y="${f(last + base * .76)}" ${SERIF} font-size="${size}" textLength="${f(em * size)}" lengthAdjust="spacingAndGlyphs" fill="${INK}">${esc(says)}</text>`; };
+// the Needs you lane, as the card draws it, in the frame the card has above. Its lines are the sample board's own, read from its file
+const YOU = (() => { const w = {}; new Function("window", readFileSync(new URL("../card/preview-data.js", import.meta.url), "utf8"))(w); return w.PREVIEW.board.items.filter(it => it.lane === "you"); })();
+const under = it => [it.must ? "only you" : "", it.survey ? "survey" : "", it.due ? "due " + it.due : "", it.team.split("+").join(" + ")].filter(Boolean).join(" · ");
+const laneOf = ({ x, y, w, pad, size, small, gap, wrap = 99 }) => {
+  // a title too long for one line is cut in two where the halves are most alike
+  const halves = s => { if (s.length <= wrap) return [s]; const w = s.split(" "), at = i => Math.abs(w.slice(0, i).join(" ").length - w.slice(i).join(" ").length - 2); let k = 1; for (let i = 2; i < w.length; i++) if (at(i) < at(k)) k = i; return [w.slice(0, k).join(" "), w.slice(k).join(" ")]; };
+  const rows = YOU.map(it => [...halves(it.title), under(it)]);
   const L = x + pad, R = x + w - pad, top = y + pad + small + 9; let at = top, body = "", ends = [];
   for (const row of rows) { const titles = row.slice(0, -1), h = gap + titles.length * size * 1.28 + small * 1.5; ends.push(at + h / 2);
     body += `<rect x="${L}" y="${f(at)}" width="${R - L}" height="${f(h)}" fill="#efe1dc"/><path d="M${L} ${f(at + h)}H${R}" stroke="${INK}" stroke-width=".5" opacity=".3"/><rect x="${L + 11}" y="${f(at + gap * .5 + size * .5)}" width="5.4" height="5.4" fill="${RED}"/>`
       + titles.map((s, i) => `<text x="${L + 26}" y="${f(at + gap * .5 + size * (.98 + i * 1.28))}" ${SERIF} font-size="${size}" font-weight="700" fill="${INK}">${esc(s)}</text>`).join("")
-      + `<text x="${L + 26}" y="${f(at + gap * .5 + titles.length * size * 1.28 + small * 1.05)}" ${MONO} font-size="${small}" letter-spacing=".5" fill="#4d483e">${esc(row.at(-1).toUpperCase())}</text>`; at += h; }
+      + `<text x="${L + 26}" y="${f(at + gap * .5 + titles.length * size * 1.28 + small * 1.05)}" ${MONO} font-size="${small}" fill="#4d483e">${esc(row.at(-1))}</text>`; at += h; }
   const h = at + pad - y;
   return { h, ends, art: id => `<rect x="${x + 5}" y="${y + 5}" width="${w}" height="${f(h)}" fill="${PAPER}"/><rect x="${x + 5}" y="${y + 5}" width="${w}" height="${f(h)}" fill="url(#${id}h)" stroke="${INK}" stroke-width=".7"/><rect x="${x}" y="${y}" width="${w}" height="${f(h)}" fill="#f5f2eb" stroke="${INK}" stroke-width="1.3"/><rect x="${x + 3.5}" y="${y + 3.5}" width="${w - 7}" height="${f(h - 7)}" ${HAIR}/>`
     + `<g ${MONO} font-size="${small}" letter-spacing=".9" fill="${RED}"><text x="${L}" y="${f(y + pad + small * .8)}">NEEDS YOU</text><text x="${R}" y="${f(y + pad + small * .8)}" text-anchor="end">4</text></g>${body}<path d="M${L} ${f(top)}H${R}" stroke="${RED}" stroke-width="1"/><path d="M${L + 1} ${f(top)}V${f(at)}" stroke="${RED}" stroke-width="2.2"/>` }; };
 const field = (W, H, n, seed, clear) => { const R = rng(seed), list = []; for (let i = 0; i < n; i++) { const x = R() * W, y = R() * H; if (!clear.some(b => x > b.x - 6 && x < b.x + b.w + 10 && y > b.y - 6 && y < b.y + b.h + 14)) list.push([x, y, .4 + .8 * R() ** 4]); } return dots(list); };
-// who, what, how it came, and the words' width in ems: every phone then draws them that wide, whatever serif it has
-const TEXTS = { design: ["Design chat", "The logos are done. Which one?", 14.08, "chat"], maya: ["Maya", "First draft by tomorrow noon", 12.99, "text"], mail: ["Mailing chat", "The mail service wants a sign-in", 14.16, "chat"], plan: ["Planning chat", "On plan. Nothing for you.", 11.54, "chat"], paper: ["The printer", "Which paper? By Thursday", 12.12, "mail"], school: ["The school", "Results by Wednesday. Sorry!", 13.19, "mail"], omar: ["Omar", "The café wants the back page", 12.9, "text"] };
+// who, the last line of the report, its words' width in ems (every phone then draws them that wide, whatever serif it has), and where it goes:
+// the line of the board that it became, counted from the top, or none
+const TEXTS = { release: ["Release", "Two questions for you first", 11.8, 1], code: ["Code", "41 of 44 closed. Two questions", 13.38, 1], design: ["Design", "Home pages done. Two questions", 14.79, 1], pricing: ["Pricing", "Prices compared. Two questions", 14.24, 1],
+  billing: ["Billing", "Please sign in once, by tomorrow", 14.5, 0], help: ["Help pages", "How late can people cancel?", 12.41, 2], support: ["Support", "Two customers wrote to you", 12.42, 3],
+  testing: ["Testing", "Seven of nine browsers pass", 12.35], email: ["Launch email", "Writing two launch emails", 11.63], research: ["Research", "Reading about no-shows", 10.89], german: ["German", "Jonas reads it on Tuesday", 11.4], photos: ["Photos", "180 of 240 pictures done", 10.96] };
 const morning = ({ id, W, slips, size, small, h, lane, course, stars, seed }) => {
-  const all = slips.map(([k, x, y, w, lines = 0], i) => ({ k, x, y, w, base: h, lines, h: h + lines * h * .165, seed: 31 + i, who: TEXTS[k][0], says: TEXTS[k][1], em: TEXTS[k][2], kind: TEXTS[k][3], size, small })), L = laneOf(lane), H = Math.ceil(Math.max(lane.y + L.h, ...all.map(b => b.y + b.h + 10)) + 6);
-  const go = course(Object.fromEntries(all.map(b => [b.k, b])), L.ends);
+  const all = slips.map(([k, x, y, lines = 0], i) => ({ k, x, y, w: Math.round(TEXTS[k][2] * size + 28), base: h, lines, h: h + lines * h * .165, seed: 31 + i, who: TEXTS[k][0], says: TEXTS[k][1], em: TEXTS[k][2], to: TEXTS[k][3], kind: "chat", size, small })), L = laneOf(lane), H = Math.ceil(Math.max(lane.y + L.h, ...all.map(b => b.y + b.h + 10)) + 6);
+  const go = course(all.filter(b => b.to !== undefined), L.ends);
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="${id}h" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M.5 0V3" stroke="${INK}" stroke-width=".55"/></pattern></defs><g opacity=".8">${field(W, H, stars, seed, [...all, { ...lane, h: L.h }])}</g>`
     + `<path d="${go.d}" fill="none" stroke="${RED}" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0 5"/>${all.map(b => slip(b, id)).join("")}${L.art(id)}${go.stars.map(p => star(...p)).join("")}</svg>`; };
-const side = morning({ id: "s", W: 1124, size: 17, small: 10.5, h: 62, stars: 420, seed: 21,
-  slips: [["maya", 6, 66, 258], ["design", 246, 4, 284, 4], ["plan", 34, 146, 276, 5], ["mail", 338, 128, 296, 5], ["school", 0, 282, 280], ["paper", 296, 254, 276], ["omar", 356, 334, 266]],
-  lane: { x: 694, y: 52, w: 422, pad: 16, size: 17.5, small: 10.5, gap: 17, two: ["Say whether the café's back-page offer", "can run in this issue"] },
-  course: (b, ends) => { const from = ["design", "mail", "paper", "omar"].map(k => [b[k].x + b[k].w + 13, b[k].y + b[k].h - 25]); return { d: from.map(([x, y], i) => `M${f(x + 9)} ${f(y)}L${f(684 - 9)} ${f(ends[i])}`).join(""), stars: [...from, ...ends.map(y => [684, y, 4])] }; } });
-const stack = morning({ id: "t", W: 346, size: 15, small: 9.5, h: 53, stars: 150, seed: 4,
-  slips: [["design", 72, 2, 250, 3], ["maya", 1, 77, 228], ["mail", 62, 125, 260, 4], ["plan", 1, 208, 248, 4], ["paper", 82, 291, 240], ["school", 1, 339, 252], ["omar", 86, 387, 236]],
-  lane: { x: 1, y: 473, w: 339, pad: 13, size: 16, small: 10, gap: 15, two: ["Say whether the café's back-page", "offer can run in this issue"] },
-  course: b => { const x = 335, ys = ["design", "mail", "paper", "omar"].map(k => b[k].y + b[k].h - 21); return { d: `M${x} ${ys[0] + 9}V465`, stars: ys.map(y => [x, y]) }; } });
+const side = morning({ id: "s", W: 1124, size: 15, small: 11, h: 52, stars: 420, seed: 21,
+  slips: [["photos", 4, 26, 3], ["release", 206, 4, 5], ["billing", 420, 22, 4], ["german", 2, 132, 2], ["code", 208, 124, 5], ["design", 424, 128, 4], ["testing", 0, 226, 4], ["email", 222, 246, 2], ["pricing", 424, 236, 5], ["research", 22, 340, 2], ["support", 214, 336, 4], ["help", 436, 352, 3]],
+  lane: { x: 722, y: 84, w: 396, pad: 15, size: 16, small: 11, gap: 19 },
+  course: (from, ends) => { const at = from.map(b => [b.x + b.w - 15, b.y + 14, b.to]); return { d: at.map(([x, y, to]) => `M${f(x)} ${f(y)}L${f(712 - 9)} ${f(ends[to])}`).join(""), stars: [...at.map(([x, y]) => [x, y]), ...ends.map(y => [712, y, 4])] }; } });
+const stack = morning({ id: "t", W: 346, size: 15, small: 10.5, h: 53, stars: 190, seed: 4,
+  // one under another, each over the foot of the one before, and never over its words
+  slips: (() => { let y = 2; return [["photos", 1, 2], ["billing", 74, 3], ["german", 6, 1], ["release", 104, 3], ["code", 40, 2], ["testing", 1, 2], ["design", 66, 3], ["email", 1, 1], ["pricing", 76, 2], ["research", 4, 1], ["help", 98, 2], ["support", 48, 2]].map(([k, x, n]) => { const at = y; y += 53 + n * 53 * .165 - 7; return [k, x, Math.round(at), n]; }); })(),
+  lane: { x: 1, y: 788, w: 339, pad: 13, size: 15, small: 11, gap: 17, wrap: 36 },
+  course: from => { const x = 335, ys = from.map(b => b.y + b.h - 21).sort((a, b) => a - b); return { d: `M${x} ${ys[0] + 9}V778`, stars: ys.map(y => [x, y]) }; } });
 
-for (const [name, svg] of [["wide", wide], ["middle", middle], ["phone", phone]]) writeFileSync(new URL(`../site/img/sky-1-${name}.svg`, import.meta.url), svg.replace(/^<svg class="[^"]*"/, "<svg").replace(' aria-hidden="true"', ""));
-console.log("wrote site/img/sky-1-wide.svg, -middle and -phone");
-for (const [name, svg] of [["side", side], ["stack", stack]]) writeFileSync(new URL(`../site/img/slips-1-${name}.svg`, import.meta.url), svg);
-console.log("wrote site/img/slips-1-side.svg and -stack");
+for (const [name, svg] of [["1-wide", wide], ["1-middle", middle], ["2-phone", phone]]) writeFileSync(new URL(`../site/img/sky-${name}.svg`, import.meta.url), svg.replace(/^<svg class="[^"]*"/, "<svg").replace(' aria-hidden="true"', ""));
+console.log("wrote site/img/sky-1-wide.svg, sky-1-middle.svg and sky-2-phone.svg");
+for (const [name, svg] of [["side", side], ["stack", stack]]) writeFileSync(new URL(`../site/img/slips-2-${name}.svg`, import.meta.url), svg);
+console.log("wrote site/img/slips-2-side.svg and -stack");

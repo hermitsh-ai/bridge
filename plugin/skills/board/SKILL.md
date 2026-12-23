@@ -125,7 +125,7 @@ new ask, a job handed to a team, a step that starts waiting on the person, and a
   `{"__delete__": true}` in the merge). Don't delete the line.
 - Keep `meta/board`'s `headline` to the single most important thing right now, and set its `updated`.
 - `order` puts the most urgent line first in its lane.
-- Titles are short and plain, and name the work, not the person's private matters. Anyone who can open the board can
+- Titles are short and plain, about 40 characters, so that each shows whole on one line; how far it has got goes in `next`. They name the work, not the person's private matters. Anyone who can open the board can
   read them.
 
 In a later conversation, find the board with the connector's `list_artifacts` (`query: "Bridge"`), then read

@@ -25,27 +25,34 @@ import main4Light from "../site/img/main-4-light.png";
 import main4Dark from "../site/img/main-4-dark.png";
 import main4Light2x from "../site/img/main-4-light-2x.png";
 import main4Dark2x from "../site/img/main-4-dark-2x.png";
+import main5Light from "../site/img/main-5-light.png";
+import main5Light2x from "../site/img/main-5-light-2x.png";
 import ogMain from "../site/img/og-main.png";
 import ogMain2 from "../site/img/og-main-2.png";
 import ogMain3 from "../site/img/og-main-3.png";
 import ogMain4 from "../site/img/og-main-4.png";
 import ogMain5 from "../site/img/og-main-5.png";
-import loop4Light from "../site/img/loop-4-light.gif";
-import loop4Dark from "../site/img/loop-4-dark.gif";
-import still4Light from "../site/img/loop-4-still-light.png";
-import still4Dark from "../site/img/loop-4-still-dark.png";
+import ogMain6 from "../site/img/og-main-6.png";
 import loop5Light from "../site/img/loop-5-light.gif";
 import loop5Dark from "../site/img/loop-5-dark.gif";
 import still5Light from "../site/img/loop-5-still-light.png";
 import still5Dark from "../site/img/loop-5-still-dark.png";
+import loop6Light from "../site/img/loop-6-light.gif";
+import still6Light from "../site/img/loop-6-still-light.png";
+import twoCard1 from "../site/img/two-card-1.png";
+import twoPage1 from "../site/img/two-page-1.png";
 import phone3Light from "../site/img/phone-3-light.png";
 import phone4Light from "../site/img/phone-4-light.png";
 import phone4Dark from "../site/img/phone-4-dark.png";
+import phone5Light from "../site/img/phone-5-light.png";
 import sky1Wide from "../site/img/sky-1-wide.svg";
 import sky1Middle from "../site/img/sky-1-middle.svg";
 import sky1Phone from "../site/img/sky-1-phone.svg";
+import sky2Phone from "../site/img/sky-2-phone.svg";
 import slips1Side from "../site/img/slips-1-side.svg";
 import slips1Stack from "../site/img/slips-1-stack.svg";
+import slips2Side from "../site/img/slips-2-side.svg";
+import slips2Stack from "../site/img/slips-2-stack.svg";
 import dirBoard from "../docs/img/main-light.png";
 import dirWhatMoved from "../directory/live/2-what-moved.png";
 import dirDarkReply from "../directory/live/4-dark-reply.png";
@@ -55,9 +62,13 @@ import dirWhatMoved2 from "../directory/live/2-what-moved-2.png";
 import dirDarkReply2 from "../directory/live/4-dark-reply-2.png";
 import dirSent2 from "../directory/live/5-sent-2.png";
 import dirBoard3 from "../docs/img/main-3-light.png";
-import dirWhatMoved3 from "../directory/screenshots/2-what-moved-3.png";
-import dirDarkReply3 from "../directory/screenshots/4-dark-reply-3.png";
-import dirSent3 from "../directory/screenshots/5-sent-3.png";
+import dirWhatMoved3 from "../directory/live/2-what-moved-3.png";
+import dirDarkReply3 from "../directory/live/4-dark-reply-3.png";
+import dirSent3 from "../directory/live/5-sent-3.png";
+import dirBoard4 from "../docs/img/main-5-light.png";
+import dirWhatMoved4 from "../directory/screenshots/2-what-moved-4.png";
+import dirDarkReply4 from "../directory/screenshots/4-dark-reply-4.png";
+import dirSent4 from "../directory/screenshots/5-sent-4.png";
 import { handle } from "./mcp.js";
 
 const files = {
@@ -78,27 +89,34 @@ const files = {
   "/img/main-4-dark.png": { body: main4Dark, type: "image/png" },
   "/img/main-4-light-2x.png": { body: main4Light2x, type: "image/png" },
   "/img/main-4-dark-2x.png": { body: main4Dark2x, type: "image/png" },
+  "/img/main-5-light.png": { body: main5Light, type: "image/png" },
+  "/img/main-5-light-2x.png": { body: main5Light2x, type: "image/png" },
   "/img/og-main.png": { body: ogMain, type: "image/png" },
   "/img/og-main-2.png": { body: ogMain2, type: "image/png" },
   "/img/og-main-3.png": { body: ogMain3, type: "image/png" },
   "/img/og-main-4.png": { body: ogMain4, type: "image/png" },
   "/img/og-main-5.png": { body: ogMain5, type: "image/png" },
-  "/img/loop-4-light.gif": { body: loop4Light, type: "image/gif" },
-  "/img/loop-4-dark.gif": { body: loop4Dark, type: "image/gif" },
-  "/img/loop-4-still-light.png": { body: still4Light, type: "image/png" },
-  "/img/loop-4-still-dark.png": { body: still4Dark, type: "image/png" },
+  "/img/og-main-6.png": { body: ogMain6, type: "image/png" },
   "/img/loop-5-light.gif": { body: loop5Light, type: "image/gif" },
   "/img/loop-5-dark.gif": { body: loop5Dark, type: "image/gif" },
   "/img/loop-5-still-light.png": { body: still5Light, type: "image/png" },
   "/img/loop-5-still-dark.png": { body: still5Dark, type: "image/png" },
+  "/img/loop-6-light.gif": { body: loop6Light, type: "image/gif" },
+  "/img/loop-6-still-light.png": { body: still6Light, type: "image/png" },
+  "/img/two-card-1.png": { body: twoCard1, type: "image/png" },
+  "/img/two-page-1.png": { body: twoPage1, type: "image/png" },
   "/img/phone-3-light.png": { body: phone3Light, type: "image/png" },
   "/img/phone-4-light.png": { body: phone4Light, type: "image/png" },
   "/img/phone-4-dark.png": { body: phone4Dark, type: "image/png" },
+  "/img/phone-5-light.png": { body: phone5Light, type: "image/png" },
   "/img/sky-1-wide.svg": { body: sky1Wide, type: "image/svg+xml" },
   "/img/sky-1-middle.svg": { body: sky1Middle, type: "image/svg+xml" },
   "/img/sky-1-phone.svg": { body: sky1Phone, type: "image/svg+xml" },
+  "/img/sky-2-phone.svg": { body: sky2Phone, type: "image/svg+xml" },
   "/img/slips-1-side.svg": { body: slips1Side, type: "image/svg+xml" },
   "/img/slips-1-stack.svg": { body: slips1Stack, type: "image/svg+xml" },
+  "/img/slips-2-side.svg": { body: slips2Side, type: "image/svg+xml" },
+  "/img/slips-2-stack.svg": { body: slips2Stack, type: "image/svg+xml" },
   "/img/directory/board.png": { body: dirBoard, type: "image/png" },
   "/img/directory/what-moved.png": { body: dirWhatMoved, type: "image/png" },
   "/img/directory/dark-reply.png": { body: dirDarkReply, type: "image/png" },
@@ -110,7 +128,11 @@ const files = {
   "/img/directory/board-3.png": { body: dirBoard3, type: "image/png" },
   "/img/directory/what-moved-3.png": { body: dirWhatMoved3, type: "image/png" },
   "/img/directory/dark-reply-3.png": { body: dirDarkReply3, type: "image/png" },
-  "/img/directory/sent-3.png": { body: dirSent3, type: "image/png" }
+  "/img/directory/sent-3.png": { body: dirSent3, type: "image/png" },
+  "/img/directory/board-4.png": { body: dirBoard4, type: "image/png" },
+  "/img/directory/what-moved-4.png": { body: dirWhatMoved4, type: "image/png" },
+  "/img/directory/dark-reply-4.png": { body: dirDarkReply4, type: "image/png" },
+  "/img/directory/sent-4.png": { body: dirSent4, type: "image/png" }
 };
 
 export default { fetch: (request, env) => handle(request, { card, preview, previewData, landing, logo, llms, feedback, privacy, files }, env) };
