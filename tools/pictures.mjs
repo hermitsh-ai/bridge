@@ -4,14 +4,14 @@
 //
 // It serves the connector from its own process and starts a headless Edge or Chrome (tools/headless.mjs, which also
 // makes sure it stops, and touches no other process), drives them over the DevTools protocol, and writes:
-//   docs/img/main-3-*.png, site/img/main-3-*.png   the main picture: the card full screen, compact, with the whole board and
+//   docs/img/main-4-*.png, site/img/main-4-*.png   the main picture: the card full screen, compact, with the whole board and
 //                                              its foot, 1,200 wide, with what moved since that morning (ONLY=main)
-//   docs/img/board-4-*.png   the board page's own picture, in a window 1,200 by 790 (ONLY=page)
+//   docs/img/board-5-*.png   the board page's own picture, in a window 1,200 by 790 (ONLY=page)
 //   docs/img/since-5-*.png                     the card shown again later, saying what moved (ONLY=stills)
 //   docs/img/using-the-card-6-*.gif            a reply typed and sent, then the next showing; loops (ONLY=loop)
 //   site/img/loop-5-*.gif, loop-5-still-*.png  the landing page's own: that loop on the page's paper colour, and its
 //                                              first frame as a still (ONLY=site)
-//   site/img/og-main-4.png                     the 1280 x 640 card for link previews, saying "Made-up content", also the GitHub social preview, made
+//   site/img/og-main-5.png                     the 1280 x 640 card for link previews, saying "Made-up content", also the GitHub social preview, made
 //                                              from tools/social.html after the main picture (ONLY=og)
 // Pictures made before these are no longer made; the README's last set stays one release for caches, then goes.
 // The close-ups show the card 480 pixels wide at 3.43 density (hermitsh's README standard), with the card's own corners
@@ -261,11 +261,11 @@ async function main() {
         const dark = theme === "dark";
         // For the README: twice the pixels
         await card(dark, 2);
-        save(new URL(`main-3-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+        save(new URL(`main-4-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
         // The site's copies: 1,040 pixels wide, and the high-density one
         for (const [name, width] of [["", 1040], ["-2x", MAIN_2X]]) {
           await card(dark, width / W);
-          save(new URL(`site/img/main-3-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+          save(new URL(`site/img/main-4-${theme}${name}.png`, ROOT), small(await shot({ x: 0, y: 0, width: W, height: H })));
         }
         // For the organisation page, only when asked (ORG_OUT=<file>, outside this repository): the same picture, fitted with a
         // clear margin into its 1200 by 676 frame, centred
@@ -303,7 +303,7 @@ async function main() {
       // For the README and docs only, at twice the pixels: the landing page links to the plugin's instructions instead
       for (const theme of ["light", "dark"]) {
         await page(theme === "dark", 2);
-        save(new URL(`board-4-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
+        save(new URL(`board-5-${theme}.png`, OUT), small(await shot({ x: 0, y: 0, width: W, height: H })));
       }
       await cdp("Emulation.setEmulatedMedia", { features: [] });
     }
@@ -313,7 +313,7 @@ async function main() {
     await view(1280, 640, 1);
     await go(pathToFileURL(fileURLToPath(new URL("tools/social.html", ROOT))).href);
     await sleep(600);
-    save(new URL("site/img/og-main-4.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
+    save(new URL("site/img/og-main-5.png", ROOT), Buffer.from((await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1280, height: 640, scale: 1 } })).data, "base64"));
     }
 
   } finally {

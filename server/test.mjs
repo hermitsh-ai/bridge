@@ -346,30 +346,30 @@ assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", 
 const home = await (await get("/")).text();
 assert.ok(!home.includes("{{"), "the landing page is filled in");
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
-// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-4.png
+// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-5.png
 for (const p of ["/og.png", "/img/og-board.png"]) assert.equal((await get(p)).status, 404, p + " is no longer served");
 // The picture link previews show now: the whole board, 1280 by 640, under 1 MB, one of the site's own pictures, saying
-// "Made-up content" under the address. The ones before it, og-main.png, og-main-2.png and og-main-3.png, still answer, unchanged, for
+// "Made-up content" under the address. The ones before it, og-main.png to og-main-4.png, still answer, unchanged, for
 // previews already shared.
-for (const p of ["/img/og-main.png", "/img/og-main-2.png", "/img/og-main-3.png"]) assert.equal((await get(p)).status, 200, p + ", a previous link preview, is still served");
-assert.ok(file("../tools/social.html").includes('<img src="../docs/img/main-3-light.png" alt="">'), "the link preview shows the main picture the README shows");
+for (const p of ["/img/og-main.png", "/img/og-main-2.png", "/img/og-main-3.png", "/img/og-main-4.png"]) assert.equal((await get(p)).status, 200, p + ", a previous link preview, is still served");
+assert.ok(file("../tools/social.html").includes('<img src="../docs/img/main-4-light.png" alt="">'), "the link preview shows the main picture the README shows");
 assert.ok(file("../tools/social.html").includes('<div class="site">bridge.hermitsh.ai</div>\n    <p class="made">Made-up content</p>'), "the card says Made-up content after the address");
 {
-  const now = await get("/img/og-main-4.png"), bytes = Buffer.from(await now.arrayBuffer());
+  const now = await get("/img/og-main-5.png"), bytes = Buffer.from(await now.arrayBuffer());
   assert.equal(now.status, 200);
   assert.equal(now.headers.get("content-type"), "image/png");
   assert.equal(now.headers.get("content-security-policy"), "default-src 'none'");
-  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-4.png", import.meta.url))), "it is site/img/og-main-4.png");
+  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-5.png", import.meta.url))), "it is site/img/og-main-5.png");
   assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1280, 640]);
   assert.ok(bytes.length < 1024 * 1024, "under 1 MB");
 }
-for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-4.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
+for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-5.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
 // The demo, where posts link, has the same link preview, filled in
 {
   const demo = await (await get("/preview")).text();
   assert.ok(!demo.includes("{{"), "/preview is filled in");
-  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-4.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
+  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-5.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
     assert.ok(demo.includes(tag), "/preview: " + tag);
 }
 // Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
@@ -759,7 +759,7 @@ assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out u
 // The connector tells Claude to put the board in the chat where no card shows (server/mcp.js), which is what it says.
 {
   const help = await (await get("/help")).text(), CMD = "claude mcp add --transport http --scope user bridge https://x.test/mcp";
-  assert.ok(help.includes('<p class="label" id="claude-code">Claude Code</p>\n<p>In Claude Code, run this in a terminal. Where no card shows, Claude is told to put the same thing in the chat.</p>\n<p class="addr"><code>claude mcp add <span class="nw">--transport http</span> <span class="nw">--scope user</span> bridge https://x.test/mcp</code><button type="button" data-copy="' + CMD + '">Copy</button></p>'), "/help: Claude Code, with the command to copy");
+  assert.ok(help.includes('<p class="label" id="claude-code">Claude Code</p>\n<p>In Claude Code, run this in a terminal. The card shows in Claude&rsquo;s own apps: on the web, the desktop and the phone. Where no card shows, as in a terminal, Claude is told to put the same thing in the chat as text.</p>\n<p class="addr"><code>claude mcp add <span class="nw">--transport http</span> <span class="nw">--scope user</span> bridge https://x.test/mcp</code><button type="button" data-copy="' + CMD + '">Copy</button></p>'), "/help: Claude Code, with the command to copy");
   assert.equal(help.match(/id="claude-code"[\s\S]*?<code>([\s\S]*?)<\/code>/)[1].replace(/<[^>]+>/g, ""), CMD, "what it shows is what it copies");
   assert.ok(help.indexOf('id="claude-code"') > help.indexOf('id="by-hand"') && help.indexOf('id="claude-code"') < help.indexOf('id="plans"'), "/help: after adding it by hand");
   assert.ok(file("mcp.js").includes("If your client shows no card, give the board as short lists in chat"), "the connector does tell Claude that");
@@ -1165,10 +1165,14 @@ const PICTURES = {
   "board-3-light.png": "8fbf2f370df18bd3fe29156bee74b19f05e3ec6c971e1b96986234334fb9c45c",
   "board-4-dark.png": "565545c21822557a8f09f622aea5aae9313a7048cbb5e6a154dd7c7ed8a224bf",
   "board-4-light.png": "16bb8cae7bb816063d3a63413a4eac34540cb83e2c83b9cc9cfc4fcf2b066cd6",
+  "board-5-dark.png": "caafdb5c3917e5d120fc19b4dcbb20a966eae963c5cb2dcf47e82b1b8b29f563",
+  "board-5-light.png": "f7b49aea22721208e1d20ffb798c44a177e67f2af416c3f2a75b97722c2d738e",
   "main-2-dark.png": "f9a573de17b608cffcc2f45aff906c8cb59c7c236785b077bf702e4c8e00a137",
   "main-2-light.png": "645fddc8682f8378b684585f7cc6850c64363949b5346425652a3b8d52b150f3",
   "main-3-dark.png": "20a4b182e8edce9ec162a3f8082621226012472e871e737c1e2900085468bbdd",
   "main-3-light.png": "25dc8646aeb4d750f91f66ea335d87d5a9baa36504df4880ec4b40b737b9dde4",
+  "main-4-dark.png": "d48c33f72bc3cba2ba97c7212fb662e1362b9bb2ae1d85d39d3cc0c387c1d144",
+  "main-4-light.png": "d11349df9a3cde8d0e7a89656e58f7bc014375a2a5f62183b8800095b79909b9",
   "main-light.png": "19b44a3f0da0df4e2b7e4ce25456b300a3906e9c93e3a25b648f6b5c11c1c237",
   "since-4-dark.png": "142f0f14d2a9eb76cf8b4183d5e94e949d3c8f8e15f7044d64b96843e6788539",
   "since-4-light.png": "bd51871083558b08beb6257fabfa48f6d56ff2d08c611cbab4c73c1a493b7e25",
@@ -1196,13 +1200,18 @@ const SITE_PICTURES = {
   "main-3-dark.png": "c23aff7f0d0a04341d3db91ed4fb6266f55d98c29adf91bf88759811a75df690",
   "main-3-light-2x.png": "380e023607067f8d0fa4953a39e2b830e32d03ad197b50be292c740816f1aaea",
   "main-3-light.png": "bb13baa6d80a2dc213e24ca93cb7186ece18908e0bd57975eac9147d8691c68b",
+  "main-4-dark-2x.png": "21d6707afc4da2d6bd371377bc7e5cd579cffad24a97fe5f71da460512b12113",
+  "main-4-dark.png": "e2abee36dab21ee45d16ad229284c4830cb41e4a9100d92faed68d3dade90510",
+  "main-4-light-2x.png": "98040bc1441050385368f6eff4c062aa2c026e2fca06b90f42a1751bc9abc7c7",
+  "main-4-light.png": "6cdeee397d33bdae055097ba2929362b5c18a88b55f460a885796a179f53731f",
   "og-main-2.png": "2c92d39ba1ee51c894b98c5c88ff6a0a050ed6720a9be3d5a0bc1518e6aefd89",
   "og-main-3.png": "c9f213918f8744e40ccdc5c7de8d3c620737d852c2e790c1aebf4bda5823c8a2",
   "og-main-4.png": "266d789b15972c86bb5d73f09c25a07eeb673dc388356a6c14b5dffc608adf36",
+  "og-main-5.png": "476fb935aeb40a725fb2fea1808e5b1bc9ab09ffe3fc47e18476042810b4c8aa",
   "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff",
   "phone-3-light.png": "bf5695cb0e6b838f931499ff966ea117886c3cf567904b83fabcdde90d8b611a",
-  "phone-4-light.png": "35a23099fb594b9adcfd916de79d7ce039a96dd990c59ba5bf91d925c358ba1f",
   "phone-4-dark.png": "128590e3e6c85feb4327806670c114dfa0a92fa06a1c8f47b62f4764f17023f0",
+  "phone-4-light.png": "35a23099fb594b9adcfd916de79d7ce039a96dd990c59ba5bf91d925c358ba1f",
   "sky-1-middle.svg": "00efedd908dbdf324bdc58d458ad70ced0722358e220e7f2e1bf426b26294e04",
   "sky-1-phone.svg": "4673ac621413e9404adfff81530fb4ac0eed5d159afea68eefca1a14e762b29d",
   "sky-1-wide.svg": "0562e766f896f1d26d67681c4934e6b9885c44ce881c8dda32da3bf5fb78b3ec",
@@ -1542,7 +1551,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   assert.ok(!page.includes("/add/custom") && !page.includes('<svg class="draw"'), "landing: no straight link to the custom route, and no drawing of the add dialog's buttons");
   // The whole board, first: the card full screen, the site's own picture, its size set, said to be made up, and a tap opens
   // the same board in the demo, full screen
-  assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/main-3-dark.png 1040w, /img/main-3-dark-2x.png 2080w"') && page.includes('<img src="/img/main-3-light.png" srcset="/img/main-3-light.png 1040w, /img/main-3-light-2x.png 2080w"') && page.includes('width="1040" height="846" alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved."') && file("../README.md").includes('alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved."'), "landing: the whole board, on the card, with the README's words");
+  assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(max-width: 40rem) and (prefers-color-scheme: dark)" srcset="/img/phone-4-dark.png" width="1098" height="2685"><source media="(max-width: 40rem)" srcset="/img/phone-4-light.png" width="1098" height="2685"><source media="(prefers-color-scheme: dark)" srcset="/img/main-4-dark.png 1040w, /img/main-4-dark-2x.png 2080w"') && page.includes('<img src="/img/main-4-light.png" srcset="/img/main-4-light.png 1040w, /img/main-4-light-2x.png 2080w"') && page.includes('width="1040" height="846" alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved."') && file("../README.md").includes('alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved."'), "landing: the whole board, on the card, with the README's words");
   assert.ok(page.indexOf('class="board edge"') < page.indexOf("<ol>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="board edge"'), "landing: the board comes after the button and before the steps");
   assert.ok(page.includes('<figcaption>A made-up board. <a href="/on-the-bridge">Before and after</a></figcaption>'), "landing: the board's caption");
   // Lower, a line that says where a board that lasts between chats comes from, and links to it
@@ -1680,7 +1689,9 @@ assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doe
   for (const f of ["../site/landing.html", "../site/help.html", "../README.md", "../site/llms.txt", "../docs/board-page.md"]) assert.ok(!file(f).includes("bench"), f + " does not link the stand-in chat");
   const previewPage = file("../card/preview.html");
   const markup = previewPage.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "");
-  for (const w of ["Phone width", "Dark", "Start again", "For developers", "stand-in", "Card preview"]) assert.ok(!markup.includes(w), "/preview's own markup has no " + w);
+  for (const w of ["Phone width", "Dark", "For developers", "stand-in", "Card preview"]) assert.ok(!markup.includes(w), "/preview's own markup has no " + w);
+  assert.equal(markup.match(/<button type="button" class="again">Start again<\/button>/g).length, 2, "/preview: Start again in the line under the card, and at the end of a finished try");
+  assert.ok(previewPage.includes('top.textContent = "This went into the chat, as your message:"; said.textContent = went;'), "/preview: what went into the chat is shown as text, never as markup");
   assert.ok(previewPage.includes('const bench = new URLSearchParams(location.search).has("bench");'), "the tools are built only at /preview?bench");
   assert.ok(previewPage.includes('matchMedia("(prefers-color-scheme: dark)")'), "/preview follows the device's light or dark");
   assert.ok(previewPage.includes("P.afterSend("), "/preview shows the board again after Send");

@@ -21,10 +21,15 @@ import main3Light from "../site/img/main-3-light.png";
 import main3Dark from "../site/img/main-3-dark.png";
 import main3Light2x from "../site/img/main-3-light-2x.png";
 import main3Dark2x from "../site/img/main-3-dark-2x.png";
+import main4Light from "../site/img/main-4-light.png";
+import main4Dark from "../site/img/main-4-dark.png";
+import main4Light2x from "../site/img/main-4-light-2x.png";
+import main4Dark2x from "../site/img/main-4-dark-2x.png";
 import ogMain from "../site/img/og-main.png";
 import ogMain2 from "../site/img/og-main-2.png";
 import ogMain3 from "../site/img/og-main-3.png";
 import ogMain4 from "../site/img/og-main-4.png";
+import ogMain5 from "../site/img/og-main-5.png";
 import loop4Light from "../site/img/loop-4-light.gif";
 import loop4Dark from "../site/img/loop-4-dark.gif";
 import still4Light from "../site/img/loop-4-still-light.png";
@@ -69,10 +74,15 @@ const files = {
   "/img/main-3-dark.png": { body: main3Dark, type: "image/png" },
   "/img/main-3-light-2x.png": { body: main3Light2x, type: "image/png" },
   "/img/main-3-dark-2x.png": { body: main3Dark2x, type: "image/png" },
+  "/img/main-4-light.png": { body: main4Light, type: "image/png" },
+  "/img/main-4-dark.png": { body: main4Dark, type: "image/png" },
+  "/img/main-4-light-2x.png": { body: main4Light2x, type: "image/png" },
+  "/img/main-4-dark-2x.png": { body: main4Dark2x, type: "image/png" },
   "/img/og-main.png": { body: ogMain, type: "image/png" },
   "/img/og-main-2.png": { body: ogMain2, type: "image/png" },
   "/img/og-main-3.png": { body: ogMain3, type: "image/png" },
   "/img/og-main-4.png": { body: ogMain4, type: "image/png" },
+  "/img/og-main-5.png": { body: ogMain5, type: "image/png" },
   "/img/loop-4-light.gif": { body: loop4Light, type: "image/gif" },
   "/img/loop-4-dark.gif": { body: loop4Dark, type: "image/gif" },
   "/img/loop-4-still-light.png": { body: still4Light, type: "image/png" },

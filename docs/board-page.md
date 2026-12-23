@@ -18,8 +18,8 @@ The board is a private claude.ai artifact. Only you can open it unless you choos
 the Bridge connector, so the same board can appear as a card inside the chat.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/board-4-dark.png">
-  <img src="img/board-4-light.png" alt="Bridge's board page for a made-up spring newsletter. Four things need you, each with a tick to say it's done, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. One has had no change since Saturday. The other lanes are closed, each with its count: fifteen being worked on, four waiting, four queued, six that run on their own and thirty done. Since you last looked: 2 new, 2 moved." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="img/board-5-dark.png">
+  <img src="img/board-5-light.png" alt="Bridge's board page for a made-up spring newsletter. Four things need you, each with a tick to say it's done, and the first is open: pick a logo, due Friday, with the step to take and a box to reply. One has had no change since Saturday. The other lanes are closed, each with its count: fifteen being worked on, four waiting, four queued, six that run on their own and thirty done. Since you last looked: 2 new, 2 moved." width="100%">
 </picture>
 
 Bridge's board page, from its plugin. Made-up content.

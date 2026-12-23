@@ -34,17 +34,20 @@ Bridge by hermitsh
 See what needs you, on one project board
 ```
 
-**Description** (2,000 at most), the same. Anthropic can't edit it after submission:
+**Description** (2,000 at most), as sent in the edit of 23 December 2026. Anthropic can't edit it after submission. Its first sentence is
+never used anywhere without the paragraph that begins "Claude makes the board", which keeps it true:
 
 ```
-Bridge puts a project on one board in your chat: what needs you first, then who has everything else.
+When you have more Claude chats going than you can keep up with, Bridge puts the work on one board: what needs you first, then which chat or person has the rest.
 
-Say: "Make me a board for my house move: the movers are booked for the 14th, I need to sign the new lease, Sam is packing the kitchen this week."
+Say: "Where does everything stand? Show me a Bridge board of what my chats and I have going, with what's waiting on me first. Use my recent chats, email and calendar if you can see them."
 
 • See each thing that needs you, with the step to take
-• See who is on the rest, one line each
-• Reply on a line, and it goes into the chat as your message
+• See which chat or person is on everything else, one line each
+• Reply on a line, and it goes into the chat you asked in, as your message
 • Ask again later to see what's new and what moved
+
+Claude makes the board from the chat you ask in, what you tell it, and your past chats, email and calendar if it can see them. Bridge doesn't watch your other chats: what Claude can't see isn't on the board until you tell it.
 
 No sign-in. The connector stores nothing from your boards; your browser keeps your replies for a while. More on the privacy page.
 ```
@@ -181,20 +184,27 @@ server. The short one-liner and description above were in an edit sent earlier t
 The documentation address is given: `https://bridge.hermitsh.ai/help?via=directory`. That page holds setup,
 troubleshooting, removal and three working examples, as the Directory's policy asks.
 
-## The next listing edit
+## The listing edit of 23 December 2026
 
-Not sent. It needs the owner's yes. Two things, and nothing else:
+Sent at 02:16 UTC and in review: the description under "Listing" above, and these pictures. The answer on financial transactions
+was left as it was.
 
 - **Pictures: the same four, retaken** from card 0.5.1, where every title under "Needs you" is whole and the example's words are
-  plainer. The prompts stay the same.
+  plainer. The first has a new prompt.
 
   | # | Address | File | Prompt |
   | --- | --- | --- | --- |
-  | 1 | `https://bridge.hermitsh.ai/img/directory/board-3.png` | `docs/img/main-3-light.png`: the card full screen with the whole made-up newsletter, one line open | Show me the board for the spring newsletter. |
+  | 1 | `https://bridge.hermitsh.ai/img/directory/board-3.png` | `docs/img/main-3-light.png`: the card full screen with the whole made-up newsletter, one line open | Where does everything stand on the spring newsletter? Show me the board. |
   | 2 | `https://bridge.hermitsh.ai/img/directory/what-moved-3.png` | `directory/screenshots/2-what-moved-3.png`: the card shown again, saying what moved | Where are we on the newsletter now? |
   | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-3.png` | `directory/screenshots/4-dark-reply-3.png`: dark, a reply typed on the open line | Where are we on the spring newsletter? |
   | 4 | `https://bridge.hermitsh.ai/img/directory/sent-3.png` | `directory/screenshots/5-sent-3.png`: after Send, two replies handed to the chat, none of their words shown back | Where are we on the spring newsletter? |
 
+## The next listing edit
+
+Not sent. It needs the owner's yes:
+
+- **Pictures:** the first shows the row of names as it was before card 0.5.2. The new one is
+  `docs/img/main-4-light.png`; it needs its own address under `/img/directory/` before it is given.
 - **Compliance, financial transactions.** The answer makes the same promise. Replace it with: "None. It moves no money,
   and a reply on the card isn't the go-ahead for spending; Claude is told to ask for that yes in the chat."
 

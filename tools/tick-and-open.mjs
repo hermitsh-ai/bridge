@@ -10,7 +10,8 @@
 //  - a sent reply shows that it was sent, never the person's words back;
 //  - the box at the top shows one small line for its latest message: sent, then the answer for that visit only;
 //  - a tick is for one step: it goes when the line's step changes, when the line is done (and stays gone when it comes
-//    back), and a tick left by an older page as a bare id is dropped; an unchanged line keeps its tick through a reload.
+//    back), and a tick left by an older page as a bare id is dropped; an unchanged line keeps its tick through a reload;
+//  - both boxes grow with the words, and a folded lane says when it holds a reply or a tick not sent yet.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { browser, clearEarlier, sleep } from "./headless.mjs";
@@ -193,6 +194,24 @@ try {
     check(s.ticked.join() === "b" && s.send === "Send all (1)", `an unchanged line keeps its tick through a reload: ${s.send}`);
     const stored = await js(`return localStorage.getItem("tick-check-ticks");`);
     check(/^\{"b":"you:[0-9a-z]+"\}$/.test(stored || ""), "what is kept is the line's id and a short key, no words: " + stored);
+    // The boxes grow with the words, line by line up to a limit, then scroll; a folded lane says what in it isn't sent
+    const long = "Could the landlord leave the shelves in the back room, and say so in the lease before it is signed? ".repeat(3).trim();
+    const tall = q => js(`const t = document.querySelector('${q}'); return { h: t.offsetHeight, hidden: t.scrollHeight - t.clientHeight, wide: document.documentElement.scrollWidth <= innerWidth };`);
+    for (const [name, q] of [["a line's box", 'textarea[data-draft="a"]'], ["the box at the top", "#ask"]]) {
+      const was = await tall(q);
+      await js(`document.querySelector('${q}').focus(); return 1;`); await cdp("Input.insertText", { text: long }); await sleep(200);
+      const now = await tall(q);
+      await cdp("Input.insertText", { text: long.repeat(6) }); await sleep(200);
+      const most = await tall(q);
+      check(now.h > was.h && now.hidden <= 1 && now.wide && most.h <= 226 && most.h >= now.h && most.wide, `${name} grows with the words: ${was.h}, ${now.h}, then ${most.h} at most`);
+    }
+    const flag = () => js(`const f = document.querySelector("#lane-you .held"); return f && !f.hidden && f.offsetWidth ? f.textContent : "";`);
+    const openFlag = await flag();
+    await js(`document.querySelector('[data-key="lane:now"]').click(); return 1;`); await sleep(300);
+    const foldedFlag = await flag();
+    check(openFlag === "" && foldedFlag === "2 not sent", `folded, Needs you says "${foldedFlag}" for its reply and its tick; open, nothing`);
+    await cdp("Page.reload", {}); await sleep(1400);
+    check(await js(`return document.getElementById("ask").value.length > 1000 && document.querySelector('textarea[data-draft="a"]').value.length > 1000;`), "and a reload keeps every word");
     // A long due date or name never takes the title's room: under "Needs you" both are whole; elsewhere the title keeps half its line
     const room = await js(`const long = "Say whether the community hall can be booked for the second weekend, before the band is asked to hold the date", due = "when the printer replies, likely Monday", name = "The neighbourhood events and planning chat";
       window.__setItems([{ id: "a", lane: "you", title: "Sign the lease", order: 1 }, { id: "b", lane: "you", title: long, due, team: "Planning chat", order: 2 }, { id: "c", lane: "now", title: long, due, team: name }, { id: "d", lane: "done", title: long, team: name }]);
