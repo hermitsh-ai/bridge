@@ -3,30 +3,34 @@
 <head>
 <meta charset="utf-8">
 <title>Bridge social card</title>
-<!-- The 1280 by 640 picture for link previews (site/img/og-main-6.png), rendered by tools/pictures.mjs after it has
-     made docs/img/main-5-light.png: the whole board, on the card full screen. The words are the front page's first line. -->
+<!-- The 1280 by 640 picture for link previews (site/img/og-main-7.png), rendered by tools/pictures.mjs after it has
+     made docs/img/main-5-light.png: the board, on the card full screen, in front of the front page's great planet. The words are the front page's own. -->
 <style>
 :root { --paper: #f5f2eb; --text: #141414; --secondary: #4d4d4d; --muted: #666; --red: #8c2e26;
   --serif: Charter, "Bitstream Charter", "Iowan Old Style", ui-serif, Georgia, serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; background: var(--paper); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; }
-main { display: grid; grid-template-columns: 340px 1fr; gap: 44px; align-items: center; height: 100%; padding: 0 44px 0 60px; }
+body { background: #efe9dc url("../site/img/sky-3-stars.svg") 60% -300px / 1920px auto; }
+main { position: relative; height: 100%; }
+.words { position: absolute; left: 0; top: 0; width: 416px; padding: 0 34px 0 52px; background: linear-gradient(90deg, #ece7da 88%, transparent); height: 100%; display: flex; flex-direction: column; justify-content: center; }
 .name { display: flex; align-items: center; gap: 16px; font-size: 38px; margin: 0 0 28px; }
 .name svg { width: 56px; height: 56px; border-radius: 11px; border: 1px solid rgba(0,0,0,.15); }
 h1 { font-weight: 400; font-size: 41px; line-height: 1.1; letter-spacing: -0.015em; margin: 0 0 20px; text-wrap: balance; }
 .true { margin: 0 0 30px; font-size: 21px; line-height: 1.4; color: var(--secondary); }
 .site { font: 500 20px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); }
 .made { margin: 14px 0 0; font-size: 22px; line-height: 1.2; color: var(--secondary); }
-.shot { width: 100%; filter: drop-shadow(0 16px 32px rgba(0,0,0,.12)); }
-.shot img { display: block; width: 100%; border: 1px solid rgba(0,0,0,.15); border-radius: 10px; }
+.globe { position: absolute; left: 730px; top: -150px; width: 690px; height: 690px; }
+.shot { position: absolute; left: 416px; top: 100px; width: 720px; padding: 5px; border: 1.4px solid #151515; background: #f4f0e7; box-shadow: 5px 5px 0 -1px #cfc8b9, 5px 5px 0 0 #151515; }
+.shot img { display: block; width: 100%; border: 1px solid #151515; }
 </style>
 </head>
 <body>
 <main>
-  <div>
+  <img class="globe" src="../site/img/globe-1.svg" alt="">
+  <div class="words">
     <div class="name"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#f3efe6"/><g transform="translate(0 -13)"><path d="M72 286L124 112H388L440 286Z" fill="none" stroke="#151515" stroke-width="22" stroke-linejoin="round"/><path d="M190 286A66 66 0 0 1 322 286Z" fill="#8a2b22" stroke="#8a2b22" stroke-width="22" stroke-linejoin="round"/><path d="M128 356H384M184 426H328" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/></g></svg>Bridge</div>
     <h1>Everything Claude<br>is running for you,<br>in front of you<br>at once.</h1>
-    <p class="true">Ask the Claude chat that runs the work, and it makes the board. It shows what that chat knows.</p>
+    <p class="true">Ask the Claude chat that runs the work. The board shows what that chat knows.</p>
     <div class="site">bridge.hermitsh.ai</div>
     <p class="made">Made-up content</p>
   </div>

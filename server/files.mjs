@@ -31,6 +31,7 @@ export const FILES = [
   ["/img/og-main-4.png", "site/img/og-main-4.png", "image/png"],
   ["/img/og-main-5.png", "site/img/og-main-5.png", "image/png"],
   ["/img/og-main-6.png", "site/img/og-main-6.png", "image/png"],
+  ["/img/og-main-7.png", "site/img/og-main-7.png", "image/png"],
   ["/img/loop-5-light.gif", "site/img/loop-5-light.gif", "image/gif"],
   ["/img/loop-5-dark.gif", "site/img/loop-5-dark.gif", "image/gif"],
   ["/img/loop-5-still-light.png", "site/img/loop-5-still-light.png", "image/png"],
@@ -40,7 +41,10 @@ export const FILES = [
   ["/img/two-card-1.png", "site/img/two-card-1.png", "image/png"],
   ["/img/two-page-1.png", "site/img/two-page-1.png", "image/png"],
   ["/img/two-page-2.png", "site/img/two-page-2.png", "image/png"],
-  // For a post, which fetches it from here: no page shows it
+  ["/img/page-1-light.png", "site/img/page-1-light.png", "image/png"],
+  // For other pages and posts, which fetch them from here: no page of this site shows them
+  ["/img/planet-1.png", "site/img/planet-1.png", "image/png"],
+  ["/img/planet-1-phone.png", "site/img/planet-1-phone.png", "image/png"],
   ["/img/post-1.png", "site/img/post-1.png", "image/png"],
   // The card on a phone and the sky, one drawing for each width of window, for the front page and "On the Bridge"; and the morning's messages
   ["/img/phone-3-light.png", "site/img/phone-3-light.png", "image/png"],
@@ -51,6 +55,8 @@ export const FILES = [
   ["/img/sky-1-middle.svg", "site/img/sky-1-middle.svg", "image/svg+xml"],
   ["/img/sky-1-phone.svg", "site/img/sky-1-phone.svg", "image/svg+xml"],
   ["/img/sky-2-phone.svg", "site/img/sky-2-phone.svg", "image/svg+xml"],
+  ["/img/sky-3-stars.svg", "site/img/sky-3-stars.svg", "image/svg+xml"],
+  ["/img/globe-1.svg", "site/img/globe-1.svg", "image/svg+xml"],
   ["/img/slips-1-side.svg", "site/img/slips-1-side.svg", "image/svg+xml"],
   ["/img/slips-1-stack.svg", "site/img/slips-1-stack.svg", "image/svg+xml"],
   ["/img/slips-2-side.svg", "site/img/slips-2-side.svg", "image/svg+xml"],

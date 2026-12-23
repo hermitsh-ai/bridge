@@ -51,11 +51,13 @@ board, in a window 1,200 by 790, at the page's own type size, with the same line
 | `main-2-light.png`, `main-2-dark.png` | 2400 x 1952 | 171, 175 KB | none: the README's first picture before. Kept one release; the light one is the Directory listing's new first picture, so it stays while the listing shows it | |
 | `main-light.png` | 2400 x 1738 | 148 KB | none here: the live Directory listing's first picture until its edit is approved | |
 
-The site has its own pictures in `site/img/`, served at `/img/`. The front page and "On the Bridge" share the first screen: the main picture, 1,040 pixels
+The site has its own pictures in `site/img/`, served at `/img/`. The front page and "On the Bridge" show the same board on their first screen: the main picture, 1,040 pixels
 wide and twice that for fine screens (`main-5-light.png`, `main-5-light-2x.png`, 1040 x 846 and 2080 x 1692, made with `ONLY=main`), on phones the card as a
-phone shows it (`phone-5-light.png`, 1098 x 3639, made with `node tools/on-the-bridge.mjs`), and behind them the sky (`tools/sky.mjs`). Both pages are always
-light, so there are no dark ones. The front page also has the loop with the page's paper colour behind the chat (`loop-6-light.gif`, 1008 x 1216), a still of
-its first frame (`loop-6-still-light.png`), both made with `ONLY=site`, and the card and the board page side by side (`two-card-1.png`, `two-page-2.png`,
+phone shows it (`phone-5-light.png`, 1098 x 3639, made with `node tools/on-the-bridge.mjs`), and behind them the sky (`tools/sky.mjs`): on the front page the great planet (`globe-1.svg`) and the stars (`sky-3-stars.svg`), the same two on every
+width of window. Both pages are always
+light, so there are no dark ones. For other pages and posts, `node tools/planet-picture.mjs` puts the card and the planet in one picture (`planet-1.png`, 2080 x 1508,
+and `planet-1-phone.png`, 1040 x 1755). The front page also has the loop with the page's paper colour behind the chat (`loop-6-light.gif`, 1008 x 1216), a still of
+its first frame (`loop-6-still-light.png`), both made with `ONLY=site`, and the board page (`page-1-light.png`, the same file as `board-7-light.png`; on a phone `two-page-2.png`,
 1120 x 1240, made with `ONLY=two`). The page loads the still only when the loop comes within 200 pixels of the screen, and shows it until the loop is on
 screen, after Pause, and to anyone who asks for less motion or less data; without scripts, it shows the still. `SITE_PICTURES` in `server/test.mjs` holds
 their hashes, under the same rule. The ones before them (`main-2-*` to `main-4-*`, `loop-5-*`, `phone-3-*`, `phone-4-*`) are on no page now, and still
@@ -72,13 +74,13 @@ The loop has five frames over about eight seconds, holds the last for two second
 the top of the card, complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
 only `.gif` for moving pictures, and lets a reader stop them or follow the computer's reduced-motion setting.
 
-The link-preview card is `site/img/og-main-6.png` (1280 x 640), made from `tools/social.html` with `ONLY=og`, after the
+The link-preview card is `site/img/og-main-7.png` (1280 x 640), made from `tools/social.html` with `ONLY=og`, after the
 main picture, `main-5-light.png`; under the address it says "Made-up content", since a link preview travels without the
-page's caption. The Worker serves it at `/img/og-main-6.png`, and the landing page and `/preview` name it as their
+page's caption. The Worker serves it at `/img/og-main-7.png`, and the landing page and `/preview` name it as their
 `og:image`. The ones before it, `og-main.png` and `og-main-2.png` (the board before Waiting on and Queued), and `og-main-3.png` to
-`og-main-5.png`, are still served unchanged, for previews already shared.
+`og-main-6.png`, are still served unchanged, for previews already shared.
 The same file is meant for the repository's social preview, which is set by hand on GitHub's settings page. Its alt
-text: Bridge. Everything Claude is running for you, in front of you at once. Beside the words, a whole board with made-up content. The link previews before it (`/og.png`, `/img/og-board.png`) are no longer served.
+text: Bridge. Everything Claude is running for you, in front of you at once. Beside the words, a board with made-up content, in front of a great red planet. The link previews before it (`/og.png`, `/img/og-board.png`) are no longer served.
 
 The Directory's three screenshots, in `directory/screenshots/`, are made from the same board by `directory/tools/shoot.mjs`, in 256 colours like the rest. The
 listing's carousel takes addresses, so the Worker serves all four at `/img/directory/`: `board-4.png` (the main picture, light), `what-moved-4.png`,

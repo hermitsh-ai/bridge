@@ -346,7 +346,7 @@ assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", 
 const home = await (await get("/")).text();
 assert.ok(!home.includes("{{"), "the landing page is filled in");
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
-// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-6.png
+// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-7.png
 for (const p of ["/og.png", "/img/og-board.png"]) assert.equal((await get(p)).status, 404, p + " is no longer served");
 // The picture link previews show now: the whole board, 1280 by 640, under 1 MB, one of the site's own pictures, saying
 // "Made-up content" under the address. The ones before it, og-main.png to og-main-5.png, still answer, unchanged, for
@@ -355,21 +355,21 @@ for (const p of ["/img/og-main.png", "/img/og-main-2.png", "/img/og-main-3.png",
 assert.ok(file("../tools/social.html").includes('<img src="../docs/img/main-5-light.png" alt="">'), "the link preview shows the main picture the README shows");
 assert.ok(file("../tools/social.html").includes('<div class="site">bridge.hermitsh.ai</div>\n    <p class="made">Made-up content</p>'), "the card says Made-up content after the address");
 {
-  const now = await get("/img/og-main-6.png"), bytes = Buffer.from(await now.arrayBuffer());
+  const now = await get("/img/og-main-7.png"), bytes = Buffer.from(await now.arrayBuffer());
   assert.equal(now.status, 200);
   assert.equal(now.headers.get("content-type"), "image/png");
   assert.equal(now.headers.get("content-security-policy"), "default-src 'none'");
-  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-6.png", import.meta.url))), "it is site/img/og-main-6.png");
+  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-7.png", import.meta.url))), "it is site/img/og-main-7.png");
   assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1280, 640]);
   assert.ok(bytes.length < 1024 * 1024, "under 1 MB");
 }
-for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-6.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
+for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-7.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
 // The demo, where posts link, has the same link preview, filled in
 {
   const demo = await (await get("/preview")).text();
   assert.ok(!demo.includes("{{"), "/preview is filled in");
-  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-6.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
+  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-7.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
     assert.ok(demo.includes(tag), "/preview: " + tag);
 }
 // Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
@@ -659,7 +659,7 @@ assert.ok(!helpPage.includes("connect.hermitsh.ai"), "/help: with a listing, bot
 assert.ok(!front.includes("{{"), "every placeholder is filled");
 assert.ok(!front.includes("choose Always allow"), "the permission prompt is offered as a choice");
 assert.ok(front.includes(".go a:first-child,.go a:hover{background:var(--ink);color:var(--paper)}") && front.split('<p class="go">').length === 2, "one main button, the first of the two beside the board");
-assert.ok(front.indexOf('<p class="go">') < front.indexOf("<ol>"), "the main button comes first");
+assert.ok(front.indexOf('<p class="go">') < front.indexOf(", then say:</h2>"), "the main button comes first");
 assert.match(await (await go("/robots.txt")).text(), /Disallow: \/add\nDisallow: \/start/);
 const privacyPage = await (await go("/privacy")).text();
 for (const bit of ["Cloudflare keeps the counts for three months", "restore history for 30 days", "does not see your IP address",
@@ -693,7 +693,7 @@ assert.ok(privacyPage.includes("Your message is kept without your IP address or 
 assert.ok(privacyPage.includes("hermitsh receives nothing from it. The plugin also adds two connectors. When Claude shows the board as a card, its lines pass through Bridge&rsquo;s, as described above. When it shows a survey, the questions pass through Answers Are In&rsquo;s, under <a href=\"https://answers.hermitsh.ai/privacy\">its own privacy page</a>."), "the plugin's connector, on the board page");
 assert.ok(file("../site/feedback.html").includes("and the time. Your IP address and browser are not kept with it."), "the feedback form's own note");
 // The landing page says what is kept in one true line, beside the privacy page, which says the rest
-assert.ok(front.includes('<p>The connector stores nothing from your board. <a href="/privacy">Privacy</a></p>'), "landing: the true line beside Privacy");
+assert.ok(front.includes('<footer>\n<p>The connector stores nothing from your board.</p>\n<p><a href="/help">Help</a> · <a href="/privacy">Privacy</a>'), "landing: the true line beside Privacy");
 assert.ok(keeps.includes("can see in Cloudflare's dashboard for about a month the requests it gets: the address asked for,"), "what-it-keeps");
 assert.ok(keeps.includes("It looks at an IP address only to deal with abuse that is happening"), "what-it-keeps: how the log is read");
 // Nothing older comes back, on any page or README
@@ -848,7 +848,8 @@ for (const line of ["<title>Bridge: everything Claude is running for you, in fro
   "<meta name=\"twitter:title\" content=\"Bridge: everything Claude is running for you, in front of you at once\">",
   `<meta property="og:description" content="${TRUE} Free.">`,
   `"description": "${TRUE} Free."`,
-  `<p class="lead">${TRUE}</p>`]) assert.ok(front.includes(line), "landing: " + line);
+  // on the page itself, in fewer words: whom to ask, and what the board can show
+  '<p class="lead">Ask the Claude chat that runs the work. The board shows what that chat knows.</p>']) assert.ok(front.includes(line), "landing: " + line);
 assert.ok(flat(front.match(/<h1>([\s\S]*?)<\/h1>/)[1].replaceAll("&nbsp;", " ")) === "Everything Claude is running for you, in front of you at once.", "landing: the first sentence");
 assert.ok(file("../README.md").includes("**Everything Claude is running for you, in front of you at once.** " + TRUE), "README: the same sentence, with what keeps it true");
 for (const old of ["live status board", "Claude keeps", "kept by Claude", "keeps no board.", "Free, no account"]) assert.ok(!front.includes(old), "landing still says: " + old);
@@ -1300,7 +1301,13 @@ const SITE_PICTURES = {
   "slips-2-stack.svg": "1c75aabf21c78ca9a31943a4678a4df224c517a3522ecfc17c7967118eb6de57",
   "two-card-1.png": "de87a5594a9e661633f05ff79164e07fc6cf0af7e5d03c087a28f90247b1bc03",
   "two-page-1.png": "465447180d87cdbc51c6840d2d253cbead3552c1aa6198f57b5b1138dadd5416",
-  "two-page-2.png": "02c9a147020ad9cf88e42f2cc5d6d46acab14dd143a954e02ad47fc8699a3c2e"
+  "two-page-2.png": "02c9a147020ad9cf88e42f2cc5d6d46acab14dd143a954e02ad47fc8699a3c2e",
+  "page-1-light.png": "3af14f87b99a144e2af0c3e7cd06dea798d11235cd26cc9d93564329b510d05c",
+  "planet-1-phone.png": "6b88d795446399e6eb55962fbf84eaebfcb86f7feee12190a5714670e90b1158",
+  "planet-1.png": "6052780a9777d140d448b3039f1e7c74d30f030494f5292e832b55d9ed260b52",
+  "globe-1.svg": "ceb91a6d269e5fa2aa9120c737f570011188da8dd9bec2c79d6f68d1bc7e3ad9",
+  "og-main-7.png": "812a5f5fb3ec4f590d4a354444444e4873016eff556774c4e8b0022a352bba5c",
+  "sky-3-stars.svg": "83f261c1e7ed6214f44985608184f521b80fda6de9add38bdc1afafb95016011"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {
   const sum = createHash("sha256").update(readFileSync(new URL(dir + f, import.meta.url))).digest("hex");
@@ -1531,7 +1538,7 @@ assert.ok(file("../plugin/skills/board/SKILL.md").includes("never tell the perso
   // The landing page links it where people get stuck, after the permission line, and first in the footer
   const home = file("../site/landing.html");
   assert.ok(home.includes('Stuck? <a href="/help{{VIA}}#no-board">Help</a>.'), "landing: Stuck? Help, straight to that part of /help");
-  assert.ok(/<footer>\s*<p><a href="\/help\{\{VIA\}\}">Help<\/a> · <a href="\/privacy">Privacy<\/a> · <a href="https:\/\/hermitsh\.ai\/terms">Terms<\/a>/.test(home), "landing: Help, Privacy, Terms first in the footer");
+  assert.ok(/<footer>\s*<p>The connector stores nothing from your board\.<\/p>\s*<p><a href="\/help\{\{VIA\}\}">Help<\/a> · <a href="\/privacy">Privacy<\/a> · <a href="https:\/\/hermitsh\.ai\/terms">Terms<\/a>/.test(home), "landing: Help, Privacy, Terms first in the footer");
   assert.ok((await (await get("/sitemap.xml")).text()).includes("<loc>https://x.test/help</loc>"), "the sitemap lists /help");
 }
 // The pictures the pages show: the README's own files, at /img/, with the fixed-file headers
@@ -1622,12 +1629,12 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     // /preview shows the card by itself now; the stand-in chat moved to /preview?bench
     "See the card first, in a stand-in chat with a made-up board.": "See the card first, with a made-up board.",
     "What needs you, and who is on the rest.": "Everything Claude is running for you, in front of you at once.",
-    "One board for any project, made by Claude.": "Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest.",
+    "One board for any project, made by Claude.": "Ask the Claude chat that runs the work.",
     "Every piece of work is one line, with who is on it: a person, a team, or another Claude chat.": "Everything else is one line: who is on it, and where it stands.",
     "What needs you comes first.": "What needs you comes first, with the step to take.",
     "Ask where things stand and it appears in your chat.": "Later, in any chat where Claude knows the work, ask \"where are we?\".",
-    "Then start your first board below.": "Ask the chat that runs the work",
-    "Then, in Claude": "Ask the chat that runs the work",
+    "Then start your first board below.": "Add to Claude, then say:",
+    "Then, in Claude": "Add to Claude, then say:",
     "Do this step in your phone's browser at claude.ai, not in the Claude app.": "Use your phone's browser for this step, not the Claude app.",
     "Claude will ask to use it: choose Always allow.": "If Claude asks to use it, tap Allow once.",
     "To remove it: Settings, Connectors, then remove.": "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it.",
@@ -1658,8 +1665,8 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     "hermitsh counts how many people get to each step, from opening this page to seeing a first board: a step name, the time and the full name of the site you came from.": "Each count is the name of the step and the time.",
     "The counts hold nothing about who you are; Cloudflare's request log, above, does.": "The counts hold nothing else: no address, no browser, no text from a board.",
     "All of it, in detail: privacy.": "The connector stores nothing from your board.",
-    "Source and full instructions · Send feedback · Privacy · Terms · MIT licence": "Help · Privacy · Terms · Feedback · Source · More from hermitsh",
-    "More from hermitsh: Answers Are In · SHrimp · Quest · Mese · hermitsh.ai": "Help · Privacy · Terms · Feedback · Source · More from hermitsh",
+    "Source and full instructions · Send feedback · Privacy · Terms · MIT licence": "Help · Privacy · Terms · Feedback · Before and after · Source · More from hermitsh",
+    "More from hermitsh: Answers Are In · SHrimp · Quest · Mese · hermitsh.ai": "Help · Privacy · Terms · Feedback · Before and after · Source · More from hermitsh",
     // The marketplace is hermitsh-bridge
     "In Claude Code, run /plugin marketplace add hermitsh-ai/bridge, then /plugin install hermitsh-bridge@hermitsh, and say \"set up a Bridge board for this project\".": "In Claude Code, run /plugin marketplace add hermitsh-ai/bridge, then /plugin install hermitsh-bridge@hermitsh-bridge, and say \"set up a Bridge board for this project\".",
     // Add to Claude opens Bridge in Claude's connectors directory
@@ -1689,26 +1696,25 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
 {
   const page = front, text = flat(page.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").replaceAll("&rsquo;", "'").replaceAll("&ldquo;", '"').replaceAll("&rdquo;", '"'));
   const words = text.split(" ").filter(w => /[\p{L}\p{N}]/u.test(w)).length;
-  assert.ok(words <= 200, "the landing page has " + words + " words; the standard allows 200");
+  assert.ok(words <= 140, "the landing page has " + words + " words: round its pictures it keeps a headline, a line and a button, 140 words in all");
   // Beside the board, the two buttons and the small print, exactly
-  assert.ok(page.includes('<p class="go"><a href="/preview">Try a sample board</a><a href="/add" target="_blank" rel="noopener">Add to Claude</a></p><p class="small">Free. You need a Claude account. In beta. Made-up content.</p>'), "landing: the buttons and the small print under them");
-  // Step 1 says what a person signed out meets, without naming the listing's button; the custom route is on /help, beside
-  // the free-plan sentence, so the landing page links there rather than straight to /add/custom
-  assert.ok(page.includes('Press <a href="/add" target="_blank" rel="noopener">Add to Claude</a>, sign in if asked, then Connect if shown. Or <a href="/help#by-hand">by&nbsp;hand</a>.</p>'), "landing: step 1, and the way by hand");
+  assert.ok(page.includes('<p class="go"><a href="/preview">Try a sample board</a><a href="/add" target="_blank" rel="noopener">Add to Claude</a></p><p class="small">Free, with a Claude account. In beta. Made-up content.</p>'), "landing: the buttons and the small print under them");
+  // What a person signed out meets, and the custom route, are on /help, beside the free-plan sentence
+  assert.ok(page.includes('<h2><a href="/add" target="_blank" rel="noopener">Add to Claude</a>, then say:</h2><p class="msg" id="msg">'), "landing: add it, then what to say");
+  assert.ok(file("../site/help.html").includes("sign in if it asks, press the button at the top to add it, then Connect if it is shown.") && file("../site/help.html").includes('<details id="by-hand">'), "/help: what a person signed out meets, and the way by hand");
   assert.ok(!page.includes("/add/custom") && !page.includes('<svg class="draw"'), "landing: no straight link to the custom route, and no drawing of the add dialog's buttons");
-  // The whole board, first, in the scene of "On the Bridge": the card full screen, the site's own picture, its size set; a tap opens the same board in
+  // The whole board, first, in front of the great planet: the card full screen, the site's own picture, its size set; a tap opens the same board in
   // the demo, full screen. Its words count the made-up board
-  assert.ok(page.includes('<picture class="art"><source media="(max-width:599px)" srcset="/img/sky-2-phone.svg"><source media="(max-width:1099px)" srcset="/img/sky-1-middle.svg"><img src="/img/sky-1-wide.svg" alt=""></picture>'), "landing: one drawing for each width");
+  assert.ok(page.includes('<div class="stage"><img class="globe" src="/img/globe-1.svg" width="876" height="876" alt=""><i class="strut"></i>\n<a class="card"') && page.split(`url("/img/sky-3-stars.svg")`).length === 2, "landing: the great planet behind the card, and the stars");
   assert.ok(page.includes('<a class="card" href="/preview#full"><picture><source media="(max-width:599px)" srcset="/img/phone-5-light.png" width="1098" height="3639"><img src="/img/main-5-light.png" srcset="/img/main-5-light.png 1040w, /img/main-5-light-2x.png 2080w"') && page.includes('width="1040" height="846" alt="' + BOARD_ALT + '"'), "landing: the whole board, first");
-  // The other pages' scene, the same picture and the same words for it
-  { const tour = file("../site/on-the-bridge.html"); assert.ok(tour.includes('alt="' + BOARD_ALT + '"') && ["sky-2-phone.svg", "sky-1-middle.svg", "sky-1-wide.svg", "phone-5-light.png", "main-5-light.png"].every(n => tour.includes("/img/" + n) && page.includes("/img/" + n)), "the front page and On the Bridge share the scene"); }
-  assert.ok(page.indexOf('class="card"') < page.indexOf("<ol>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="card"'), "landing: the board comes after the button and before the steps");
-  assert.ok(page.includes('<a href="/on-the-bridge">Before and after</a>'), "landing: the way to On the Bridge");
-  // The two kinds, side by side, and what each is and takes: the card is a snapshot of what one chat knows. That several chats can report
+  // The other page has a sky of its own; the same picture and the same words for it
+  { const tour = file("../site/on-the-bridge.html"); assert.ok(tour.includes('alt="' + BOARD_ALT + '"') && ["phone-5-light.png", "main-5-light.png"].every(n => tour.includes("/img/" + n) && page.includes("/img/" + n)), "the front page and On the Bridge show the same board"); }
+  assert.ok(page.indexOf('class="card"') < page.indexOf(", then say:</h2>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="card"'), "landing: the board comes after the button and before what to say");
+  assert.ok(page.includes(' · <a href="/on-the-bridge">Before and after</a> · '), "landing: the way to On the Bridge");
+  // The board page: what it is, what it takes, the way to it, and its picture, with a smaller one on a phone. That several chats can report
   // to the page is said nowhere until a separate chat, with the plugin and the pasted message only, has been seen to do it
-  const [kindCard, kindPage] = [page.match(/<h2>The card<\/h2><p>([\s\S]*?)<\/p>/)[1], page.match(/<h2>The board page<\/h2><p>([\s\S]*?)<\/p>/)[1]];
-  assert.equal(kindCard, "What one chat knows, when asked. Add it once.", "landing: the card");
-  assert.equal(kindPage, 'A private page that lasts between chats, with a reply box on every line. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set&nbsp;it&nbsp;up</a>', "landing: the board page");
+  assert.ok(page.includes('<div><h2>The board page</h2><p>A private page that lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>\n<picture><source media="(max-width:599px)" srcset="/img/two-page-2.png" width="1120" height="1240"><img src="/img/page-1-light.png" loading="lazy" width="2400" height="2092"'), "landing: the board page");
+  assert.ok(readFileSync(new URL("../site/img/page-1-light.png", import.meta.url)).equals(readFileSync(new URL("../docs/img/board-7-light.png", import.meta.url))), "landing: the board page's picture is the docs' own");
   assert.ok(!/several/i.test(text), "landing: not said that several chats report to the page");
   for (const bad of [/all (of )?your chats/i, /which (chat|session) is waiting/i, /answer all/i]) assert.ok(!bad.test(text), "landing never says " + bad);
   assert.ok(file("../card/preview.html").includes('if (first && location.hash === "#full") { frame.classList.add("full"); if (!bench) { history.replaceState(null, "", location.pathname + location.search); over(true); } }'), "/preview#full opens the board full screen, as a layer that Back closes");
@@ -1725,7 +1731,7 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   // The drawing of the add dialog's Add and Connect buttons went with the listing: the listing's own button is not named
   assert.ok(![...page.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].length, "landing: no drawn button labels");
   // The last lines
-  assert.ok(page.includes('<p><a href="/help">Help</a> · <a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a> · <a href="/feedback">Feedback</a> · <a href="https://github.com/hermitsh-ai/bridge">Source</a> · <a href="https://hermitsh.ai/">More from hermitsh</a></p>\n<p>© 2026 Woods LLC. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>'), "landing: the last lines");
+  assert.ok(page.includes('<p><a href="/help">Help</a> · <a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a> · <a href="/feedback">Feedback</a> · <a href="/on-the-bridge">Before and after</a> · <a href="https://github.com/hermitsh-ai/bridge">Source</a> · <a href="https://hermitsh.ai/">More from hermitsh</a></p>\n<p>© 2026 Woods LLC. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>'), "landing: the last lines");
   for (const bad of ["keeps nothing", "no logs", "no tracking"]) assert.ok(!text.includes(bad), "landing never says: " + bad);
 }
 
@@ -1815,7 +1821,7 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   for (const u of asked) assert.equal((await get(u)).status, 200, "On the Bridge shows " + u);
   assert.deepEqual(asked.filter(u => u.endsWith(".svg")), ["/img/sky-2-phone.svg", "/img/sky-1-middle.svg", "/img/sky-1-wide.svg", "/img/slips-2-stack.svg", "/img/slips-2-side.svg"], "On the Bridge: its drawings");
   // A drawing is an image and nothing more: no script, no link, nothing from outside, and no style that its own policy would refuse
-  for (const n of ["sky-1-wide", "sky-1-middle", "sky-2-phone", "slips-2-side", "slips-2-stack"]) {
+  for (const n of ["sky-1-wide", "sky-1-middle", "sky-2-phone", "sky-3-stars", "globe-1", "slips-2-side", "slips-2-stack"]) {
     const svg = file(`../site/img/${n}.svg`);
     assert.ok(!/<script|<foreignObject|<image|<a[\s>]|<style|\sstyle=|\son\w+=|javascript:|data:/i.test(svg), n + ": only a drawing");
     assert.deepEqual([...svg.matchAll(/(?:href|url)\s*[=(]\s*["']?([^"')\s]+)/g)].map(m => m[1]).filter(u => !u.startsWith("#")), [], n + ": nothing from outside");
