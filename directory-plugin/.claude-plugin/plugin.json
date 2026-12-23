@@ -1,7 +1,7 @@
 {
   "name": "hermitsh-bridge",
   "displayName": "Bridge by hermitsh",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "One status board for any project, as a card in your Claude chat: what needs you first, then who is on the rest. This version keeps no page between chats. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's.",
   "author": {
     "name": "Woods LLC (hermitsh)",

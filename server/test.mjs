@@ -760,7 +760,7 @@ assert.equal(nowHash, PLUGIN_LOCK.sha256, `plugin/ changed since ${PLUGIN_LOCK.v
 // reply can't approve are the full plugin's own. It has its own version and lock.
 {
   const root = new URL("../directory-plugin/", import.meta.url), at = f => readFileSync(new URL(f, root)), read = f => at(f).toString("utf8");
-  const LOCK = { version: "0.1.1", sha256: "503451c86997b37af086c923f3c560cf0ee63eaf74875f191d1f21a70b59953f" };
+  const LOCK = { version: "0.1.2", sha256: "0a69000ef3bac9ef0426f359ccb57df9cbc35e4ee0e405815a823cdd9339000b" };
   assert.deepEqual(filesIn(root), [".claude-plugin/icon.png", ".claude-plugin/plugin.json", ".mcp.json", "LICENSE", "README.md", "skills/board/SKILL.md"], "directory-plugin: these files and no others");
   for (const f of filesIn(root)) assert.ok(at(f).length < 256 * 1024, "directory-plugin: " + f + " is small");
   assert.equal(read("LICENSE"), file("../plugin/LICENSE"), "directory-plugin: LICENSE is the full plugin's");
