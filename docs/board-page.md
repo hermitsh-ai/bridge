@@ -15,7 +15,7 @@ It suits work spread across several people, teams or Claude chats, where the que
 waiting on me, and who is on the rest?
 
 The board is a private claude.ai artifact. Only you can open it unless you choose to share it. The plugin also adds
-the Bridge connector, so the same board can appear as a card inside the chat.
+the Bridge connector, so the same board can appear as a card inside the chat, and [Answers Are In](https://answers.hermitsh.ai)'s, for surveys.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/board-7-dark.png">
@@ -64,7 +64,7 @@ any board.
 The Code tab of Claude's desktop app has both. Where either is missing, Claude tells you the
 board page can't run in that session and gives you the same board as text in the chat.
 
-The skill runs no program and installs nothing: it is instructions for Claude and one web page. The plugin also adds hermitsh's Bridge connector, described below. (`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)
+The skill runs no program and installs nothing: it is instructions for Claude and one web page. The plugin also adds hermitsh's two connectors: Answers Are In's, for surveys, and Bridge's, described below. (`card/` and `server/` in this repository are the source of Bridge's, and are left out of the plugin's zip.)
 
 ## Install
 
@@ -80,7 +80,7 @@ Added it from GitHub? To get a newer version later, in a terminal: `claude plugi
 if auto-update is on for this marketplace.
 
 The plugin is the `plugin/` folder: its manifest, the skill, its own README and licence, and `.mcp.json`, which adds
-the Bridge connector so the card works in an ordinary chat.
+both connectors, so the card and a survey work in the chat.
 
 For installing from a copy of this repository, see [For developers](developers.md).
 

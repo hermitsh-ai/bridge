@@ -3,6 +3,10 @@
     "bridge": {
       "type": "http",
       "url": "https://bridge.hermitsh.ai/mcp"
+    },
+    "answers-are-in": {
+      "type": "http",
+      "url": "https://answers.hermitsh.ai/mcp"
     }
   }
 }

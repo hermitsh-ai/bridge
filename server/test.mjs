@@ -690,7 +690,7 @@ const READS_LOG = "hermitsh, with Claude&rsquo;s help, reads this log for counts
 assert.ok(privacyPage.includes("In Cloudflare&rsquo;s dashboard, for about a month, hermitsh can see the requests to this site: the address asked for, the time, the IP address and country each came from, the kind of browser and device, and whether it failed. Not what it held. When you use the connector at claude.ai or in Claude&rsquo;s desktop or phone apps, that IP address is Anthropic&rsquo;s, not yours. In Claude Code, which runs on your own computer, it can be yours. For up to three months it can also see totals: how many requests failed and how much computing time they used. The same goes for connect.hermitsh.ai.</p>\n<p>" + READS_LOG + "</p>"), "what hermitsh can see, and how it reads it");
 assert.ok(privacyPage.includes("There are no accounts and no cookies, and it writes no logs of its own."), "the connector's own logs");
 assert.ok(privacyPage.includes("Your message is kept without your IP address or anything about your browser. Like every request, sending it shows in Cloudflare&rsquo;s log for about a month, as described below."), "the feedback form and the log");
-assert.ok(privacyPage.includes("hermitsh receives nothing from it. The plugin also adds the Bridge connector. When Claude shows the board as a card, its lines pass through the connector, as described above."), "the plugin's connector, on the board page");
+assert.ok(privacyPage.includes("hermitsh receives nothing from it. The plugin also adds two connectors. When Claude shows the board as a card, its lines pass through Bridge&rsquo;s, as described above. When it shows a survey, the questions pass through Answers Are In&rsquo;s, under <a href=\"https://answers.hermitsh.ai/privacy\">its own privacy page</a>."), "the plugin's connector, on the board page");
 assert.ok(file("../site/feedback.html").includes("and the time. Your IP address and browser are not kept with it."), "the feedback form's own note");
 // The landing page says what is kept in one true line, beside the privacy page, which says the rest
 assert.ok(front.includes('<p>The connector stores nothing from your board. <a href="/privacy">Privacy</a></p>'), "landing: the true line beside Privacy");
@@ -715,7 +715,7 @@ assert.ok(keeps.includes("is the one place on its site where your words are kept
 assert.ok(privacyPage.includes("A message there goes to the owner&rsquo;s own mailbox, which Microsoft hosts, and stays until the owner deletes it. The owner may use Claude to help answer. <a href=\"https://hermitsh.ai/privacy\">hermitsh.ai&rsquo;s privacy page</a> has the rest."), "privacy: what happens to mail");
 for (const [name, text] of everyPage) assert.ok(!text.includes("is the one thing that is kept"), name + ": the feedback form");
 // The plugin adds hermitsh's connector, so the README no longer calls it optional
-assert.ok(boardPage.includes("The plugin also adds hermitsh's Bridge connector, described below. (`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)"), "board-page: the connector is not optional");
+assert.ok(boardPage.includes("The plugin also adds hermitsh's two connectors: Answers Are In's, for surveys, and Bridge's, described below. (`card/` and `server/` in this repository are the source of Bridge's, and are left out of the plugin's zip.)"), "board-page: the connector is not optional");
 assert.ok(boardPage.indexOf("described below") < boardPage.indexOf("## The card in the chat"), "board-page: the connector is described below that line");
 for (const [name, text] of everyPage) assert.ok(!text.includes("are the optional connector described below"), name + ": old line gone");
 
@@ -730,7 +730,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.13", sha256: "9748d3a420d14aeb3d7dfd37eef97e25f3e0fa9c81c387bea19634debf6789b4" };
+const PLUGIN_LOCK = { version: "0.4.14", sha256: "17c7d8a7e3eaf94f7a2bf9dd4384f8c3f8782126bcfb44149badbbb74c7efde1" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -760,7 +760,8 @@ assert.equal(nowHash, PLUGIN_LOCK.sha256, `plugin/ changed since ${PLUGIN_LOCK.v
   const LOCK = { version: "0.1.1", sha256: "503451c86997b37af086c923f3c560cf0ee63eaf74875f191d1f21a70b59953f" };
   assert.deepEqual(filesIn(root), [".claude-plugin/icon.png", ".claude-plugin/plugin.json", ".mcp.json", "LICENSE", "README.md", "skills/board/SKILL.md"], "directory-plugin: these files and no others");
   for (const f of filesIn(root)) assert.ok(at(f).length < 256 * 1024, "directory-plugin: " + f + " is small");
-  for (const f of [".mcp.json", "LICENSE"]) assert.equal(read(f), file("../plugin/" + f), "directory-plugin: " + f + " is the full plugin's");
+  assert.equal(read("LICENSE"), file("../plugin/LICENSE"), "directory-plugin: LICENSE is the full plugin's");
+  assert.deepEqual(JSON.parse(file("../plugin/.mcp.json")).mcpServers, { ...JSON.parse(read(".mcp.json")).mcpServers, "answers-are-in": { type: "http", url: "https://answers.hermitsh.ai/mcp" } }, "the full plugin: Bridge's connector, and Answers Are In's for surveys");
   const p = JSON.parse(read(".claude-plugin/plugin.json")), full = JSON.parse(file("../plugin/.claude-plugin/plugin.json"));
   for (const [k, v] of Object.entries(LISTING)) for (const [n, j] of [["plugin", full], ["directory-plugin", p]]) assert.equal(j[k], v, n + ": " + k);
   for (const k of ["name", "displayName", "author", "homepage", "repository", "license"]) assert.deepEqual(p[k], full[k], "directory-plugin: the same " + k);
@@ -800,7 +801,7 @@ assert.ok(file("../plugin/README.md").includes("keeps its own log of each reques
 const readme = file("../README.md"), pluginReadme = file("../plugin/README.md");
 assert.ok(keeps.includes("hermitsh, which runs it, keeps no logs of what a request held."), "what-it-keeps: the card's connector");
 for (const [name, text] of everyPage) assert.ok(!text.includes("Whoever runs a connector can see"), name + ": the card's connector");
-assert.ok(keeps.includes("its lines pass through the connector"), "what-it-keeps: the card path from the page");
+assert.ok(flat(file("../docs/what-it-keeps.md")).includes("The plugin also adds two connectors. When Claude shows a survey, its questions pass through Answers Are In's, which stores none of them ([its privacy page](https://answers.hermitsh.ai/privacy)). When Claude shows the board as a card, its lines pass through Bridge's, as set out under \"The card in the chat\"."), "what-it-keeps: the card path from the page");
 // "as set out under" and "(above)" point at the section on the card, so it comes first on that page
 assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out under") && keeps.indexOf("## The card in the chat") < keeps.indexOf("does hold addresses (above)"), "what-it-keeps: the card section first");
 // /help says how to use Bridge in Claude Code, with the command the Directory listing gives, so the listing can link here.
@@ -834,7 +835,7 @@ assert.ok(keeps.indexOf("## The card in the chat") < keeps.indexOf("as set out u
   assert.ok(flat(boardPage).includes("Its marketplace used to be called `hermitsh`. If you added Bridge under that name, remove it first with `/plugin marketplace remove hermitsh`, then add it again as above. That removes every plugin installed from `hermitsh`. If Answers Are In's was one of them, add it again from [its page](https://github.com/hermitsh-ai/answers-are-in/blob/main/docs/survey-page.md). Your board stays in your claude.ai account. If you have only Answers Are In under that name, leave it: the two no longer clash."), "board-page: the note on the old name, word for word");
   assert.ok(flat(file("../docs/developers.md")).includes("On 22 December 2026, hermitsh installed `hermitsh-bridge@hermitsh-bridge` from GitHub, beside Answers Are In's plugin, and both worked."), "developers: installed from GitHub, beside Answers Are In's plugin");
 }
-for (const line of ["It shows the board as it stands. The connector stores nothing from your board.", "the plugin adds its own files and the Bridge connector. No program runs.",
+for (const line of ["It shows the board as it stands. The connector stores nothing from your board.", "the plugin adds its own files and two connectors, Bridge's and Answers Are In's. No program runs.",
   "**In your browser:** the card and the page keep your unsent replies and which lines and answers they have shown you. The card drops each once it is 30 days old, the next time a card opens; the page drops them once its board has gone 30 days unused, the next time it opens. The card also keeps the replies you sent from it. None of it reaches hermitsh.",
   "Made by Woods LLC (hermitsh).", "when Claude shows the board as a card, its lines pass through the connector"]) assert.ok(pluginReadme.includes(line), "plugin README: " + line);
 for (const old of ["keeps no board.", "nothing is installed", "which works as hermitsh"]) assert.ok(!pluginReadme.includes(old), "plugin README still says: " + old);
@@ -1349,7 +1350,7 @@ const replaced = {
   // The wording check: Claude is told to act on replies; nothing makes it
   "Each line opens for detail and has a box to reply; one button sends every reply you've typed to Claude, which acts on them and updates the board.": "Each line opens for detail and has a box to reply; one button sends every reply you've typed to Claude, which is told to act on them and update the board.",
   // The plugin adds the connector, so it is no longer optional
-  "With the optional connector, the same board also appears as a card inside the chat.": "The plugin also adds the Bridge connector, so the same board can appear as a card inside the chat.",
+  "With the optional connector, the same board also appears as a card inside the chat.": "The plugin also adds the Bridge connector, so the same board can appear as a card inside the chat, and ",
   // The counted steps name the button as the new page does
   "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown.":
     "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the On the Bridge page, the card's preview (and whether that was from On the Bridge), the privacy page or the feedback form; pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.",
@@ -1372,6 +1373,15 @@ const replaced = {
   // Side by side on a computer, only Done starts folded
   "Things on a timer.": "Things on a timer",
   "Closed at first.": "Folded at first.",
+  // Answers Are In's connector comes with the plugin, so that a line can carry a survey
+  "The plugin also adds hermitsh's Bridge connector, described below.":
+    "The plugin also adds hermitsh's two connectors: Answers Are In's, for surveys, and Bridge's, described below.",
+  "(`card/` and `server/` in this repository are that connector's source, and are left out of the plugin's zip.)":
+    "(`card/` and `server/` in this repository are the source of Bridge's, and are left out of the plugin's zip.)",
+  "The plugin is the `plugin/` folder: its manifest, the skill, its own README and licence, and `.mcp.json`, which adds the Bridge connector so the card works in an ordinary chat.":
+    "The plugin is the `plugin/` folder: its manifest, the skill, its own README and licence, and `.mcp.json`, which adds both connectors, so the card and a survey work in the chat.",
+  "The plugin also adds the Bridge connector: when Claude shows the board as a card, its lines pass through the connector, as set out under \"The card in the chat\".":
+    "When Claude shows the board as a card, its lines pass through Bridge's, as set out under \"The card in the chat\".",
   "One chat keeps the board (the coordinator).": "The chat that makes the board keeps it, and your replies go to that chat.",
   "**Claude says the board can't run here.** The session is missing the claude.ai artifacts connector, or Claude can't write files there.":
     "**Claude says the board can't run here.** The session is missing the tools that make a claude.ai page, or Claude can't write files there.",

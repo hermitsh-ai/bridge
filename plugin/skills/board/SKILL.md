@@ -180,13 +180,13 @@ line asked and nothing else, and is never the yes for any of those.
 
 ## A survey on a line
 
-When a step that needs the person is three or more questions, and this chat has Answers Are In, put them in a survey and mark
-the line with it. Without Answers Are In, leave `survey` out and ask them in your chat, with a line whose `next` says so in a sentence.
+When a step that needs the person is three or more questions, and this chat has Answers Are In (this plugin adds its connector, with the
+tool `ask`), put them in a survey and mark the line with it. Without Answers Are In, leave `survey` out and ask them in your chat, with a line whose `next` says so in a sentence.
 
 **The survey does the explaining, so its line stays short.** Give it a short title ("Your decisions, in one survey"), and in `next` a few words at
 most ("My picks are marked."), or leave `next` out. Never list or sum up the questions on the line. A line with no survey still says its step in a sentence.
 
-- **A survey page**, for questions with pictures and for a page that stays: make it with Answers Are In's survey skill, as a private
+- **A survey page**, for questions with pictures and for a page that stays: make it with Answers Are In's survey skill, a plugin of its own (without it, use a survey in the chat), as a private
   claude.ai page, and put the page's link in the line's `survey` field with `merge`. Only a plain `https://claude.ai/artifact/...` link is shown, and
   only by a page whose head has a `bridge:features` line that names `survey`: on an older page, ask once whether to
   bring it up to date (step 5) before you rely on it. Until then, such a line needs its step in `next`, with the link.

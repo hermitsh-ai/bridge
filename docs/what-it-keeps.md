@@ -38,7 +38,8 @@ a flood of requests or repeated tries to break in.
   Anyone you let interact can send replies, and the board doesn't say who sent them. So titles name the work, not private matters, and a shared board is best kept to people you trust.
 - Drafts you haven't sent (words, ticks and marked answers), which lane is open, the comment thread's id, and which lines and answers the page has shown you are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.
 - The plugin's author receives nothing from the page: no lines, no replies, no usage figures, no requests. The plugin
-  also adds the Bridge connector: when Claude shows the board as a card, its lines pass through the connector, as set out
+  also adds two connectors. When Claude shows a survey, its questions pass through Answers Are In's, which stores none of them
+  ([its privacy page](https://answers.hermitsh.ai/privacy)). When Claude shows the board as a card, its lines pass through Bridge's, as set out
   under "The card in the chat".
 - The hosted connector's feedback form (`/feedback`) is the one place on its site where your words are kept: the kind, the words, an address if one is given, and the time, behind a human check. Your message is kept without your IP address or anything about your browser. Like every request, sending it shows in Cloudflare's log for about a month. What you send is kept for up to a year, then deleted.
 - The card keeps unsent replies (words, and answers you have marked), what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each once it is 30 days old, the next time a card opens in that browser. The sample on Bridge's site also keeps its made-up board as you left it, and what you sent from it, for that tab. Opening the sample in a new tab, or pressing Start again, clears all of this for the sample.
