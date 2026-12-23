@@ -1,0 +1,135 @@
+// node tools/sky.mjs: draws the star chart behind the "On the Bridge" page (site/on-the-bridge.html) again, one drawing for each width of
+// window, so a visitor loads one: site/img/sky-1-wide.svg, -middle and -phone. It needs nothing but Node, and draws the same thing every
+// time. The card's place in each drawing is the page's own: move one and the other must follow. Give a changed drawing a new number.
+import { writeFileSync } from "node:fs";
+const INK = "#151515", RED = "#8a2b22", PAPER = "#f4f0e7", DESK = "#efe9dc", BR = "#857d6c";
+const f = n => String(+n.toFixed(2)), f1 = n => String(+n.toFixed(1));
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const D = Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const SERIF = `font-family="'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif"`, MONO = `font-family="ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,monospace"`;
+
+// many small round dots as one path per size: round-capped strokes of no length
+const dots = (list, col = INK) => { const by = {}; for (const [x, y, r] of list) { const k = f(Math.round(r * 2 / .15) * .15 || .3); (by[k] ||= []).push(`M${f1(x)} ${f1(y)}h0`); }
+  return `<g fill="none" stroke="${col}" stroke-linecap="round">` + Object.entries(by).map(([w, d]) => `<path stroke-width="${w}" d="${d.join("")}"/>`).join("") + `</g>`; };
+
+// ── an engraved globe: every line is a latitude of the sphere, cut as a ribbon that swells with the shade and dies out in the light ──
+const L = (v => { const n = Math.hypot(...v); return v.map(c => c / n); })([-.70, -.66, .06]);
+function globe({ cx, cy, r, step = 2.3, tilt = -34, nod = 26, box, wmax = 1.5, cross = true, ink = RED }) {
+  const cut = (tiltDeg, nodDeg, gap, width) => {
+    const t = tiltDeg * D, n = nodDeg * D, a = [Math.sin(t) * Math.cos(n), -Math.cos(t) * Math.cos(n), Math.sin(n)];
+    let u = [Math.cos(t), Math.sin(t), 0]; const v = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]];
+    let out = ""; const dl = gap / r / D, da = Math.max(1.8, 420 / r); let row = 0;
+    for (let la = -90 + dl; la < 90; la += dl) { const s = Math.sin(la * D), c = Math.cos(la * D), j = row++ % 4; let run = [];
+      const flush = () => { if (run.length > 2) { const A = [], B = []; run.forEach(([x, y, w], i) => { const p = run[Math.max(0, i - 1)], q = run[Math.min(run.length - 1, i + 1)], m = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / m * w / 2, ny = (q[0] - p[0]) / m * w / 2; A.push(f(x + nx) + " " + f(y + ny)); B.push(f(x - nx) + " " + f(y - ny)); }); out += "M" + A.join("L") + "L" + B.reverse().join("L") + "Z"; } run = []; };
+      // start each circle at its hidden side so a visible run is never split
+      const st = Math.atan2(v[2], u[2]) / D + 180;
+      for (let th = st; th <= st + 360; th += da) { const ct = Math.cos(th * D), sn = Math.sin(th * D), N = [0, 1, 2].map(k => s * a[k] + c * (ct * u[k] + sn * v[k])), x = cx + r * N[0], y = cy + r * N[1];
+        const w = N[2] > 0 && x > box[0] && x < box[2] && y > box[1] && y < box[3] ? width(N[0] * L[0] + N[1] * L[1] + N[2] * L[2], la, j) : 0;
+        if (w > .07) run.push([x, y, w]); else flush(); }
+      flush(); }
+    return out; };
+  const band = la => .5 + .5 * Math.sin(la * .31 + 1.1) * Math.sin(la * .127 + .5);        // soft cloud belts
+  const main = cut(tilt, nod, step, (s, la, j) => { const d = 1 - smooth(-.3, 1.05, s); return wmax * (Math.pow(d, 1.15) * (.72 + .2 * band(la)) - [0, .15, .05, .22][j] * (1 - smooth(.12, .5, d))); }); // toward the light every line thins, and three of each four stop early, at different points
+  const x2 = cross ? cut(tilt - 58, nod + 14, step * 1.15, s => { const d = 1 - smooth(-.2, .42, s); return wmax * .62 * d; }) : "";
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${PAPER}"/><path d="${main}" fill="${ink}"/>${x2 ? `<path d="${x2}" fill="#5c1d18"/>` : ""}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${INK}" stroke-width=".75"/>`; }
+
+// ── instruments, drawn as real hardware. each fits a 150 x 76 plate ──
+const T = () => "";   // no words or numbers on the instruments: with them, they could pass for the product's own controls
+const C = (x, y, r, a = "") => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" ${a}/>`;
+const hex = (x, y, r, rot = 0) => { let d = ""; for (let i = 0; i < 6; i++) d += (i ? "L" : "M") + f(x + r * Math.cos((i * 60 + rot) * D)) + " " + f(y + r * Math.sin((i * 60 + rot) * D)); return `<path d="${d}Z"/>`; };
+const lamp = (x, y, r, on) => C(x, y, r + 1.5) + C(x, y, r, `fill="${on === 2 ? RED : on ? BR : DESK}" ${on === 2 ? `fill-opacity=".62"` : ""}`) + `<path d="M${f(x - r * .55)} ${f(y - r * .1)}A${f(r * .6)} ${f(r * .6)} 0 0 1 ${f(x - r * .05)} ${f(y - r * .58)}" stroke="${on ? PAPER : BR}" stroke-width=".6"/>`;
+const toggle = (x, y, up) => { const s = up ? -1 : 1, e = y + s * 8.6; return hex(x, y, 5, 30) + C(x, y, 3.5) + C(x, y, 2) + `<path fill="${PAPER}" d="M${f(x - 1.1)} ${f(y)}L${f(x - 1.9)} ${f(e)}A1.9 1.9 0 0 ${up ? 1 : 0} ${f(x + 1.9)} ${f(e)}L${f(x + 1.1)} ${f(y)}Z"/><path d="M${f(x + .7)} ${f(y + s * 1.5)}L${f(x + 1.1)} ${f(e)}" stroke-width=".9"/>`; };
+const knob = (x, y, deg, n) => { let t = ""; for (let i = 0; i <= 10; i++) { const a = (-225 + i * 27) * D, l = i % 5 ? 1.8 : 3; t += `M${f(x + 13 * Math.cos(a))} ${f(y + 13 * Math.sin(a))}L${f(x + (13 + l) * Math.cos(a))} ${f(y + (13 + l) * Math.sin(a))}`; }
+  let k = ""; for (let i = 0; i < 40; i++) { const a = i * 9 * D; k += `M${f(x + 8.6 * Math.cos(a))} ${f(y + 8.6 * Math.sin(a))}L${f(x + 10.4 * Math.cos(a))} ${f(y + 10.4 * Math.sin(a))}`; }
+  let sh = ""; for (let i = -5; i <= 5; i++) { const o = i * 1.25, h = Math.sqrt(Math.max(0, 49 - o * o)); if (o > .5) sh += `M${f(x + o * .707 - h * .707)} ${f(y + o * .707 + h * .707)}L${f(x + o * .707 + h * .707)} ${f(y + o * .707 - h * .707)}`; }
+  const a = (deg - 90) * D; return `<path d="${t}"/>` + C(x, y, 10.6, `fill="${PAPER}"`) + `<path d="${k}" stroke-width=".55"/>` + C(x, y, 7.6) + C(x, y, 7) + `<path d="${sh}" stroke-width=".35"/><path d="M${f(x + 2.5 * Math.cos(a))} ${f(y + 2.5 * Math.sin(a))}L${f(x + 9.8 * Math.cos(a))} ${f(y + 9.8 * Math.sin(a))}" stroke="${RED}" stroke-width="1.1"/>` + T(x, y + 21.5, n); };
+const gauge = (x, y, r, deg, n) => { let t = ""; for (let i = 0; i <= 20; i++) { const a = (-210 + i * 12) * D, l = i % 5 ? (i % 5 && 1.8) : 3.6; t += `M${f(x + (r - 2) * Math.cos(a))} ${f(y + (r - 2) * Math.sin(a))}L${f(x + (r - 2 - l) * Math.cos(a))} ${f(y + (r - 2 - l) * Math.sin(a))}`; }
+  const a = (deg - 90) * D, p = (q, b) => f(x + q * Math.cos(b)) + " " + f(y + q * Math.sin(b)); return C(x, y, r + 2.6) + C(x, y, r + 1.2, `stroke-width=".35"`) + C(x, y, r, `fill="${PAPER}"`) + `<path d="${t}"/><path d="M${p(1.2, a + 1.57)}L${p(r - 4, a)}L${p(1.2, a - 1.57)}L${p(5, a + Math.PI)}Z" fill="${RED}" stroke="none" opacity=".8"/>` + C(x, y, 2, `fill="${PAPER}"`) + T(x, y + r * .62, n, 3.8); };
+const slider = (x, y, w, p, n) => { let t = ""; for (let i = 0; i <= 20; i++) t += `M${f(x + w * i / 20)} ${f(y - 3.4)}v${i % 5 ? -1.5 : -2.8}`; const k = x + w * p; return T(x - 13, y + 1.6, n) + `<path d="${t}" stroke-width=".45"/><rect x="${f(x - 2)}" y="${f(y - 1.3)}" width="${w + 4}" height="2.6" rx="1.3" fill="${BR}" fill-opacity=".35"/><rect x="${f(k - 4)}" y="${f(y - 4.2)}" width="8" height="8.4" rx="1" fill="${PAPER}"/><path d="M${f(k - 2)} ${f(y - 3)}v6M${f(k + 2)} ${f(y - 3)}v6" stroke-width=".4"/><path d="M${f(k)} ${f(y - 4.2)}v8.4" stroke="${RED}" stroke-width=".8"/>`; };
+const key = (x, y, w, h, s, lit) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8"/><rect x="${x + 1.6}" y="${y + 1}" width="${w - 3.2}" height="${h - 3.4}" rx="1.3" fill="${lit ? BR : PAPER}"/><path d="M${x + .6} ${y + h - .6}l1.4 -1.9M${x + w - .6} ${y + h - .6}l-1.4 -1.9" stroke-width=".4"/>` + T(x + w / 2, y + h / 2 + 1.1, s, 4.4, lit ? `style="fill:${PAPER}"` : "");
+const jack = (x, y, n) => hex(x, y, 4.9) + C(x, y, 3.4) + C(x, y, 1.9, `fill="${BR}"`) + T(x, y + 10, n, 3.9);
+const button = (x, y, n, on) => C(x, y, 6) + C(x, y, 4.6, `fill="${PAPER}"`) + C(x, y, 3.4, on ? `fill="${on === 2 ? RED : BR}" fill-opacity=".6"` : "") + `<path d="M${f(x - 2)} ${f(y - .4)}A2.1 2.1 0 0 1 ${f(x - .2)} ${f(y - 2.1)}" stroke="${PAPER}" stroke-width=".6"/>` + T(x, y + 11.5, n, 4);
+const row = (n, x0, x1, fn) => Array.from({ length: n }, (_, i) => fn(x0 + (x1 - x0) * (n > 1 ? i / (n - 1) : 0), i)).join("");
+const KIT = {
+  bus: p => row(7, 18, 132, (x, i) => button(x, 26, p + (i + 1), i === 4 ? 2 : i % 3 !== 1)) + row(7, 18, 132, (x, i) => button(x, 51, p + (i + 8), i % 4 === 1 ? 0 : 1)),
+  lamps: () => [9, 13, 6, 11].map((n, j) => T(14, 24.5 + j * 12.4, ["I", "II", "III", "IV"][j]) + row(14, 24, 128, (x, i) => lamp(x, 23 + j * 12.4, 2, i < n ? (j === 2 ? 2 : 1) : 0))).join("") + [9, 13, 6, 11].map((n, j) => T(139, 24.5 + j * 12.4, n)).join(""),
+  circuits: b => row(8, 17, 133, (x, i) => { const up = (i + b) % 3 !== 1; return lamp(x, 23, 2.1, up ? (i === 5 ? 2 : 1) : 0) + toggle(x, 45, up) + T(x, 66, i + 1 + b); }),
+  trim: () => [["PITCH", .62], ["ROLL", .48], ["YAW", .33], ["DRIFT", .8]].map(([n, p], i) => slider(36, 24.5 + i * 13, 100, p, n)).join(""),
+  helm: () => gauge(75, 41, 22.5, 28, "TRUE") + knob(26, 38, -40, "I") + knob(124, 38, 60, "II"),
+  keys: () => ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "CLR", "ENT"].map((s, i) => key(13 + (i % 6) * 21, i < 6 ? 19 : 43, 19, 20, s, s === "ENT")).join(""),
+  patch: () => row(8, 17, 133, (x, i) => jack(x, 25, i + 1)) + row(8, 17, 133, (x, i) => jack(x, 50, i + 9)) + `<path d="M50.1 25C50.1 44 99.9 36 99.9 50" stroke="${RED}" stroke-width="1.5" opacity=".75"/><path d="M17 50C17 62 66.7 64 66.7 50" stroke-width="1.4"/>`,
+  dials: () => row(3, 28, 122, (x, i) => gauge(x, 41, 18, [-50, 15, 74][i], ["A", "B", "C"][i])),
+};
+const plate = (x, y, name, body) => `<g transform="translate(${f(x)} ${f(y)})"><path d="M2 78H152V3" stroke-width="1.4" opacity=".45"/><rect width="150" height="76" rx="2.5" fill="${DESK}" stroke-width=".9"/><rect x="2.6" y="2.6" width="144.8" height="70.8" rx="1.4" stroke-width=".35"/>`
+  + [[7, 7, 40], [143, 7, 115], [7, 69, 80], [143, 69, 10]].map(([a, b, r]) => C(a, b, 2.3) + `<path d="M${f(a - 1.7 * Math.cos(r * D))} ${f(b - 1.7 * Math.sin(r * D))}L${f(a + 1.7 * Math.cos(r * D))} ${f(b + 1.7 * Math.sin(r * D))}"/>`).join("") + T(75, 9.6, name, 4.7, `style="letter-spacing:1.5px"`) + body + `</g>`;
+
+// ── a scene ──
+function scene(o) {
+  const { id, W, H, x0, V, extra = [], P, M, title } = o;
+  const curve = ([c, k]) => ({ y: x => c + k * (x - x0) ** 2, d: (dy = 0) => { const s = c + k * x0 * x0; return `0 ${f(s + dy)}Q${W / 2} ${f(s - k * x0 * W + dy)} ${W} ${f(c + k * (W - x0) ** 2 + dy)}`; } });
+  const HEAD = curve(o.head), SILL = curve(o.sill), EDGE = curve(o.edge), boxes = [...V ? [V] : [], ...extra];
+  const sky = (x, y, m = 5) => y > HEAD.y(x) + m && y < SILL.y(x) - m && x > 2 && x < W - 2 && !boxes.some(b => x > b.x - m && x < b.x + b.w + m + 4 && y > b.y - m && y < b.y + b.h + m + 4) && Math.hypot(x - P.cx, y - P.cy) > P.r + 7 && Math.hypot(x - M.x, y - M.y) > M.r + 7;
+  const inTitle = (x, y) => title.some(([a, b, c, d]) => x > a && x < c && y > b && y < d);
+  let S = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ebe5d6"/><stop offset="1" stop-color="#f3efe4"/></linearGradient>
+<pattern id="${id}h" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M.5 0V3" stroke="${INK}" stroke-width=".55"/></pattern>
+<filter id="${id}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+<mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/><g filter="url(#${id}b)">${title.map(([a, b, c, d]) => `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" fill="#000" opacity=".8"/>`).join("")}</g></mask>
+<clipPath id="${id}c"><path d="M0 0L${SILL.d()}V0Z"/></clipPath></defs><rect width="${W}" height="${H}" fill="url(#${id}g)"/>`;
+  // graticule
+  const lab = [], onLab = (x, y) => lab.some(q => Math.abs(q[0] - x) < 15 && Math.abs(q[1] - y) < 8);
+  { const G = o.pole; let g = "", t = ""; const dec = ["+50°", "+40°", "+30°", "+20°", "+10°", "0°", "−10°", "−20°", "−30°", "−40°", "−50°", "−60°"];
+    for (let r = G.r0, i = 0; r <= G.r1; r += G.dr, i++) { g += C(G.x, G.y, r); for (const [x, an] of [[12, "start"], [W - 12, "end"]]) { const y = G.y + Math.sqrt(Math.max(0, r * r - (x - G.x) ** 2)); if (dec[i] && sky(x, y - 4, 9) && !inTitle(an === "end" ? x - 20 : x + 26, y) && !o.stars.some(q => Math.hypot(q[0] - x, q[1] - y) < 34)) lab.push([an === "end" ? x - 11 : x + 11, y - 6]), t += `<text x="${x}" y="${f(y - 3.5)}" text-anchor="${an}">${dec[i]}</text>`; } }
+    for (let a = 10; a <= 170; a += G.da) g += `<path d="M${f(G.x + Math.cos(a * D) * 400)} ${f(G.y + Math.sin(a * D) * 400)}L${f(G.x + Math.cos(a * D) * (G.r1 + 200))} ${f(G.y + Math.sin(a * D) * (G.r1 + 200))}"/>`;
+    S += `<g mask="url(#${id}m)"><g fill="none" stroke="${INK}" stroke-width=".5" opacity=".2">${g}</g></g><g ${SERIF} font-style="italic" font-size="8.5" fill="${INK}" opacity=".6">${t}</g>`; }
+  // dust, field, named stars
+  { const R = rng(11), [ax, ay, bx, by, wd, n] = o.dust, len = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / len, ny = (bx - ax) / len, list = [];
+    for (let i = 0; i < n; i++) { const t = R(), q = (R() + R() + R() + R() - 2) * wd * (.6 + .7 * Math.sin(t * 9 + 1) ** 2), x = ax + (bx - ax) * t + nx * q, y = ay + (by - ay) * t + ny * q; if (sky(x, y) && !inTitle(x, y) && !onLab(x, y)) list.push([x, y, .22 + .36 * R() * R()]); }
+    S += `<g opacity=".72">${dots(list)}</g>`; }
+  { const R = rng(o.seed ?? 5), list = [], near = (x, y) => o.stars.some(s => Math.hypot(x - s[0], y - s[1]) < 20);
+    for (let i = 0; i < o.field; i++) { const x = R() * W, y = R() * H, r = R() ** 4; if (sky(x, y) && !inTitle(x, y) && !near(x, y) && !onLab(x, y)) list.push([x, y, .34 + .75 * r]); }
+    let c = "", t = "", ln = "";
+    for (const [a, b] of o.lines) { const [x1, y1] = o.stars[a], [x2, y2] = o.stars[b], n = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / n, uy = (y2 - y1) / n; ln += `M${f(x1 + ux * 7)} ${f(y1 + uy * 7)}L${f(x2 - ux * 7)} ${f(y2 - uy * 7)}`; }
+    for (const [x, y, m, l, dx, dy] of o.stars) { const a = [0, 7.5, 5, 0][m]; if (a) c += `M${x - a} ${y}h${2 * a}M${x} ${y - a}v${2 * a}`; list.push([x, y, [0, 1.8, 1.4, 1.05][m]]); if (l) t += `<text x="${x + (dx ?? 6)}" y="${y + (dy ?? -5.5)}">${l}</text>`; }
+    S += `<path d="${ln}" fill="none" stroke="${INK}" stroke-width=".5" opacity=".45"/><path d="${c}" fill="none" stroke="${INK}" stroke-width=".5"/>${dots(list)}<g ${SERIF} font-style="italic" font-size="10" fill="${INK}" opacity=".85">${t}</g>`; }
+  // planet and moon
+  S += `<g clip-path="url(#${id}c)">${globe({ ...P, box: [Math.max(0, P.cx - P.r) - 6, 0, W + 6, H] })}${C(P.cx, P.cy, P.r + 5, `fill="none" stroke="${INK}" stroke-width=".4" opacity=".4"`)}</g>` + globe({ cx: M.x, cy: M.y, r: M.r, step: 1.7, wmax: .8, tilt: -20, ink: INK, box: [0, 0, W, H], cross: false });
+  // lintel, slender struts (only ever behind the card), sill, hood, console
+  let lin = ""; for (const [dy, w] of [[-9, .4], [-6.6, .4], [-4.4, .45], [-2.4, .5]]) lin += `<path d="M${HEAD.d(dy)}" stroke-width="${w}"/>`;
+  S += (o.struts || []).map(x => `<rect x="${x - 3.5}" y="0" width="7" height="${f(SILL.y(x))}" fill="${PAPER}" stroke="${INK}" stroke-width=".7"/><path d="M${x + 1.4} 0V${f(SILL.y(x))}" stroke="${INK}" stroke-width=".45"/>`).join("");
+  S += `<path d="M0 0H${W}V${f(HEAD.y(W))}Q${W / 2} ${f(HEAD.y(0) - o.head[1] * x0 * W)} 0 ${f(HEAD.y(0))}Z" fill="${PAPER}"/><g fill="none" stroke="${INK}">${lin}<path d="M${HEAD.d()}" stroke-width="1.2"/></g>`;
+  let hood = ""; for (let k = 1; k < 8; k++) { const s = (k / 8) ** 1.45, mix = curve([o.sill[0] + (o.edge[0] - o.sill[0]) * s, o.sill[1] + (o.edge[1] - o.sill[1]) * s]); hood += `<path d="M${mix.d()}" stroke-width="${f(.35 + .4 * s)}"/>`; }
+  S += `<path d="M${SILL.d()}V${H}H0Z" fill="${PAPER}"/><g fill="none" stroke="${INK}" opacity=".8">${hood}</g><path d="M${SILL.d()}" fill="none" stroke="${INK}" stroke-width="1"/><path d="M${EDGE.d()}V${H}H0Z" fill="${DESK}"/><g fill="none" stroke="${INK}"><path d="M${EDGE.d()}" stroke-width="1.7"/><path d="M${EDGE.d(3.6)}" stroke-width=".5"/></g>`;
+  { let tk = "", nm = ""; const u = o.tick; for (let i = -120; i <= 120; i++) { const x = x0 + i * u; if (x < 4 || x > W - 4) continue; tk += `M${f(x)} ${f(EDGE.y(x) + 3.6)}v${i % 10 === 0 ? 6 : i % 5 === 0 ? 4.4 : 2.6}`; if (i % 10 === 0 && x > 14 && x < W - 14) nm += `<text x="${f(x)}" y="${f(EDGE.y(x) + 15.6)}" text-anchor="middle">${String((i + 360) % 360).padStart(3, "0")}</text>`; }
+    S += `<path d="${tk}" fill="none" stroke="${BR}" stroke-width=".55"/><g ${MONO} font-size="5.2" letter-spacing=".5" fill="${BR}" opacity=".7">${nm}</g>`; }
+  S += `<g fill="none" stroke="${BR}" stroke-width=".6" opacity=".58">` + o.plates.map(([x, dy, name, body]) => plate(x, Math.max(EDGE.y(x), EDGE.y(x + 150)) + dy, name, body)).join("") + `</g>`;
+  // the frame the card sits in
+  for (const b of boxes) { const g = b.g ?? 1; S += `<rect x="${b.x + 5 * g}" y="${b.y + 5 * g}" width="${b.w}" height="${f(b.h)}" fill="${PAPER}"/><rect x="${b.x + 5 * g}" y="${b.y + 5 * g}" width="${b.w}" height="${f(b.h)}" fill="url(#${id}h)" stroke="${INK}" stroke-width=".7"/><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${f(b.h)}" fill="${PAPER}" stroke="${INK}" stroke-width="${1.4 * g}"/><rect x="${b.x + 3.4 * g}" y="${b.y + 3.4 * g}" width="${f(b.w - 6.8 * g)}" height="${f(b.h - 6.8 * g)}" fill="none" stroke="${INK}" stroke-width=".45"/><rect x="${b.x + b.p - .5}" y="${b.y + b.p - .5}" width="${f(b.w - 2 * b.p + 1)}" height="${f(b.h - 2 * b.p + 1)}" fill="none" stroke="${INK}" stroke-width=".7"/>`; }
+  return `<svg class="art ${id}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${S}</svg>`;
+}
+
+const RATIO = 1952 / 2400;
+// wide: 1440 units across
+const cw = 880, cx = 352, cyy = 44, x0 = cx + cw / 2, WH = 936;
+const names = [["BUS A", KIT.bus("A")], ["DIALS", KIT.dials()], ["LAMPS", KIT.lamps()], ["CIRCUITS", KIT.circuits(0)], ["TRIM", KIT.trim()], ["HELM", KIT.helm()], ["KEYS", KIT.keys()], ["CIRCUITS", KIT.circuits(8)], ["PATCH", KIT.patch()], ["BUS B", KIT.bus("B")]];
+const wide = scene({ id: "w", W: 1440, H: WH, x0, head: [19, -.000012], sill: [777, .00003], edge: [794, .00005], V: { x: cx - 9, y: cyy - 9, w: cw + 18, h: cw * RATIO + 18, p: 9 },
+  P: { cx: 1482, cy: 742, r: 216, step: 2 }, M: { x: 1318, y: 330, r: 17 }, title: [[22, 56, 330, 122], [18, 146, 322, 230], [24, 226, 336, 520]], struts: [x0 - 300, x0 + 300], pole: { x: 560, y: -700, r0: 780, r1: 1620, dr: 120, da: 8 }, dust: [-20, 800, 700, -60, 90, 6500], field: 1500, tick: 8.2,
+  stars: [[70, 537, 1, "α"], [166, 555, 2, "β", -11, 13], [262, 532, 2, "γ"], [292, 585, 2, "δ"], [146, 598, 3], [58, 629, 2, "ε", -11, 13], [226, 647, 1, "ζ"], [116, 683, 2], [296, 701, 3, "η"], [66, 738, 2], [206, 752, 3, "θ", -12, 4],
+    [1286, 74, 2, "λ"], [1352, 128, 3], [1408, 70, 2], [1296, 208, 1, "μ", -13, 13], [1376, 252, 2, "ν"], [1400, 372, 2, "ξ"], [1284, 440, 3], [1338, 412, 3]],
+  lines: [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [6, 7], [7, 9], [6, 8], [8, 10], [11, 12], [12, 13], [12, 14], [14, 15], [15, 16], [16, 18], [18, 17]],
+  plates: names.map((n, i) => [x0 - 75 + (i - 5) * 157, 23, ...n]) });
+// phone: 390 units across
+const PHONE = [1098, 3222], pw = 362, px = 14, py = 532, ph = pw * PHONE[1] / PHONE[0], SL = Math.round(py + ph + 118), PHH = SL + 118;
+const phone = scene({ id: "p", W: 390, H: PHH, x0: 195, head: [14, -.00006], sill: [SL, .00016], edge: [SL + 12, .0003], V: { x: px - 6, y: py - 6, w: pw + 12, h: ph + 12, p: 6, g: .6 },
+  P: { cx: 322, cy: SL + 74, r: 150, step: 2 }, M: { x: 350, y: 186, r: 12 }, title: [[4, 44, 326, 106], [2, 134, 318, 218], [4, 222, 386, 520]], pole: { x: 130, y: -500, r0: 560, r1: 2480, dr: 120, da: 8 }, dust: [-20, SL + 10, 420, SL - 110, 60, 1100], field: 1650, tick: 7, seed: 9,
+  stars: [[352, 52, 2, "α"], [366, 112, 3], [330, 140, 2, "β", -13, 12], [34, SL - 88, 1, "γ"], [96, SL - 58, 2, "δ", 8, 10], [150, SL - 92, 3], [196, SL - 70, 2, "ζ"]], lines: [[0, 1], [1, 2], [3, 4], [4, 5], [5, 6]],
+  plates: [["TRIM", KIT.trim()], ["HELM", KIT.helm()], ["KEYS", KIT.keys()]].map((n, i) => [120 + (i - 1) * 157, 24, ...n]) });
+
+// between the two, a tablet or a pane beside a chat: 720 units across, the computer card whole under the words
+const mw = 688, mx = 16, my = 298, MH = 1118;
+const middle = scene({ id: "m", W: 720, H: MH, x0: 360, head: [16, -.00003], sill: [992, .00006], edge: [1006, .0001], V: { x: mx - 7, y: my - 7, w: mw + 14, h: mw * RATIO + 14, p: 7, g: .75 },
+  P: { cx: 636, cy: 1034, r: 142, step: 2 }, M: { x: 340, y: 186, r: 12 }, title: [[20, 40, 316, 106], [20, 100, 84, 124], [16, 122, 306, 208], [360, 40, 704, 286]], pole: { x: 240, y: -560, r0: 620, r1: 1700, dr: 120, da: 8 }, dust: [-20, 996, 520, 866, 60, 1500], field: 1300, tick: 7.4, seed: 7,
+  stars: [[336, 52, 2, "α"], [346, 112, 3], [44, 904, 1, "γ"], [124, 938, 2, "δ", 8, 10], [206, 898, 2, "ε"], [292, 944, 3], [376, 904, 2, "ζ"], [452, 934, 3]], lines: [[0, 1], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]],
+  plates: [["CIRCUITS", KIT.circuits(0)], ["TRIM", KIT.trim()], ["HELM", KIT.helm()], ["KEYS", KIT.keys()], ["CIRCUITS", KIT.circuits(8)]].map((n, i) => [285 + (i - 2) * 157, 23, ...n]) });
+
+for (const [name, svg] of [["wide", wide], ["middle", middle], ["phone", phone]]) writeFileSync(new URL(`../site/img/sky-1-${name}.svg`, import.meta.url), svg.replace(/^<svg class="[^"]*"/, "<svg").replace(' aria-hidden="true"', ""));
+console.log("wrote site/img/sky-1-wide.svg, -middle and -phone");

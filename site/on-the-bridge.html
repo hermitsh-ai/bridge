@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On the Bridge: see what needs you, and who&rsquo;s on the rest</title>
+<meta name="description" content="Ask Claude where things stand, and get one board: what needs you first, then who is on the rest. Click through a made-up one, then add Bridge to Claude.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="canonical" href="{{ORIGIN}}/on-the-bridge">
+<meta property="og:title" content="On the Bridge: see what needs you, and who&rsquo;s on the rest">
+<meta name="twitter:title" content="On the Bridge: see what needs you, and who&rsquo;s on the rest">
+<meta property="og:description" content="Ask Claude where things stand, and get one board: what needs you first, then who is on the rest. Click through a made-up one, then add Bridge to Claude.">
+<meta property="og:url" content="{{ORIGIN}}/on-the-bridge">
+<meta property="og:image" content="{{ORIGIN}}/img/og-main-4.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Bridge. See what&rsquo;s waiting on you, and who&rsquo;s on the rest. Beside the words, a whole board with made-up content.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* One open sky, drawn like a star chart, with the real card in front of it and the console below. Each width has its own drawing
+   (tools/sky.mjs), so only one loads. --u is one unit of the drawing: words, card and drawing scale together. The page is always
+   light, as a printed chart is, and has no script. The pictures of the card are made by tools/on-the-bridge.mjs. */
+:root{--s:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--m:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;--paper:#f4f0e7;--ink:#151515;--soft:#4d483e;--red:#8a2b22;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);container-type:inline-size;font-family:var(--s)}
+.scene{position:relative;overflow:hidden;--u:calc(100cqw/1440);height:calc(936*var(--u));background:#efe9dc}
+.art,.art img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.card img{display:block;width:100%;height:auto}
+.card{position:absolute;display:block;left:calc(352*var(--u));top:calc(44*var(--u));width:calc(880*var(--u))}
+.words{position:absolute;left:calc(40*var(--u));top:calc(62*var(--u));width:calc(296*var(--u))}
+h1{margin:0;font-weight:400;font-size:calc(45*var(--u));line-height:1;letter-spacing:-.005em;white-space:nowrap}
+.words i{display:block;width:calc(34*var(--u));height:1px;margin:calc(19*var(--u)) 0 calc(15*var(--u));background:var(--ink)}
+.lead{margin:0;font-size:calc(17*var(--u));line-height:1.5}
+.how{margin:calc(12*var(--u)) 0 calc(17*var(--u));font-size:max(12px,calc(14*var(--u)));line-height:1.5;color:#2e2b25}
+.go{margin:0;display:flex;flex-wrap:wrap;gap:calc(9*var(--u))}
+.go a{display:inline-block;padding:calc(10*var(--u)) calc(13*var(--u)) calc(9*var(--u));border:max(1px,calc(1.2*var(--u))) solid var(--ink);background:var(--paper);color:var(--ink);font-size:calc(16*var(--u));line-height:1.2;text-decoration:none;white-space:nowrap}
+.go a:first-child,.go a:hover{background:var(--ink);color:var(--paper)}
+.go a:first-child:hover{background:var(--red);border-color:var(--red)}
+a:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.small{margin:calc(11*var(--u)) 0 0;font-size:max(11.5px,calc(12.5*var(--u)));line-height:1.5;color:#3b372f}
+.band{background:#efe9dc;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);box-shadow:inset 0 4px 0 #f4f0e7,inset 0 5px 0 rgba(21,21,21,.35),inset 0 -4px 0 #f4f0e7,inset 0 -5px 0 rgba(21,21,21,.35)}
+.one{padding-top:52px;padding-bottom:56px}
+.one>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 72px;margin-top:26px;align-items:start}
+.one h3{margin:0 0 10px;font:500 12px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.said{padding-bottom:26px;margin-bottom:26px;border-bottom:1px solid rgba(21,21,21,.3)}
+.said p{margin:0;font-size:26px;line-height:1.36}
+.used ul{margin:0;padding:0;list-style:none}
+.used li{padding:0 0 13px;margin:0 0 13px;border-bottom:1px solid rgba(21,21,21,.16);font-size:18px;line-height:1.48}
+.used li:last-child{border:0;margin:0}
+.used b{font-weight:600}
+.one h3.later{margin:12px 0 8px;padding-top:24px;border-top:1px solid rgba(21,21,21,.3)}
+.again{margin:0 0 12px;font-size:18px;line-height:1.48}
+.gets img{display:block;width:100%;height:auto;border:1.4px solid var(--ink);padding:4px;background:var(--paper);box-shadow:5px 5px 0 rgba(21,21,21,.16)}
+.note{margin:14px 0 0;font-size:14.5px;font-style:italic;color:var(--soft)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:28px;padding-right:28px}
+h2{margin:0;font-weight:400;font-size:30px;line-height:1.15}
+.day{padding-top:48px;padding-bottom:52px}
+.few{display:none!important}
+.day>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 56px;margin-top:26px;align-items:start}
+.day h3,.lane b{margin:0 0 10px;font:500 12px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.got{margin:0;padding:0;list-style:none}
+.got li{padding:9px 0;border-bottom:1px solid rgba(21,21,21,.14);font-size:16.5px;line-height:1.4}
+.got li>span{display:block;font:500 11.5px/1.4 var(--m);letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
+.ask{margin:14px 0 0;font-size:16.5px;line-height:1.45;font-style:italic}
+.lane{border-top:1px solid var(--red)}
+.day h3.you{color:var(--red)}
+.lane p{margin:0;padding:10px 12px 9px 14px;background:rgba(138,43,34,.07);border-left:2px solid var(--red);border-bottom:1px solid rgba(21,21,21,.14);font-size:17.5px;font-weight:600;line-height:1.35}
+.lane p>span{display:block;font:500 11.5px/1.5 var(--m);letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
+.day h3.next{margin:20px 0 0;padding-bottom:7px;border-bottom:1px solid var(--ink);color:var(--ink)}
+.got.tight li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:baseline;padding:8px 0}
+.got.tight em{grid-column:1/-1;font-size:15px;color:var(--soft)}
+.qa{padding-top:50px;padding-bottom:58px;position:relative}
+.qa::before{content:"";position:absolute;left:28px;right:28px;top:0;border-top:1px solid rgba(21,21,21,.25)}
+.qa dt svg{margin:0 9px 0 0;vertical-align:-1px}
+.qa dd a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+.qa dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 44px;margin:26px 0 0}
+.qa dt{font-size:18.5px;line-height:1.3;font-weight:600}
+.qa dd{margin:6px 0 0;font-size:16px;line-height:1.5;color:#2e2b25}
+footer{padding:14px 20px 16px;border-top:1.5px solid var(--ink);text-align:center;font-size:13px;line-height:1.5;color:var(--soft)}
+footer p{margin:0 0 4px}
+footer a{color:inherit}
+.end{display:flex;flex-wrap:wrap;gap:10px;margin:38px 0 0}
+.end a{padding:12px 17px 11px;border:1.2px solid var(--ink);color:var(--ink);font-size:17px;line-height:1.2;text-decoration:none}
+.end a:first-child,.end a:hover{background:var(--ink);color:var(--paper)}
+.end a:first-child:hover{background:var(--red);border-color:var(--red)}
+@media (min-width:600px) and (max-width:1099px){
+.scene{--u:calc(100cqw/720);height:calc(1118*var(--u))}
+.card{left:calc(16*var(--u));top:calc(298*var(--u));width:calc(688*var(--u))}
+.words{display:grid;grid-template-columns:calc(322*var(--u)) 1fr;gap:0 calc(24*var(--u));left:calc(32*var(--u));top:calc(44*var(--u));width:calc(672*var(--u))}
+.how{margin-top:calc(4*var(--u));margin-bottom:calc(13*var(--u));font-size:calc(13.5*var(--u))}
+.go a{font-size:calc(14.5*var(--u));padding:calc(9*var(--u)) calc(11*var(--u)) calc(8*var(--u))}
+.small{font-size:calc(12*var(--u));margin-top:calc(9*var(--u))}
+.qa dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+.one>div{gap:0 44px}
+.said p{font-size:22px}
+}
+@media (max-width:599px){
+.scene{--u:calc(100cqw/390);height:calc(1830*var(--u))}
+.card{left:calc(14*var(--u));top:calc(532*var(--u));width:calc(362*var(--u))}
+.words{left:calc(22*var(--u));top:calc(50*var(--u));width:calc(350*var(--u))}
+h1{font-size:calc(48*var(--u))}
+.lead{font-size:calc(18*var(--u))}
+.how{margin:calc(11*var(--u)) 0 calc(15*var(--u));font-size:calc(15.5*var(--u));line-height:1.45}
+.go{gap:calc(8*var(--u))}
+.go a{padding:calc(14*var(--u)) calc(11.5*var(--u)) calc(13*var(--u));font-size:calc(15.6*var(--u))}
+.small{font-size:calc(14*var(--u));line-height:1.45}
+.wrap{padding-left:22px;padding-right:22px}
+.more{display:none!important}
+.few{display:inline!important}
+.qa::before{left:22px;right:22px}
+h2{font-size:27px}
+.day{padding-top:36px;padding-bottom:38px}
+.day>div,.qa dl,.one>div{grid-template-columns:minmax(0,1fr)}
+.one{padding-top:38px;padding-bottom:40px}
+.one>div{gap:26px 0}
+.left{display:contents}
+.said{order:1;margin:0;padding-bottom:22px}
+.used{order:2}
+.gets{order:3}
+.after{order:4}
+.one h3.later{margin-top:0;padding-top:0;border:0}
+.said p{font-size:21px}
+.used li,.again{font-size:16.5px}
+.one h3.later{margin-bottom:8px}
+.day section+section{margin-top:32px}
+.qa{padding-top:38px;padding-bottom:44px}
+.qa dl{gap:22px 0}
+footer{padding:14px 22px 22px;text-align:left}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="scene">
+<picture class="art"><source media="(max-width:599px)" srcset="/img/sky-1-phone.svg"><source media="(max-width:1099px)" srcset="/img/sky-1-middle.svg"><img src="/img/sky-1-wide.svg" alt=""></picture>
+<div class="words"><div><h1>On the Bridge</h1><i></i><p class="lead">Ask Claude where things stand.<br>You get one board: what needs you,<br>then who is on the rest.</p></div>
+<div><p class="how">Tell Claude what&rsquo;s going on, or ask in a chat that already knows. &ldquo;Who&rdquo; can be a person, a place or another Claude chat.</p><p class="go"><a href="/preview?from=tour{{AND_VIA}}">Click through a sample board</a><a href="/add{{VIA}}" target="_blank" rel="noopener">Add Bridge to Claude</a></p><p class="small">Free, and you need a Claude account. Made by hermitsh, a small studio. Bridge sees only the board Claude sends it, and stores none of it. Everything shown here is made up.</p></div></div>
+<picture class="card"><source media="(max-width:599px)" srcset="/img/phone-3-light.png" width="1098" height="3222"><img src="/img/main-3-light.png" srcset="/img/main-3-light.png 1040w, /img/main-3-light-2x.png 2080w" sizes="(min-width: 1100px) 61.2vw, 95.6vw" width="1040" height="846" alt="A Bridge board for a made-up spring newsletter, in six lanes. Needs you has four items, with &ldquo;Pick a logo for the newsletter&rdquo; first and open for a reply. Working now has 15, Waiting on has 4, Queued has 4, Runs on its own has 6 and Done has 30."></picture>
+</div>
+<div class="band"><section class="day wrap"><h2>The same morning, before and after</h2><div>
+<section><h3>As it reaches you</h3><ul class="got"><li><span>Design chat</span>The three logos are done and in the folder. I&rsquo;ve started on the map of the new paths too. Which logo should I use?</li><li><span>Maya</span>The lead story is coming along. First draft by tomorrow noon, then I&rsquo;ll finish the gardener.</li><li><span>The printer, by email</span>Thanks for the order. Both paper samples are at the library desk. Tell us which one by Thursday and we&rsquo;ll hold your slot.</li><li class="more"><span>Sam</span>Went through the events list. All fine but two dates, so I&rsquo;m ringing round.</li><li class="more"><span>Omar</span>The bakery&rsquo;s advert is in. The café is asking about the back page again. The bakery had it last time.</li><li><span>The school</span>The sports day results will be with you by Wednesday. Sorry for the wait.</li><li class="more"><span>Mailing chat</span>Everything is ready on my side. The mail service wants a sign-in that I can&rsquo;t do.</li></ul><p class="ask"><span class="more">Four of these need something from you. Which four?</span><span class="few">Two of these need something from you. Which two?</span></p></section>
+<section><h3 class="you">On the board: needs you, <span class="more">4</span><span class="few">2</span></h3><div class="lane"><p>Pick a logo for the newsletter<span>due Friday · Design chat</span></p><p class="more">Sign in to the mail service<span>do in chat · Mailing chat</span></p><p>Choose the paper for the cover<span>due Thursday · Printer</span></p><p class="more">Say whether the café&rsquo;s back-page offer can run in this issue<span>Omar</span></p></div><h3 class="next">Working now, <span class="more">2</span><span class="few">1</span></h3><ul class="got tight"><li>Draft the lead story<span>Maya</span></li><li class="more">Check the dates in the events list<span>Sam</span></li></ul><h3 class="next">Waiting on, 1</h3><ul class="got tight"><li>Put in the sports day results<span>Tom</span><em>on the school, who promised them by Wednesday</em></li></ul></section>
+</div></section></div>
+<section class="one wrap"><h2>One sentence is enough</h2><div>
+<div class="left"><div class="said"><h3>You type, in Claude</h3><p>&ldquo;Make me a board for my house move: the movers are booked for the 14th, I need to sign the new lease, Sam is packing the kitchen this week.&rdquo;</p></div>
+<div class="used"><h3>Claude uses</h3><ul><li><b>Here, only that sentence.</b> Nothing is connected.</li><li><b>In a longer chat,</b> what was already said in it.</li><li><b>With your email or calendar connected to Claude,</b> what it finds there too. Claude reads them. Bridge doesn&rsquo;t.</li></ul></div><div class="after"><h3 class="later">Later</h3><p class="again">The board is a snapshot, so it doesn&rsquo;t change by itself. Ask &ldquo;where are we?&rdquo; and Claude shows it again, with what is new or has moved marked.</p><p class="again">With three things to keep track of, you could do without it. With thirty, it puts what needs you first.</p></div></div>
+<div class="gets"><h3>You get</h3><img src="/img/move-1-light.png" width="1260" height="1923" loading="lazy" alt="A small Bridge board for a house move. One thing needs you: sign the new lease. Sam is packing the kitchen, this week. The movers are waiting on the 14th."><p class="note">An example board, written for this page and shown on the real card. Claude&rsquo;s may differ.</p></div>
+</div></section>
+<section class="qa wrap"><h2>Before you add it</h2><dl><div><dt><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M1 10h18M10 1v18" stroke="#151515" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#151515"/></svg>Can Bridge read my email?</dt><dd>No. It can&rsquo;t read your email, your chats or your files. Claude does the reading, and only what you&rsquo;ve connected to Claude. Bridge sees the board Claude sends it, and stores none of it.</dd></div><div><dt><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M1 10h18M10 1v18" stroke="#151515" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#151515"/></svg>How does it know what the others are doing?</dt><dd>It doesn&rsquo;t, unless Claude does. If Maya&rsquo;s message is in this chat, or in something you&rsquo;ve connected, it can become a line. If not, tell Claude. The others don&rsquo;t need Bridge, or a Claude account.</dd></div><div><dt><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M1 10h18M10 1v18" stroke="#151515" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#151515"/></svg>How does it know what is new or moved?</dt><dd>Where the chat app allows it, the card leaves a note in your own browser of which lane each line was in, and compares. Bridge&rsquo;s server stores nothing from your board.</dd></div><div><dt><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M1 10h18M10 1v18" stroke="#151515" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#151515"/></svg>Can I have a board that stays?</dt><dd>Yes. The card in the chat is a snapshot. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Bridge&rsquo;s plugin</a> keeps the board as a private page in your own claude.ai account. It needs an app where Claude can write files, such as Claude Code. Several of your Claude chats can report to it, and you reply to them all in one place.</dd></div><div><dt><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M1 10h18M10 1v18" stroke="#151515" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#151515"/></svg>What happens when I add it?</dt><dd>Bridge&rsquo;s page in Claude&rsquo;s connectors directory opens. Sign in if it asks, add it, then press Connect if you see it. On a phone, use the browser for this, not the Claude app. On a Team or Enterprise plan, an owner adds it first. You can remove it in Claude at any time.</dd></div><div><dt><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M1 10h18M10 1v18" stroke="#151515" stroke-width="1"/><circle cx="10" cy="10" r="3" fill="#151515"/></svg>Who makes it?</dt><dd>hermitsh, a small studio (Woods LLC). It&rsquo;s new and in beta, and <a href="https://github.com/hermitsh-ai/bridge">the source is on GitHub</a>.</dd></div></dl><p class="end"><a href="/preview?from=tour{{AND_VIA}}">Click through a sample board</a><a href="/add{{VIA}}" target="_blank" rel="noopener">Add Bridge to Claude</a></p></section>
+</main>
+<footer>
+<p><a href="/{{VIA}}">Bridge</a> · <a href="/help{{VIA}}">Help</a> · <a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a> · <a href="/feedback">Feedback</a> · <a href="https://github.com/hermitsh-ai/bridge">Source</a> · <a href="https://hermitsh.ai/">More from hermitsh</a></p>
+<p>© 2026 Woods LLC. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
+</footer>
+</body>
+</html>

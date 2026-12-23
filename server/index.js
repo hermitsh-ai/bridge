@@ -9,6 +9,7 @@ import llms from "../site/llms.txt";
 import feedback from "../site/feedback.html";
 import privacy from "../site/privacy.html";
 import help from "../site/help.html";
+import onTheBridge from "../site/on-the-bridge.html";
 import favicon from "../site/favicon.ico";
 import favicon32 from "../site/favicon-32.png";
 import touchIcon from "../site/apple-touch-icon.png";
@@ -32,6 +33,11 @@ import loop5Light from "../site/img/loop-5-light.gif";
 import loop5Dark from "../site/img/loop-5-dark.gif";
 import still5Light from "../site/img/loop-5-still-light.png";
 import still5Dark from "../site/img/loop-5-still-dark.png";
+import phone3Light from "../site/img/phone-3-light.png";
+import move1Light from "../site/img/move-1-light.png";
+import sky1Wide from "../site/img/sky-1-wide.svg";
+import sky1Middle from "../site/img/sky-1-middle.svg";
+import sky1Phone from "../site/img/sky-1-phone.svg";
 import dirBoard from "../docs/img/main-light.png";
 import dirWhatMoved from "../directory/live/2-what-moved.png";
 import dirDarkReply from "../directory/live/4-dark-reply.png";
@@ -48,6 +54,7 @@ import { handle } from "./mcp.js";
 
 const files = {
   "/help": { body: help, type: "text/html; charset=utf-8" },
+  "/on-the-bridge": { body: onTheBridge, type: "text/html; charset=utf-8", step: "tour" },
   "/favicon.ico": { body: favicon, type: "image/x-icon" },
   "/favicon-32.png": { body: favicon32, type: "image/png" },
   "/apple-touch-icon.png": { body: touchIcon, type: "image/png" },
@@ -71,6 +78,11 @@ const files = {
   "/img/loop-5-dark.gif": { body: loop5Dark, type: "image/gif" },
   "/img/loop-5-still-light.png": { body: still5Light, type: "image/png" },
   "/img/loop-5-still-dark.png": { body: still5Dark, type: "image/png" },
+  "/img/phone-3-light.png": { body: phone3Light, type: "image/png" },
+  "/img/move-1-light.png": { body: move1Light, type: "image/png" },
+  "/img/sky-1-wide.svg": { body: sky1Wide, type: "image/svg+xml" },
+  "/img/sky-1-middle.svg": { body: sky1Middle, type: "image/svg+xml" },
+  "/img/sky-1-phone.svg": { body: sky1Phone, type: "image/svg+xml" },
   "/img/directory/board.png": { body: dirBoard, type: "image/png" },
   "/img/directory/what-moved.png": { body: dirWhatMoved, type: "image/png" },
   "/img/directory/dark-reply.png": { body: dirDarkReply, type: "image/png" },

@@ -7,7 +7,7 @@
 - `plugin/`: the plugin, which is the skill, the board page's template and `.mcp.json`. It is all that gets installed.
 - `card/` and `server/`: the Bridge connector, a Cloudflare Worker. `server/rpc.js` is shared, byte for byte, with
   Answers Are In.
-- `site/`: the connector's own pages (the landing page, help, privacy, feedback, `llms.txt`), its icons, and in `site/img/`
+- `site/`: the connector's own pages (the landing page, "On the Bridge", help, privacy, feedback, `llms.txt`), its icons, and in `site/img/`
   the pictures the landing page shows and its link preview.
   `server/files.mjs` lists the further pages and pictures the site serves, such as `/help`.
 - `directory/`: the pack for Claude's Connectors Directory.
@@ -15,6 +15,9 @@
 - `tools/pictures.mjs`: makes `docs/img/`, the landing page's own pictures in `site/img/`, and its link preview again, from
   made-up content. It needs Edge or Chrome and
   nothing else, and takes several minutes. Deploy the Worker again after anything in `site/` changes.
+- `tools/sky.mjs` and `tools/on-the-bridge.mjs`: make the "On the Bridge" page's drawing, one for each width of window, and its
+  two pictures of the card again. The drawing needs nothing but Node. `tools/page-fit.mjs` checks
+  that the page's words stay clear of the card at every width.
 - `tools/icons.mjs`: makes `site/favicon.ico` (16, 32 and 48 pixels), `site/favicon-32.png` and
   `site/apple-touch-icon.png` (180) again from `site/logo.svg`, through the same headless browser. At 16 pixels the lines are
   drawn heavier so they don't fade; everything else is the logo as it is.

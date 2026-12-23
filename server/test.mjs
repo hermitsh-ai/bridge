@@ -535,10 +535,24 @@ steps.length = 0;
   const preview = await page("/preview?via=itch");
   assert.ok(preview.includes('href="/?via=itch#add"') && preview.includes('href="/?via=itch"'), "the preview passes the label back to the main page, and from there to Add");
   assert.equal(preview.split('href="/add/tried?via=itch"').length, 3, "and on to both of its Add buttons after a finished try");
+  const chart = await page("/on-the-bridge?via=itch");
+  for (const link of ['href="/add?via=itch"', 'href="/preview?from=tour&amp;via=itch"', 'href="/help?via=itch"', 'href="/?via=itch"']) assert.ok(chart.includes(link), "On the Bridge links " + link);
+  assert.doesNotMatch(chart, /href="\/(add|preview|help)?["#]/, "every link there to the main page, Add, the preview and help carries the label");
+  assert.doesNotMatch(chart, /href="\/(start|privacy|feedback|mcp)\?/, "only those carry it");
+  assert.ok(front.includes('href="/on-the-bridge?via=itch"'), "and the main page passes it there");
+  // Visits to it are counted, and so is the preview opened from it; anything else after from= is an ordinary visit, and is not kept
+  const own = { headers: { referer: "https://bridge.hermitsh.ai/on-the-bridge" } };
+  assert.deepEqual(await counted("/on-the-bridge?via=itch"), [["tour", "direct", "itch"]], "a visit to On the Bridge");
+  assert.deepEqual(await counted("/on-the-bridge", { headers: { "user-agent": "Googlebot/2.1" } }), [], "but not a crawler's");
+  assert.deepEqual(await counted("/preview?from=tour&via=itch", own), [["preview-tour", "bridge.hermitsh.ai", "itch"]], "the preview opened from there");
+  for (const q of ["?from=", "?from=Tour", "?from=someone@example.com", "?from=x&from=tour"]) assert.deepEqual(await counted("/preview" + q), [["preview", "direct", "none"]], "/preview" + q);
+  assert.equal(await page("/preview?from=tour"), await page("/preview"), "and it is the same page");
+  assert.deepEqual(FILES.filter(([, , , step]) => step), [["/on-the-bridge", "site/on-the-bridge.html", "text/html; charset=utf-8", "tour"]], "no other further page or picture is counted");
+  for (const [name, text] of [["privacy", file("../site/privacy.html")], ["what-it-keeps", file("../docs/what-it-keeps.md")]]) assert.ok(text.includes("the On the Bridge page, the card") && text.includes("preview (and whether that was from On the Bridge), the privacy page"), name + " names both");
   // Landing, then help, then Add: the press still has the label
   assert.deepEqual(await counted("/add?via=itch", { headers: { referer: "https://bridge.hermitsh.ai/help?via=itch" } }), [["add", "bridge.hermitsh.ai", "itch"]], "a press from help counts the label and the site's name only");
   // No label, or one not on the list: the pages are as they were, and nothing typed is in them
-  for (const p of ["/", "/help", "/preview"]) {
+  for (const p of ["/", "/help", "/preview", "/on-the-bridge"]) {
     const plain = await page(p);
     assert.ok(!plain.includes("via="), p + " without a label has none in its links");
     for (const junk of ["<script>alert(1)</script>", "someone@example.com", "x".repeat(5000), "constructor", "ITCH-ish", "none"]) {
@@ -1182,10 +1196,15 @@ const SITE_PICTURES = {
   "main-3-dark.png": "c23aff7f0d0a04341d3db91ed4fb6266f55d98c29adf91bf88759811a75df690",
   "main-3-light-2x.png": "380e023607067f8d0fa4953a39e2b830e32d03ad197b50be292c740816f1aaea",
   "main-3-light.png": "bb13baa6d80a2dc213e24ca93cb7186ece18908e0bd57975eac9147d8691c68b",
+  "move-1-light.png": "04d3ed1425030936f640c665871fec7d34ed1443d4b101d25ef81b8ad541deda",
   "og-main-2.png": "2c92d39ba1ee51c894b98c5c88ff6a0a050ed6720a9be3d5a0bc1518e6aefd89",
   "og-main-3.png": "c9f213918f8744e40ccdc5c7de8d3c620737d852c2e790c1aebf4bda5823c8a2",
   "og-main-4.png": "266d789b15972c86bb5d73f09c25a07eeb673dc388356a6c14b5dffc608adf36",
-  "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff"
+  "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff",
+  "phone-3-light.png": "bf5695cb0e6b838f931499ff966ea117886c3cf567904b83fabcdde90d8b611a",
+  "sky-1-middle.svg": "00efedd908dbdf324bdc58d458ad70ced0722358e220e7f2e1bf426b26294e04",
+  "sky-1-phone.svg": "4673ac621413e9404adfff81530fb4ac0eed5d159afea68eefca1a14e762b29d",
+  "sky-1-wide.svg": "0562e766f896f1d26d67681c4934e6b9885c44ce881c8dda32da3bf5fb78b3ec"
 };
 for (const [dir, lockList] of [["../site/img/", SITE_PICTURES]]) for (const f of readdirSync(new URL(dir, import.meta.url))) {
   const sum = createHash("sha256").update(readFileSync(new URL(dir + f, import.meta.url))).digest("hex");
@@ -1237,7 +1256,7 @@ const replaced = {
   "With the optional connector, the same board also appears as a card inside the chat.": "The plugin also adds the Bridge connector, so the same board can appear as a card inside the chat.",
   // The counted steps name the button as the new page does
   "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude; pressing Open Claude with this message; Claude connecting; and a board being shown.":
-    "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the card's preview, the privacy page or the feedback form; pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.",
+    "**Counts:** to see where newcomers stop, hermitsh counts these steps on the hosted connector: opening its main page, the On the Bridge page, the card's preview (and whether that was from On the Bridge), the privacy page or the feedback form; pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.",
   // Claude's connectors page, where Anthropic's help now sends people, in place of "Settings, then Connectors"
   "It needs the claude.ai artifacts connector, which is the connector that lets Claude make and keep pages on claude.ai; connect it in Claude under Settings, then Connectors.":
     "Connect it in Claude: in a browser, open https://claude.ai/customize/connectors; in the desktop app, choose Customize, then Connectors.",
@@ -1412,10 +1431,10 @@ assert.equal((await handle(new Request("https://x.test/help", { method: "POST" }
 // server/index.js serves the same files as server/files.mjs lists, at the same addresses
 {
   const index = file("index.js");
-  for (const [path, source, type] of FILES) {
+  for (const [path, source, type, step] of FILES) {
     const name = index.match(new RegExp(`import (\\w+) from "\\.\\./${source.replaceAll(".", "\\.")}";`))?.[1];
     assert.ok(name, "server/index.js imports " + source);
-    assert.ok(index.includes(`"${path}": { body: ${name}, type: "${type}" }`), "server/index.js serves " + source + " at " + path);
+    assert.ok(index.includes(`"${path}": { body: ${name}, type: "${type}"${step ? `, step: "${step}"` : ""} }`), "server/index.js serves " + source + " at " + path);
   }
   assert.equal((index.match(/^  "\/[^"]*": \{ body:/gm) || []).length, FILES.length, "server/index.js serves only what server/files.mjs lists");
 }
@@ -1501,7 +1520,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
   // the same board in the demo, full screen
   assert.ok(page.includes('<figure class="board edge"><a href="/preview#full"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/main-3-dark.png 1040w, /img/main-3-dark-2x.png 2080w"') && page.includes('<img src="/img/main-3-light.png" srcset="/img/main-3-light.png 1040w, /img/main-3-light-2x.png 2080w"') && page.includes('width="1040" height="846" alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved."') && file("../README.md").includes('alt="A Bridge card, full screen, for a made-up spring newsletter. Four things need you, and the first is open: pick a logo, due Friday, no change since Monday, with the step to take and a box to reply. Fifteen things are being worked on, four are waiting on something and say on what, four are queued, six run on their own and thirty are done, across twelve people, places and Claude chats. Since you last saw it: 2 new, 2 moved."'), "landing: the whole board, on the card, with the README's words");
   assert.ok(page.indexOf('class="board edge"') < page.indexOf("<ol>") && page.indexOf("Add to Claude</a>") < page.indexOf('class="board edge"'), "landing: the board comes after the button and before the steps");
-  assert.ok(page.includes('<figcaption>Made-up content. <a href="/preview#full">Try this board here first</a>.</figcaption>'), "landing: the board's caption");
+  assert.ok(page.includes('<figcaption><a href="/preview#full">Try this made-up board</a> · <a href="/on-the-bridge">Before and after</a></figcaption>'), "landing: the board's caption");
   // Lower, a line that says where a board that lasts between chats comes from, and links to it
   assert.ok(page.indexOf('<p class="page-pic">') > page.indexOf("</ol>") && page.includes('<p class="page-pic">Want a board that lasts between chats? Bridge&rsquo;s plugin keeps one as a page in your own claude.ai account. <a href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">How to get it</a></p>'), "landing: the way to the board page, lower");
   assert.ok(!page.includes("/img/board-2-"), "landing: the board page's picture is in the README and docs, not here");
@@ -1534,6 +1553,42 @@ for (const [name, page] of [["landing", front], ["/help", await (await go("/help
 assert.ok(privacyPage.includes("pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown.") && keeps.includes("pressing Add to Claude, and whether that was at the end of a finished try of the card; pressing the link to add it as a custom connector; opening Claude with the first message; Claude connecting; and a board being shown."), "the counted steps, by the pages' names");
 assert.ok(privacyPage.includes("It is not sold, or given to anyone this page doesn&rsquo;t name."), "privacy: the feedback is given to no one it doesn't name");
 // ── try-it page ──
+// ── On the Bridge: one busy morning before and after the card, under a star chart. It has no script, and its own pictures ──
+{
+  const r = await get("/on-the-bridge"), page = await r.text(), source = file("../site/on-the-bridge.html");
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type"), /^text\/html/);
+  assert.equal(r.headers.get("content-security-policy"), (await get("/privacy")).headers.get("content-security-policy"), "On the Bridge: the pages' own policy");
+  assert.ok(!page.includes("{{") && !/<script|\son\w+=|javascript:/i.test(source), "On the Bridge: filled in, and no script");
+  assert.ok((await (await get("/sitemap.xml")).text()).includes("<loc>https://x.test/on-the-bridge</loc>"), "the sitemap lists it");
+  assert.ok(page.includes('<link rel="canonical" href="https://x.test/on-the-bridge">') && page.includes('<meta property="og:url" content="https://x.test/on-the-bridge">'), "On the Bridge: its own address");
+  assert.ok(file("../site/llms.txt").includes("{{ORIGIN}}/on-the-bridge"), "llms.txt lists it");
+  // Only the site's own pictures, each one served, and one drawing for each width of window
+  const asked = [...page.matchAll(/(?:src|srcset)="([^"]+)"/g)].flatMap(m => m[1].split(", ").map(u => u.split(" ")[0]));
+  for (const u of asked) assert.equal((await get(u)).status, 200, "On the Bridge shows " + u);
+  assert.deepEqual(asked.filter(u => u.endsWith(".svg")), ["/img/sky-1-phone.svg", "/img/sky-1-middle.svg", "/img/sky-1-wide.svg"], "On the Bridge: the three drawings");
+  // A drawing is an image and nothing more: no script, no link, nothing from outside, and no style that its own policy would refuse
+  for (const n of ["wide", "middle", "phone"]) {
+    const svg = file(`../site/img/sky-1-${n}.svg`);
+    assert.ok(!/<script|<foreignObject|<image|<a[\s>]|<style|\sstyle=|\son\w+=|javascript:|data:/i.test(svg), "sky-1-" + n + ": only a drawing");
+    assert.deepEqual([...svg.matchAll(/(?:href|url)\s*[=(]\s*["']?([^"')\s]+)/g)].map(m => m[1]).filter(u => !u.startsWith("#")), [], "sky-1-" + n + ": nothing from outside");
+  }
+  // Try first, add second, at the top and again after the answers
+  const two = '<a href="/preview?from=tour">Click through a sample board</a><a href="/add" target="_blank" rel="noopener">Add Bridge to Claude</a>';
+  assert.equal(page.split(two).length, 3, "On the Bridge: the two links, twice");
+  // The example is the made-up board's own: every line on it is on the card in the picture, in the lane it is said to be in
+  const board = (() => { const w = {}; new Function("window", file("../card/preview-data.js"))(w); return w.PREVIEW.board; })(), flatPage = page.replaceAll("&rsquo;", "'");
+  for (const [title, lane, team] of [["Pick a logo for the newsletter", "you", "Design chat"], ["Sign in to the mail service", "you", "Mailing chat"], ["Choose the paper for the cover", "you", "Printer"], ["Say whether the café's back-page offer can run in this issue", "you", "Omar"], ["Draft the lead story", "now", "Maya"], ["Check the dates in the events list", "now", "Sam"], ["Put in the sports day results", "wait", "Tom"]]) {
+    assert.ok(board.items.some(it => it.title === title && it.lane === lane && it.team === team) && flatPage.includes(title), "On the Bridge: " + title);
+  }
+  const count = lane => board.items.filter(it => it.lane === lane).length;
+  assert.ok(page.includes(`Needs you has four items, with &ldquo;Pick a logo for the newsletter&rdquo; first and open for a reply. Working now has ${count("now")}, Waiting on has ${count("wait")}, Queued has ${count("next")}, Runs on its own has ${count("auto")} and Done has ${count("done")}.`) && count("you") === 4, "On the Bridge: the picture's words count the board");
+  // What it says about what Bridge sees, what the browser keeps, and who made it
+  for (const bit of ["Free, and you need a Claude account. Made by hermitsh, a small studio. Bridge sees only the board Claude sends it, and stores none of it. Everything shown here is made up.", "Claude reads them. Bridge doesn&rsquo;t.", "Bridge&rsquo;s server stores nothing from your board.", "An example board, written for this page and shown on the real card. Claude&rsquo;s may differ.", "what was already said in it.", "it puts what needs you first.", "Where the chat app allows it, the card leaves a note in your own browser of which lane each line was in, and compares.", "It needs an app where Claude can write files, such as Claude Code.", "The board is a snapshot, so it doesn&rsquo;t change by itself.",
+    "On a Team or Enterprise plan, an owner adds it first.", "An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.", '<a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a>', "© 2026 Woods LLC."]) assert.ok(page.includes(bit), "On the Bridge: " + bit);
+  const said = page.replace(/<style[\s\S]*?<\/style>/, " ").replace(/<[^>]+>/g, " ");
+  for (const bad of [/keeps nothing/i, /no logs/i, /no tracking/i, /\bwe\b|\bour\b/i, /official|partner|powered by|™|®/i]) assert.ok(!bad.test(said.replace("we&rsquo;ll hold your slot", "").replace("where are we?", "")), "On the Bridge never says " + bad);
+}
 // /preview, where every post links, shows the card and nothing else: no stand-in chat, no tools, nothing for developers.
 // After Send it shows the board again by itself, as Claude would: each line that needed you and got a reply is done, and
 // the headline counts down. The stand-in chat with its tools is at /preview?bench, which nothing links to and the
