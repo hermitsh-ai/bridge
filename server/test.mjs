@@ -349,30 +349,30 @@ assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", 
 const home = await (await get("/")).text();
 assert.ok(!home.includes("{{"), "the landing page is filled in");
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
-// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-10.png
+// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-11.png
 for (const p of ["/og.png", "/img/og-board.png"]) assert.equal((await get(p)).status, 404, p + " is no longer served");
 // The picture link previews show now: the whole board, 1280 by 640, under 1 MB, one of the site's own pictures, saying
-// "Made-up content" beside the address. The ones before it, og-main.png to og-main-9.png, still answer, unchanged, for
+// "Made-up content" beside the address. The ones before it, og-main.png to og-main-10.png, still answer, unchanged, for
 // previews already shared.
-for (const p of ["/img/og-main.png", "/img/og-main-2.png", "/img/og-main-3.png", "/img/og-main-4.png", "/img/og-main-5.png", "/img/og-main-6.png", "/img/og-main-7.png", "/img/og-main-8.png", "/img/og-main-9.png"]) assert.equal((await get(p)).status, 200, p + ", a previous link preview, is still served");
+for (const p of ["/img/og-main.png", "/img/og-main-2.png", "/img/og-main-3.png", "/img/og-main-4.png", "/img/og-main-5.png", "/img/og-main-6.png", "/img/og-main-7.png", "/img/og-main-8.png", "/img/og-main-9.png", "/img/og-main-10.png"]) assert.equal((await get(p)).status, 200, p + ", a previous link preview, is still served");
 assert.ok(file("../tools/social.html").includes('<img src="../site/img/whole-2-2x.png" alt="">'), "the link preview shows the front page's whole board");
 assert.ok(file("../tools/social.html").includes('<span class="site">bridge.hermitsh.ai</span><span class="made">Made-up content</span></p>'), "the card says Made-up content after the address");
 {
-  const now = await get("/img/og-main-10.png"), bytes = Buffer.from(await now.arrayBuffer());
+  const now = await get("/img/og-main-11.png"), bytes = Buffer.from(await now.arrayBuffer());
   assert.equal(now.status, 200);
   assert.equal(now.headers.get("content-type"), "image/png");
   assert.equal(now.headers.get("content-security-policy"), "default-src 'none'");
-  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-10.png", import.meta.url))), "it is site/img/og-main-10.png");
+  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-11.png", import.meta.url))), "it is site/img/og-main-11.png");
   assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1280, 640]);
   assert.ok(bytes.length < 1024 * 1024, "under 1 MB");
 }
-for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-10.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
+for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-11.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
 // The demo, where posts link, has the same link preview, filled in
 {
   const demo = await (await get("/preview")).text();
   assert.ok(!demo.includes("{{"), "/preview is filled in");
-  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-10.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
+  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-11.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
     assert.ok(demo.includes(tag), "/preview: " + tag);
 }
 // Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
@@ -864,7 +864,7 @@ for (const line of ["<title>Bridge: everything your Claude chat is running for y
   `<meta property="og:description" content="${TRUE} Free.">`,
   `"description": "${TRUE} Free."`,
   // on the page itself, in fewer words: whom to ask, and what the board can show
-  '<p class="lead">Ask the Claude chat that runs the work. The board shows what that chat knows.</p>']) assert.ok(front.includes(line), "landing: " + line);
+  `<p class="lead">One Claude chat makes the board.<br>What it doesn't know isn't on it.</p>`]) assert.ok(front.includes(line), "landing: " + line);
 assert.ok(flat(front.match(/<h1>([\s\S]*?)<\/h1>/)[1].replaceAll("&nbsp;", " ")) === "Everything your Claude chat is running for you, in front of you at once.", "landing: the first sentence");
 assert.ok(file("../README.md").includes("**Everything your Claude chat is running for you, in front of you at once.** " + TRUE), "README: the same sentence, with what keeps it true");
 for (const old of ["live status board", "Claude keeps", "kept by Claude", "keeps no board.", "Free, no account"]) assert.ok(!front.includes(old), "landing still says: " + old);
@@ -1327,6 +1327,7 @@ const SITE_PICTURES = {
   "og-main-8.png": "aab74066c873d66510e612408331748103b3aa0a967fe8be20b0f0b1b00f3a62",
   "og-main-9.png": "1ca541a4608ee725ab8879362a72bb49e7c784f629e82b846b050d65707894eb",
   "og-main-10.png": "15a7cb5711a3c1c4fd54f9f9eb91e6c9764fde0a7582a8fb904eb97165679178",
+  "og-main-11.png": "2f4c65e95d36cb37a1009733a0cb928cf914eeabd375ba4d0512f6f436c757ce",
   "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff",
   "page-1-light.png": "3af14f87b99a144e2af0c3e7cd06dea798d11235cd26cc9d93564329b510d05c",
   "page-2-light.png": "7c012b0dfd4b20dea1d5ef6d4c170424e9f4ac9ca7048853f2320257a4ef69f3",
@@ -1688,7 +1689,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     // /preview shows the card by itself now; the stand-in chat moved to /preview?bench
     "See the card first, in a stand-in chat with a made-up board.": "See the card first, with a made-up board.",
     "What needs you, and who is on the rest.": "Everything your Claude chat is running for you, in front of you at once.",
-    "One board for any project, made by Claude.": "Ask the Claude chat that runs the work.",
+    "One board for any project, made by Claude.": "One Claude chat makes the board.",
     "Every piece of work is one line, with who is on it: a person, a team, or another Claude chat.": "Everything else is one line: who is on it, and where it stands.",
     "What needs you comes first.": "What needs you comes first, with the step to take.",
     "Ask where things stand and it appears in your chat.": "Later, in any chat where Claude knows the work, ask \"where are we?\".",

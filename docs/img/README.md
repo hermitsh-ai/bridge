@@ -56,7 +56,7 @@ board, in a window 1,200 wide, at the page's own type size, with the same line o
 
 The site has its own pictures in `site/img/`, served at `/img/`. The front page opens with the whole board at once: the card full
 screen with every lane but Done open, as it opens in a window 1,600 wide (`whole-2.png`, `whole-2-2x.png`, 1240 x 585 and 2480 x 1170), and for a phone in a window
-1,200 wide, nearly square (`whole-2-phone.png`, 1800 x 1533), all made with `node tools/whole-board.mjs`. It stands on the glass of a
+1,200 wide, nearly square (`whole-2-phone.png`, 1800 x 1533), all made with `node tools/whole-board.mjs`. It stands solid in front of a
 starship's window: the great planet (`globe-2.svg`) and the stars (`sky-4-stars.svg`) beyond, the window's upper edge (`lintel-1.svg`), and an instrument panel below (`console-3.svg`), all
 drawn by `tools/sky.mjs`, the same at every width. The struts are the page's own styles. `node tools/planet-picture.mjs` puts board and planet
 in one picture for other pages and posts (`planet-3.png`, 2080 x 1213, and `planet-3-phone.png`, 1074 x 1152). "On the Bridge" shows the board nearer, with one line open
@@ -78,11 +78,11 @@ The loop has five frames over about eight seconds, holds the last for two second
 the top of the card, complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
 only `.gif` for moving pictures, and lets a reader stop them or follow the computer's reduced-motion setting.
 
-The link-preview card is `site/img/og-main-10.png` (1280 x 640), made from `tools/social.html` with `ONLY=og`, after
+The link-preview card is `site/img/og-main-11.png` (1280 x 640), made from `tools/social.html` with `ONLY=og`, after
 `tools/whole-board.mjs`: the front page's first screen. Beside the address it says "Made-up content", since a link preview travels without the
-page's caption. The Worker serves it at `/img/og-main-10.png`, and the landing page and `/preview` name it as their
+page's caption. The Worker serves it at `/img/og-main-11.png`, and the landing page and `/preview` name it as their
 `og:image`. The ones before it, `og-main.png` and `og-main-2.png` (the board before Waiting on and Queued), and `og-main-3.png` to
-`og-main-9.png`, are still served unchanged, for previews already shared.
+`og-main-10.png`, are still served unchanged, for previews already shared.
 The same file is meant for the repository's social preview, which is set by hand on GitHub's settings page. Its alt
 text: Bridge. Everything your Claude chat is running for you, in front of you at once. Below the words, a whole board with made-up content, in front of a great red planet. The link previews before it (`/og.png`, `/img/og-board.png`) are no longer served.
 

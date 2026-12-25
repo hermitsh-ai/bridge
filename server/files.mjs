@@ -78,6 +78,7 @@ export const FILES = [
   ["/img/planet-3-phone.png", "site/img/planet-3-phone.png", "image/png"],
   ["/img/og-main-9.png", "site/img/og-main-9.png", "image/png"],
   ["/img/og-main-10.png", "site/img/og-main-10.png", "image/png"],
+  ["/img/og-main-11.png", "site/img/og-main-11.png", "image/png"],
   ["/img/sky-5-phone.svg", "site/img/sky-5-phone.svg", "image/svg+xml"],
   ["/img/lamp-1-off.svg", "site/img/lamp-1-off.svg", "image/svg+xml"],
   ["/img/lamp-1-lit.svg", "site/img/lamp-1-lit.svg", "image/svg+xml"],

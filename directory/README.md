@@ -224,7 +224,7 @@ Not sent. It needs the owner's yes:
 
 - **The first words.** The front page now opens with "Everything your Claude chat is running for you, in front of you at once." It is never said without the
   lines under it: "Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that
-  chat knows." If the listing takes it, it takes both. On the page itself the lines are shorter: "Ask the Claude chat that runs the work. The board shows what that chat knows."
+  chat knows." If the listing takes it, it takes both. On the page itself the lines are shorter: "One Claude chat makes the board. What it doesn't know isn't on it."
 - **What the card does** gains one thing: a line that is one decision can show its answers, up to four, with Claude's pick marked. It goes into the chat
   as a reply does.
 - **Compliance, financial transactions.** The answer makes the same promise. Replace it with: "None. It moves no money,
