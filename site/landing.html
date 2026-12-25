@@ -125,7 +125,7 @@ h1{font-size:30px}
 </div>
 <section class="say wrap">
 <div><h2><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a>, then say:</h2><p class="msg" id="msg">Show me a Bridge board: everything you and your agents are on, with what needs me first.</p><button class="copy" type="button" data-copy="msg">Copy</button><p class="only-phone">Use your browser, not the Claude app.</p><p>No agents? <a href="/start" target="_blank" rel="noopener">Start with your week</a>. Stuck? <a href="/help{{VIA}}#no-board">Help</a>.</p></div>
-<figure class="loop" data-moving="gif" style="--shape:1008/1260"><picture hidden><img data-src="/img/loop-7-still-light.png" width="1008" height="1260" alt="A board; then one of its lines, open, with three answers and Claude&rsquo;s pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."></picture><noscript><img loading="lazy" src="/img/loop-7-still-light.png" width="1008" height="1260" alt="A board; then one of its lines, open, with three answers and Claude&rsquo;s pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."></noscript><div class="under-loop"><span>Made-up.</span><button type="button" hidden>Pause</button></div></figure>
+<figure class="loop" data-moving="gif" style="--shape:1008/1260"><picture><img src="/img/loop-7-still-light.png" loading="lazy" width="1008" height="1260" alt="A board; then one of its lines, open, with three answers and Claude&rsquo;s pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."></picture><div class="under-loop"><span>Made-up.</span><button type="button" hidden>Pause</button></div></figure>
 </section>
 <div class="band"><section class="lasting wrap"><div><h2>The board page</h2><p>A private page that lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>
 <picture><img src="/img/page-2-light.png" loading="lazy" width="2400" height="2002" alt="The board page in a browser: when it last changed, what is new since you last looked, a box to tell the coordinating chat something, and what needs you, each line with a tick, and the other lanes beside it."></picture></section></div>
@@ -140,13 +140,9 @@ h1{font-size:30px}
 if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent))) document.documentElement.classList.add("phone");
 for (const b of document.querySelectorAll("[data-copy]")) b.addEventListener("click", async () => { const m = document.getElementById(b.dataset.copy);
   try { await navigator.clipboard.writeText(m.textContent); b.textContent = "Copied"; } catch (e) { const r = document.createRange(); r.selectNodeContents(m); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected"; } setTimeout(() => { b.textContent = "Copy"; }, 2500); });
-// The loop: its still loads only when it nears the screen, then it moves once on screen, with a button to stop it. It stays
-// still for anyone who asked for less motion or less data. Without scripts, the still in <noscript> shows instead.
-for (const f of document.querySelectorAll(".loop")) { const b = f.querySelector("button"), parts = f.querySelectorAll("source,img"), v = f.querySelector("video"); b.hidden = false;
-  f.querySelector("picture").hidden = false;
-  const load = () => { for (const p of parts) { const k = p.tagName === "IMG" ? "src" : "srcset"; if (!p.getAttribute(k) && p.dataset[k]) p.setAttribute(k, p.dataset[k]); } };
-  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); load(); } }, { rootMargin: "200px 0px" }).observe(f);
-  const show = on => { load(); for (const p of parts) { const k = p.tagName === "IMG" ? "src" : "srcset"; p[k] = p.getAttribute(k).replace(/(-still)?-(light|dark)\.\w+$/, (_, s, t) => on ? "-" + t + "." + f.dataset.moving : "-still-" + t + ".png"); } if (v) on ? v.play().catch(() => show(false)) : v.pause(); b.textContent = on ? "Pause" : "Play"; f.on = on; };
+// The loop: a still, which moves once on screen, with a button to stop it. It stays still for anyone who asked for less motion or less data.
+for (const f of document.querySelectorAll(".loop")) { const b = f.querySelector("button"), i = f.querySelector("img"); b.hidden = false;
+  const show = on => { i.src = i.getAttribute("src").replace(/(-still)?-light\.\w+$/, on ? "-light." + f.dataset.moving : "-still-light.png"); b.textContent = on ? "Pause" : "Play"; f.on = on; };
   b.addEventListener("click", () => { f.asked = true; show(!f.on); }); b.textContent = "Play";
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection && navigator.connection.saveData)) new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); if (!f.asked) show(true); } }, { threshold: .4 }).observe(f); }
 </script>
