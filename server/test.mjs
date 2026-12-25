@@ -894,7 +894,7 @@ for (const line of ["<title>Bridge: everything your Claude chat is running for y
   `<meta property="og:description" content="${TRUE} Free.">`,
   `"description": "${TRUE} Free."`,
   // on the page itself, in fewer words: whom to ask, and what the board can show
-  `<p class="lead">One Claude chat makes the board.<br>What it doesn't know isn't on it.</p>`]) assert.ok(front.includes(line), "landing: " + line);
+  `<p class="lead">One Claude chat makes the board, from&nbsp;what it&nbsp;knows.</p>`]) assert.ok(front.includes(line), "landing: " + line);
 assert.ok(flat(front.match(/<h1>([\s\S]*?)<\/h1>/)[1].replaceAll("&nbsp;", " ")) === "Everything your Claude chat is running for you, in front of you at once.", "landing: the first sentence");
 assert.ok(file("../README.md").includes("**Everything your Claude chat is running for you, in front of you at once.** " + TRUE), "README: the same sentence, with what keeps it true");
 for (const old of ["live status board", "Claude keeps", "kept by Claude", "keeps no board.", "Free, no account"]) assert.ok(!front.includes(old), "landing still says: " + old);
@@ -1319,6 +1319,7 @@ const PICTURES = {
 const SITE_PICTURES = {
   "console-2.svg": "014dd47a2335b528afcd90be4c0af4c3596e736d105a19d83896c54a8a31c114",
   "console-3.svg": "81f787fd3fed74371815590d23cb270dac2f943e1cbb71cf6461510889c7b472",
+  "console-4-phone.svg": "da99efb97843491dfd7bbbc6febbaa1f9db0a7761e9eab8cfe283ccf61b2b64f",
   "globe-1.svg": "ceb91a6d269e5fa2aa9120c737f570011188da8dd9bec2c79d6f68d1bc7e3ad9",
   "globe-2.svg": "c8e89b9d4dbe7725dbd5a37f66c7aa420cadbffe40075451d6826e348642fddd",
   "lamp-1-lit.svg": "971679109e51f8d82507bbd96ad2213ecf8f4d9d1de1d0847ef686c93fe7c51f",
@@ -1719,7 +1720,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     // /preview shows the card by itself now; the stand-in chat moved to /preview?bench
     "See the card first, in a stand-in chat with a made-up board.": "See the card first, with a made-up board.",
     "What needs you, and who is on the rest.": "Everything your Claude chat is running for you, in front of you at once.",
-    "One board for any project, made by Claude.": "One Claude chat makes the board.",
+    "One board for any project, made by Claude.": "One Claude chat makes the board, from what it knows.",
     "Every piece of work is one line, with who is on it: a person, a team, or another Claude chat.": "Everything else is one line: who is on it, and where it stands.",
     "What needs you comes first.": "What needs you comes first, with the step to take.",
     "Ask where things stand and it appears in your chat.": "Later, in any chat where Claude knows the work, ask \"where are we?\".",
@@ -1795,7 +1796,7 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   assert.ok(!page.includes("/add/custom") && !page.includes('<svg class="draw"'), "landing: no straight link to the custom route, and no drawing of the add dialog's buttons");
   // The whole board, first, on the glass of the ship's window: the card full screen, the site's own picture, its size set; a tap opens the same board in
   // the demo, full screen. Its words count the made-up board
-  assert.ok(page.includes('<div class="window">\n<img class="globe" src="/img/globe-2.svg" width="876" height="876" alt=""><div class="struts" aria-hidden="true">') && ["sky-4-stars", "lintel-1", "console-3"].every(n => page.includes(`url("/img/${n}.svg")`)), "landing: the ship's window, the planet and the stars beyond it, and the console");
+  assert.ok(page.includes('<div class="window">\n<img class="globe" src="/img/globe-2.svg" width="876" height="876" alt=""><div class="struts" aria-hidden="true">') && ["sky-4-stars", "lintel-1", "console-3", "console-4-phone"].every(n => page.includes(`url("/img/${n}.svg")`)), "landing: the ship's window, the planet and the stars beyond it, and the console");
   // The panel is scenery: nothing on it stands for a line on the board, and none of it is in the page's own words
   assert.ok(!/lamp-1|class="lamps"/.test(page) && page.includes('<div class="console"><p class="small">'), "landing: the panel is only a drawing");
   const WHOLE_ALT = BOARD_ALT.replace(/Needs you has four lines.*$/, `Every lane is in view: Needs you has ${lane("you")} lines, Working now has ${lane("now")}, Waiting on has ${lane("wait")} and says on what, Queued has ${lane("next")}, Runs on its own has ${lane("auto")} and Done has ${lane("done")}.`);
@@ -1915,7 +1916,7 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   for (const u of asked) assert.equal((await get(u)).status, 200, "On the Bridge shows " + u);
   assert.deepEqual(asked.filter(u => u.endsWith(".svg")), ["/img/sky-5-phone.svg", "/img/sky-1-middle.svg", "/img/sky-1-wide.svg", "/img/slips-2-stack.svg", "/img/slips-2-side.svg"], "On the Bridge: its drawings");
   // A drawing is an image and nothing more: no script, no link, nothing from outside, and no style that its own policy would refuse
-  for (const n of ["sky-1-wide", "sky-1-middle", "sky-5-phone", "sky-3-stars", "globe-1", "sky-4-stars", "globe-2", "lintel-1", "console-2", "console-3", "lamp-1-off", "lamp-1-lit", "slips-2-side", "slips-2-stack"]) {
+  for (const n of ["sky-1-wide", "sky-1-middle", "sky-5-phone", "sky-3-stars", "globe-1", "sky-4-stars", "globe-2", "lintel-1", "console-2", "console-3", "console-4-phone", "lamp-1-off", "lamp-1-lit", "slips-2-side", "slips-2-stack"]) {
     const svg = file(`../site/img/${n}.svg`);
     assert.ok(!/<script|<foreignObject|<image|<a[\s>]|<style|\sstyle=|\son\w+=|javascript:|data:/i.test(svg), n + ": only a drawing");
     assert.deepEqual([...svg.matchAll(/(?:href|url)\s*[=(]\s*["']?([^"')\s]+)/g)].map(m => m[1]).filter(u => !u.startsWith("#")), [], n + ": nothing from outside");

@@ -65,6 +65,7 @@ import globe2 from "../site/img/globe-2.svg";
 import lintel1 from "../site/img/lintel-1.svg";
 import console2 from "../site/img/console-2.svg";
 import console3 from "../site/img/console-3.svg";
+import console4phone from "../site/img/console-4-phone.svg";
 import pMain6Light from "../site/img/main-6-light.png";
 import pMain6Light2x from "../site/img/main-6-light-2x.png";
 import pLoop7Light from "../site/img/loop-7-light.gif";
@@ -169,6 +170,7 @@ const files = {
   "/img/lintel-1.svg": { body: lintel1, type: "image/svg+xml" },
   "/img/console-2.svg": { body: console2, type: "image/svg+xml" },
   "/img/console-3.svg": { body: console3, type: "image/svg+xml" },
+  "/img/console-4-phone.svg": { body: console4phone, type: "image/svg+xml" },
   "/img/main-6-light.png": { body: pMain6Light, type: "image/png" },
   "/img/main-6-light-2x.png": { body: pMain6Light2x, type: "image/png" },
   "/img/loop-7-light.gif": { body: pLoop7Light, type: "image/gif" },

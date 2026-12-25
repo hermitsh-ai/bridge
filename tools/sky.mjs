@@ -114,8 +114,9 @@ function scene(o) {
 }
 
 // ── the instrument panel: plates 50 high, packed edge to edge along the sill's bend, in the chart's own ink ──
-function panel() {
-  engraved = true; const R = rng(41), W = 1920, HP = 50, H = 118, bend = x => .000012 * (x - W / 2) ** 2, GR = "#6a6252";
+// narrow: 390 across, for a phone, with whole plates only, so that a window as wide as it cuts none in two
+function panel(narrow) {
+  engraved = true; const R = rng(41), W = narrow ? 390 : 1920, HP = 50, H = 118, bend = x => .000012 * (x - W / 2) ** 2, GR = "#6a6252";
   const txt = (x, y, s, z = 2.9, a = "middle") => `<text x="${f(x)}" y="${f(y)}" font-size="${z}" text-anchor="${a}">${s}</text>`, line = d => `<path d="${d}"/>`;
   const ticks = (x, y, r, n, a0, a1, long, l0 = 1.3, l1 = 2.4) => { let d = ""; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * D, l = i % long ? l0 : l1; d += `M${f(x + r * Math.cos(a))} ${f(y + r * Math.sin(a))}L${f(x + (r - l) * Math.cos(a))} ${f(y + (r - l) * Math.sin(a))}`; } return line(d); };
   // the shade on the lower right of anything round
@@ -145,7 +146,7 @@ function panel() {
     placard: () => { let o = ""; for (let j = 0; j < 9; j++) o += txt(5, 12.6 + j * 3.9, Array.from({ length: 4 }, () => pick(WORDS)).join(" ").slice(0, 17), 2.3, "start"); return [36, "CHECK", o]; } };
   // a plate from the other console at two thirds of its size
   const old = (body, name) => [100, "", `<g transform="scale(.667)">${T(75, 9.6, name, 4.7)}${body}</g>`];
-  const rows = [
+  const rows = narrow ? [[P.toggles(6, "PUMPS"), P.big("THRUST", 48), P.counters(), P.tapes(4, "TRIM"), P.orbit(), P.rose(), P.big("RANGE", -62)]] : [
     [P.breakers(12, 3, "CIRCUIT BREAKERS"), P.dials(3, ["VOLTS", "AMPS", "FREQ"]), P.toggles(9, "LIGHTING"), P.tapes(5, "TANKS"), old(KIT.patch(), "PATCH"), P.legends(5, 5, "STATUS"), P.knobs(3, "INTERCOM"), P.dials(2, ["PRESS", "TEMP"]), P.chart(), P.toggles(8, "PUMPS"), P.big("THRUST", 48), P.counters(), P.tapes(4, "TRIM"), P.orbit(), P.rose(), P.big("RANGE", -62), old(KIT.keys(), "ENTRY"), P.legends(4, 5, "CAUTION"), P.dials(2, ["FLOW", "LEVEL"]), P.toggles(10, "BUS TIE"), P.knobs(2, "RADAR"), P.placard(), old(KIT.trim(), "TRIM"), P.breakers(9, 3, "HEATERS"), P.dials(3, ["CABIN", "SUIT", "O2"]), P.grille(44), P.tapes(5, "COOLANT"), P.toggles(7, "VENTS"), P.big("ALT", 105), P.legends(5, 5, "DOCKING"), P.breakers(10, 3, "AUX POWER")]];
   let out = "";
   // each row is as wide as the drawing, so that on a wider screen it goes on without a seam
@@ -202,6 +203,7 @@ const front = {
   // the instrument panel under the window, 1920 across and shown from the middle: a row of plates, small and close, as on an engraving of a real one. It is
   // scenery: no part of it stands for anything on the board
   "console-3": panel(),
+  "console-4-phone": panel(true),
   // the console before it, 1920 across and shown from the middle
   "console-2": scene({ id: "K", W: 1920, H: 116, x0: 960, head: [-60, 0], sill: [2, .000007], edge: [14, .000012], P: { cx: -900, cy: -900, r: 1, step: 2 }, M: { x: -900, y: -900, r: 1 }, title: [], pole: { x: 0, y: -9000, r0: 10, r1: 9, dr: 1, da: 200 }, dust: [0, 0, 1, 1, 1, 0], field: 0, tick: 8.2, stars: [], lines: [], plates: [...names, ...names.slice(1, 4)].map((n, i) => [960 - 75 + (i - 6) * 157, 20, ...n]) })
 };
@@ -260,7 +262,7 @@ const stack = morning({ id: "t", W: 346, size: 15, small: 10.5, h: 53, stars: 19
 
 for (const [name, svg] of [["1-wide", wide], ["1-middle", middle], ["5-phone", phone], ["4-stars", front.stars]]) writeFileSync(new URL(`../site/img/sky-${name}.svg`, import.meta.url), svg.replace(/^<svg class="[^"]*"/, "<svg").replace(' aria-hidden="true"', ""));
 writeFileSync(new URL("../site/img/globe-2.svg", import.meta.url), front.globe);
-for (const n of ["console-2", "console-3", "lintel-1", "lamp-1-off", "lamp-1-lit"]) writeFileSync(new URL(`../site/img/${n}.svg`, import.meta.url), front[n]);
-console.log("wrote site/img/sky-1-wide.svg, sky-1-middle.svg and sky-5-phone.svg, and the front page's sky-4-stars.svg, globe-2.svg, console-2.svg, console-3.svg, lintel-1.svg, lamp-1-off.svg and lamp-1-lit.svg");
+for (const n of ["console-2", "console-3", "console-4-phone", "lintel-1", "lamp-1-off", "lamp-1-lit"]) writeFileSync(new URL(`../site/img/${n}.svg`, import.meta.url), front[n]);
+console.log("wrote site/img/sky-1-wide.svg, sky-1-middle.svg and sky-5-phone.svg, and the front page's sky-4-stars.svg, globe-2.svg, console-2.svg, console-3.svg, console-4-phone.svg, lintel-1.svg, lamp-1-off.svg and lamp-1-lit.svg");
 for (const [name, svg] of [["side", side], ["stack", stack]]) writeFileSync(new URL(`../site/img/slips-2-${name}.svg`, import.meta.url), svg);
 console.log("wrote site/img/slips-2-side.svg and -stack");
