@@ -1597,7 +1597,7 @@ assert.ok(file("../plugin/skills/board/SKILL.md").includes("never tell the perso
     "To remove it, open your connectors in Claude and choose Bridge, or the name you gave it. Open its three-dot menu, choose Remove, and confirm.",
     "Not in the phone app yet? Sign out of the app and in again.", "When you send a reply, Claude is told to handle it, and to show the board again if it changed.",
     "If Claude knows of no work to show, it is told to ask what you mean, not to make lines up.", "In a new chat, send one of these. Under each is what you should see.",
-    "Bridge is most use when the work is spread out", "Bridge is made by hermitsh, a small studio (Woods LLC). It is free and the source is open.",
+    "Bridge is most use when the work is spread out", "Bridge is made by hermitsh, a small studio. It is free and the source is open.",
     "write to support@hermitsh.ai", "The connector stores nothing from your board. Privacy", "For a board that lasts", "/plugin install hermitsh-bridge@hermitsh"])
     assert.ok(helpText.includes(line), "/help says: " + line);
   assert.ok(help.includes('<a class="btn" href="/start" target="_blank" rel="noopener">Open Claude with this message</a>') && help.includes(html(FIRST_PROMPT)), "/help: the first message, with its button");
@@ -1607,7 +1607,7 @@ assert.ok(file("../plugin/skills/board/SKILL.md").includes("never tell the perso
   assert.ok(help.includes('<span><a href="/">Bridge</a></span></header>'), "/help: the name at the top goes home");
   // Neither the page nor its source says the app can't add one: Anthropic doesn't say so
   for (const t of [help, file("../site/help.html")]) assert.ok(!/can.t add a (custom )?connector|app can.t/i.test(t), "/help says the app can't add it");
-  assert.ok(help.includes("© 2026 Woods LLC. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s."), "/help: the last line");
+  assert.ok(help.includes("<p>An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>\n</footer>"), "/help: the last line");
   // Sentences of the landing page that /help carries in new words, and one it never carries because it was untrue
   const replacedOnHelp = {
     "Do this step in your phone's browser at claude.ai, not in the Claude app.": "Use your phone's browser for this step, not the Claude app.",
@@ -1721,6 +1721,10 @@ assert.equal((await handle(new Request("https://x.test/help", { method: "POST" }
 }
 // No sentence of the landing page as it stood before /help (main at 8844048) is lost: each is on the landing page, /help
 // or /privacy, word for word. server/old-landing-sentences.json lists them; a sentence replaced on purpose is named here.
+// The company behind hermitsh is named on the privacy page (and in hermitsh.ai's terms, which every foot links) and in every licence notice, not in a page's foot
+for (const f of ["landing", "help", "feedback", "privacy", "on-the-bridge"]) { const h = file(`../site/${f}.html`), foot = h.slice(h.lastIndexOf("<footer>")); assert.ok(!foot.includes("Woods") && foot.includes('href="https://hermitsh.ai/terms"') && /An independent app\. Not made or endorsed by Anthropic\. Claude is Anthropic&rsquo;s\./.test(foot), f + ": the foot"); }
+assert.ok(file("../site/privacy.html").includes("hermitsh, a small studio (Woods LLC)."), "the privacy page names the company");
+for (const f of ["LICENSE", "plugin/LICENSE", "directory-plugin/LICENSE"]) assert.match(file("../" + f), /^Copyright \(c\) 2026 Woods LLC$/m, f);
 // ── page sentences ──
 const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script[\s\S]*?<\/script>/g, "")
   .replace(/<\/?(p|li|h1|h2|h3|ol|ul|header|footer|main|button|b)\b[^>]*>/g, "\n").replace(/<[^>]+>/g, "")
@@ -1730,6 +1734,8 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
 {
   const landingWas = JSON.parse(file("old-landing-sentences.json")).sentences;
   const replacedOnLanding = {
+    // The company's name stands where it has to: the privacy page, the terms and the licence. The pages' feet and /help say hermitsh
+    "© 2026 Woods LLC": "An independent app.",
     // /preview shows the card by itself now; the stand-in chat moved to /preview?bench
     "See the card first, in a stand-in chat with a made-up board.": "See the card first, with a made-up board.",
     "What needs you, and who is on the rest.": "Everything your Claude chat is running for you, in front of you at once.",
@@ -1839,7 +1845,7 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   // The drawing of the add dialog's Add and Connect buttons went with the listing: the listing's own button is not named
   assert.ok(![...page.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].length, "landing: no drawn button labels");
   // The last lines
-  assert.ok(page.includes('<p><a href="/help">Help</a> · <a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a> · <a href="/feedback">Feedback</a> · <a href="/on-the-bridge">Before and after</a> · <a href="https://github.com/hermitsh-ai/bridge">Source</a> · <a href="https://hermitsh.ai/">More from hermitsh</a></p>\n<p>© 2026 Woods LLC. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>'), "landing: the last lines");
+  assert.ok(page.includes('<p><a href="/help">Help</a> · <a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a> · <a href="/feedback">Feedback</a> · <a href="/on-the-bridge">Before and after</a> · <a href="https://github.com/hermitsh-ai/bridge">Source</a> · <a href="https://hermitsh.ai/">More from hermitsh</a></p>\n<p>An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>'), "landing: the last lines");
   for (const bad of ["keeps nothing", "no logs", "no tracking"]) assert.ok(!text.includes(bad), "landing never says: " + bad);
 }
 
@@ -1954,7 +1960,7 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   const below = page.slice(page.indexOf('<div class="band">'), page.indexOf("<footer>")).replace(/<[^>]+>/g, " ").replaceAll("&rsquo;", "'"), words = below.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   assert.ok(words <= 120, "On the Bridge has " + words + " words below its first screen; 120 are allowed");
   for (const bit of ["<li>" + page.match(/<li>(<svg[\s\S]*?<\/svg>)/)[1] + "Bridge can&rsquo;t read your email, chats or files.</li>", "On a Team or Enterprise plan, an owner adds it first.</li>", "New and in beta. Remove it any time in Claude.</li>", '<a href="/help#questions">More answers</a>',
-    "An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.", '<a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a>', "© 2026 Woods LLC."]) assert.ok(page.includes(bit), "On the Bridge: " + bit.slice(-80));
+    "An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.", '<a href="/privacy">Privacy</a> · <a href="https://hermitsh.ai/terms">Terms</a>']) assert.ok(page.includes(bit), "On the Bridge: " + bit.slice(-80));
   const helped = file("../site/help.html"), questions = helped.slice(helped.indexOf('id="questions"'));
   for (const bit of ["<b>Can Bridge read my email?</b> No. It can&rsquo;t read your email, your chats or your files.", "<b>What goes on the board?</b> Claude picks the lines from what you tell it, what was already said in the chat and, with your email or calendar connected to Claude, what it finds there too.", "<b>How does it know what the others are doing?</b> It doesn&rsquo;t, unless Claude does.", "<b>How does it know what is new or moved?</b> Where the chat app allows it, the card leaves a note in your own browser", "The connector stores nothing from your board."]) assert.ok(questions.includes(bit), "/help#questions: " + bit);
   const said = page.replace(/<style[\s\S]*?<\/style>/, " ").replace(/<[^>]+>/g, " ");
