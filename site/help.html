@@ -36,9 +36,6 @@ code { font: .8125rem/1.4 var(--mono); overflow-wrap: anywhere; }
 .addr .nw { white-space: nowrap; }                /* an option and its value stay on one line */
 .addr code, .addr .msg { flex: 1; user-select: all; -webkit-user-select: all; }
 .addr .msg { font-size: 1rem; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
-.only-phone { display: none; }
-html.phone .only-phone { display: block; }
-html.phone .not-phone { display: none; }
 .addr button { font: 500 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--paper); background: var(--text); border: 0; min-height: 2.75rem; padding: 0 .875rem; cursor: pointer; }
 .small { font-size: .9375rem; color: var(--secondary); margin: 1rem 0 0; }
 p { margin: 0 0 1rem; }
@@ -67,7 +64,7 @@ summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; } de
 <p>On Bridge&rsquo;s page there, sign in if it asks, press the button at the top to add it, then Connect if it is shown.</p>
 
 <p class="label" id="using">Using it</p>
-<p>In the chat that runs the work, say:</p>
+<p>In the chat that knows your work, say:</p>
 <p class="addr"><span class="msg">Show me a Bridge board: everything you and your agents are on, with what needs me first.</span><button type="button" data-copy="Show me a Bridge board: everything you and your agents are on, with what needs me first.">Copy</button></p>
 <p class="next">No agents? Start with something real, so the first board shows your own week:</p>
 <p class="addr"><span class="msg">{{FIRST_PROMPT}}</span><button type="button" data-copy="{{FIRST_PROMPT}}">Copy</button></p>
@@ -147,8 +144,6 @@ summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; } de
 </footer>
 </main>
 <script>
-// Phones and tablets get the phone instructions.
-if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent))) document.documentElement.classList.add("phone");
 // A link to one part, such as /help#by-hand, opens it
 const part = () => { let d = null; try { d = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {} if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView(); } };
 part(); addEventListener("hashchange", part);

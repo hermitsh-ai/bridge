@@ -5,7 +5,7 @@
 Bridge is a remote MCP server (streamable HTTP, no sign-in) with one tool, `show_board`, and one MCP Apps card. It is made by hermitsh (https://hermitsh.ai). People may call it the bridge or the board.
 
 - Connector address: {{ORIGIN}}/mcp
-- What to say, in the chat that runs the work: "Show me a Bridge board: everything you and your agents are on, with what needs me first."
+- What to say, in the chat that knows the work: "Show me a Bridge board: everything you and your agents are on, with what needs me first."
 - Try the card without connecting anything: {{ORIGIN}}/preview
 - Twelve agents' reports before and after it, in pictures: {{ORIGIN}}/on-the-bridge
 - Help with adding it, using it, three messages to try, and removing it: {{ORIGIN}}/help

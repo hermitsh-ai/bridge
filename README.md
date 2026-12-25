@@ -1,6 +1,6 @@
 # Bridge
 
-**Everything your Claude chat is running for you, in front of you at once.** Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows.
+**Everything your Claude chat is running for you, in front of you at once.** Say "Show me a Bridge board" in a Claude chat. What needs you comes first, then who is on the rest. It shows what that chat knows: work it can't see, in another chat for example, isn't on it until you tell it.
 
 **[Add to Claude](https://bridge.hermitsh.ai/add)** · [Try the board first](https://bridge.hermitsh.ai/preview)
 
@@ -14,27 +14,16 @@ New to this? [How to add an app to Claude, with pictures](https://hermitsh.ai/gu
 
 ## Say this to Claude
 
-In the chat that runs the work:
+In the chat that knows your work:
 
 ```
-Show me a Bridge board: everything
-you and your agents are on, with
-what needs me first.
+Show me a Bridge board:
+everything you and your agents
+are on, with what
+needs me first.
 ```
 
-For your own week:
-
-```
-Show me a Bridge board of my week:
-what's waiting on me, and who's
-on the rest.
-```
-
-An example:
-
-```
-Show me an example Bridge board.
-```
+No agents? Say "Show me a Bridge board of my week."
 
 In a terminal you get text, not a card.
 

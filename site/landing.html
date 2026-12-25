@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bridge: everything your Claude chat is running for you, in front of you at once</title>
-<meta name="description" content="Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows. Free.">
+<meta name="description" content="Say “Show me a Bridge board” in a Claude chat. What needs you comes first, then who is on the rest. It shows what that chat knows. Free.">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -13,14 +13,14 @@
 <link rel="alternate" type="text/plain" href="/llms.txt" title="For AI assistants">
 <meta property="og:title" content="Bridge: everything your Claude chat is running for you, in front of you at once">
 <meta name="twitter:title" content="Bridge: everything your Claude chat is running for you, in front of you at once">
-<meta property="og:description" content="Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows. Free.">
+<meta property="og:description" content="Say “Show me a Bridge board” in a Claude chat. What needs you comes first, then who is on the rest. It shows what that chat knows. Free.">
 <meta property="og:url" content="{{ORIGIN}}/">
 <meta property="og:image" content="{{ORIGIN}}/img/og-main-11.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Bridge. Everything your Claude chat is running for you, in front of you at once. Below the words, a whole board with made-up content, in front of a great red planet.">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Bridge", "url": "{{ORIGIN}}/", "description": "Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows. Free.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any (inside Claude and other chat apps that support MCP Apps)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "hermitsh", "url": "https://hermitsh.ai"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Bridge", "url": "{{ORIGIN}}/", "description": "Say “Show me a Bridge board” in a Claude chat. What needs you comes first, then who is on the rest. It shows what that chat knows. Free.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any (inside Claude and other chat apps that support MCP Apps)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "hermitsh", "url": "https://hermitsh.ai"}}</script>
 <style>
 /* The first screen is one scene, as high as the window it is seen in: a starship's window in panes of glass, space and a planet beyond, an instrument
    panel below, and in the middle of the glass the whole board, the real card full screen. --bw is the board's width: as wide as the
@@ -125,7 +125,7 @@ h1{font-size:30px}
 <div class="window">
 <img class="globe" src="/img/globe-2.svg" width="876" height="876" alt=""><div class="struts" aria-hidden="true"><i style="--x:0"></i><i style="--x:-.5;--d:-44px;--a:3deg"></i><i style="--x:.5;--d:44px;--a:-3deg"></i><i style="--x:-.95;--d:-44px;--a:6deg"></i><i style="--x:.95;--d:44px;--a:-6deg"></i><b></b></div>
 <div class="words"><p class="name"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#f3efe6"/><g transform="translate(0 -13)"><path d="M72 286L124 112H388L440 286Z" fill="none" stroke="#151515" stroke-width="22" stroke-linejoin="round"/><path d="M190 286A66 66 0 0 1 322 286Z" fill="#8a2b22" stroke="#8a2b22" stroke-width="22" stroke-linejoin="round"/><path d="M128 356H384M184 426H328" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/></g></svg><span>Bridge</span></p><h1>Everything your Claude chat is running for&nbsp;you, in&nbsp;front of you at&nbsp;once.</h1>
-<p class="lead">One Claude chat makes the board, from&nbsp;what it&nbsp;knows.</p><p class="go"><a href="/preview{{VIA}}">Try a sample board</a><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a></p><p class="only-phone">Add it in your browser, not the app. Then it works in both.</p></div>
+<p class="lead">Ask a chat for a board. It shows what that chat&nbsp;knows.</p><p class="go"><a href="/preview{{VIA}}">Try a sample board</a><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a></p><p class="only-phone">Add it in your browser, not the app. Then it works in both.</p></div>
 <a class="card" href="/preview{{VIA}}#full"><picture><source media="(max-width:899px)" srcset="/img/whole-2-phone.png" width="1800" height="1533"><img src="/img/whole-2.png" srcset="/img/whole-2.png 1240w, /img/whole-2-2x.png 2480w" sizes="(min-width: 1531px) 1224px, 76vw" width="1240" height="585" alt="A Bridge board for a made-up launch of a booking site, run by twelve Claude agents. Every lane is in view: Needs you has 4 lines, Working now has 16, Waiting on has 6 and says on what, Queued has 5, Runs on its own has 6 and Done has 35."></picture></a>
 <div class="console"><p class="small">Free, with a Claude account. In beta. Example board.</p></div>
 </div>
@@ -133,7 +133,7 @@ h1{font-size:30px}
 <div><h2><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a>, then say:</h2><p class="msg" id="msg">Show me a Bridge board: everything you and your agents are on, with what needs me first.</p><button class="copy" type="button" data-copy="msg">Copy</button><p>No agents? <a href="/start" target="_blank" rel="noopener">Start with your week</a>. Stuck? <a href="/help{{VIA}}#no-board">Help</a>.</p></div>
 <figure class="loop" data-moving="gif" style="--shape:1008/1260"><picture><img src="/img/loop-7-still-light.png" loading="lazy" width="1008" height="1260" alt="A board; then one of its lines, open, with three answers and Claude&rsquo;s pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."></picture><div class="under-loop"><span>Made-up.</span><button type="button" hidden>Pause</button></div></figure>
 </section>
-<div class="band"><section class="lasting wrap"><div><h2>The board page</h2><p>A private page that lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>
+<div class="band"><section class="lasting wrap"><div><h2>The board page</h2><p>Private, and lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>
 <picture><img src="/img/page-2-light.png" loading="lazy" width="2400" height="2002" alt="The board page in a browser: when it last changed, what is new since you last looked, a box to tell the coordinating chat something, and what needs you, each line with a tick, and the other lanes beside it."></picture></section></div>
 </main>
 <footer>

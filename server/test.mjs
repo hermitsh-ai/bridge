@@ -887,16 +887,16 @@ for (const old of ["keeps no board.", "nothing is installed", "which works as he
 assert.ok(file("../site/llms.txt").includes("the server keeps no board"), "llms.txt");
 // A card is a snapshot, so the connector's pages say "made", never "kept" or "live"
 // "Everything your Claude chat is running for you" is never said without what keeps it true: which chat makes the board, and that it shows what that chat knows
-const TRUE = "Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows.";
+const TRUE = "Say “Show me a Bridge board” in a Claude chat. What needs you comes first, then who is on the rest. It shows what that chat knows.";
 for (const line of ["<title>Bridge: everything your Claude chat is running for you, in front of you at once</title>", `<meta name="description" content="${TRUE} Free.">`,
   "<meta property=\"og:title\" content=\"Bridge: everything your Claude chat is running for you, in front of you at once\">",
   "<meta name=\"twitter:title\" content=\"Bridge: everything your Claude chat is running for you, in front of you at once\">",
   `<meta property="og:description" content="${TRUE} Free.">`,
   `"description": "${TRUE} Free."`,
   // on the page itself, in fewer words: whom to ask, and what the board can show
-  `<p class="lead">One Claude chat makes the board, from&nbsp;what it&nbsp;knows.</p>`]) assert.ok(front.includes(line), "landing: " + line);
+  `<p class="lead">Ask a chat for a board. It shows what that chat&nbsp;knows.</p>`]) assert.ok(front.includes(line), "landing: " + line);
 assert.ok(flat(front.match(/<h1>([\s\S]*?)<\/h1>/)[1].replaceAll("&nbsp;", " ")) === "Everything your Claude chat is running for you, in front of you at once.", "landing: the first sentence");
-assert.ok(file("../README.md").includes("**Everything your Claude chat is running for you, in front of you at once.** " + TRUE), "README: the same sentence, with what keeps it true");
+assert.ok(file("../README.md").includes("**Everything your Claude chat is running for you, in front of you at once.** " + TRUE.replace("“", '"').replace("”", '"').replace(/\.$/, "") + ": work it can't see, in another chat for example, isn't on it until you tell it."), "README: the same sentence, with what keeps it true");
 for (const old of ["live status board", "Claude keeps", "kept by Claude", "keeps no board.", "Free, no account"]) assert.ok(!front.includes(old), "landing still says: " + old);
 assert.ok(file("../site/llms.txt").includes("made by the assistant") && file("../site/llms.txt").includes("Free, with no account of its own, and the server keeps no board."), "llms.txt: made, and no account of its own");
 for (const old of ["kept by the assistant", "Free, no account,"]) assert.ok(!file("../site/llms.txt").includes(old), "llms.txt still says: " + old);
@@ -1285,8 +1285,8 @@ for (const m of readmeNow.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.ok(m[1].
 // it, so a phone gets the wide board, the dark one never shows, and a press opens the file
 assert.equal([...readmeNow.matchAll(/^<a href="https:\/\/bridge\.hermitsh\.ai\/preview"><picture>(?:<source [^>\n]+>){3}<img [^>\n]+><\/picture><\/a>$/gm)].length, 1, "README: the linked picture, whole, on one line");
 assert.equal(readmeNow.split("<picture>").length, 2, "README: one picture");
-// What to say to Claude: about 34 letters fit on a phone's line on GitHub, and a longer one is cut off
-{ const blocks = [...readmeNow.matchAll(/\n```\n([^`]*)\n```\n/g)].map(m => m[1]); assert.ok(blocks.length === 3 && blocks[2] === "Show me an example Bridge board." && blocks.every(b => b.split("\n").every(l => l.length <= 34)), "README: three messages to copy, none cut off on a phone"); }
+// What to say to Claude: about 31 letters fit on a line on GitHub on a phone 360 wide, and a longer one is cut off
+{ const blocks = [...readmeNow.matchAll(/\n```\n([^`]*)\n```\n/g)].map(m => m[1]); assert.ok(blocks.length === 1 && blocks[0].split("\n").every(l => l.length <= 31), "README: one message to copy, not cut off on a phone"); }
 // The way in stands before the picture, which fills a phone's screen
 assert.ok(readmeNow.indexOf("**[Add to Claude]") > 0 && readmeNow.indexOf("**[Add to Claude]") < readmeNow.indexOf("<picture>") && readmeNow.indexOf("<picture>") < readmeNow.indexOf("Made-up example."), "README: the way in, the picture, and that it is made up");
 const PICTURES = {
@@ -1626,12 +1626,12 @@ assert.ok(file("../plugin/skills/board/SKILL.md").includes("never tell the perso
   for (const t of untrue) assert.ok(!helpText.includes(t) && !helpText.includes("30 days unused"), "/help never says: " + t);
   for (const p of ["Make me a board for my house move", "I run a small shop.", "Show me an example Bridge board."]) assert.ok(help.includes(p), "/help: the tested prompt: " + p);
   // The README's first two are the front page's: what to say in the chat that runs the work, and the message it opens Claude with
-  { const [, first, second] = file("../README.md").match(/## Say this to Claude\n\nIn the chat that runs the work:\n\n```\n([^`]*)\n```\n\nFor your own week:\n\n```\n([^`]*)\n```\n/)?.map(x => x.replaceAll("\n", " ")) || []; assert.ok(first === SAY && second && second.length > 70 && FIRST_PROMPT.startsWith(second), "README: the front page's two messages, the second without its last two sentences"); }
+  { const m = file("../README.md").match(/## Say this to Claude\n\nIn the chat that knows your work:\n\n```\n([^`]*)\n```\n\nNo agents\? Say "Show me a Bridge board of my week\."\n/); assert.ok(m && m[1].replaceAll("\n", " ") === SAY, "README: the front page's message, and one for somebody without agents"); }
   // One path in sight, to add it and to use it, and everything else folded, each part under its own address: a link to one opens it
   assert.deepEqual([...help.matchAll(/<p class="label" id="([^"]+)"/g)].map(m => m[1]), ["add", "using"], "/help: what is in sight");
   assert.deepEqual([...help.matchAll(/<details id="([^"]+)"><summary>/g)].map(m => m[1]), ["no-board", "phone", "account", "walk-through", "by-hand", "claude-code", "plans", "examples", "plugin", "remove", "questions"], "/help: what is folded");
   assert.ok(help.includes('if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView(); }') && help.includes('addEventListener("hashchange", part)'), "/help: a link to a folded part opens it");
-  assert.ok(help.includes(`<p>In the chat that runs the work, say:</p>\n<p class="addr"><span class="msg">${SAY}</span><button type="button" data-copy="${SAY}">Copy</button></p>`), "/help: the same message as the front page's");
+  assert.ok(help.includes(`<p>In the chat that knows your work, say:</p>\n<p class="addr"><span class="msg">${SAY}</span><button type="button" data-copy="${SAY}">Copy</button></p>`), "/help: the same message as the front page's");
   assert.ok(!help.includes("\r"), "/help is sent with a carriage return");
   // The landing page links it in plain view, just under the button
   // The landing page links it where people get stuck, after the permission line, and first in the footer
@@ -1733,7 +1733,7 @@ const pageSentences = h => h.replace(/[\s\S]*?<body[^>]*>/, "").replace(/<script
     // /preview shows the card by itself now; the stand-in chat moved to /preview?bench
     "See the card first, in a stand-in chat with a made-up board.": "See the card first, with a made-up board.",
     "What needs you, and who is on the rest.": "Everything your Claude chat is running for you, in front of you at once.",
-    "One board for any project, made by Claude.": "One Claude chat makes the board, from what it knows.",
+    "One board for any project, made by Claude.": "Ask a chat for a board.",
     "Every piece of work is one line, with who is on it: a person, a team, or another Claude chat.": "Everything else is one line: who is on it, and where it stands.",
     "What needs you comes first.": "What needs you comes first, with the step to take.",
     "Ask where things stand and it appears in your chat.": "Later, in any chat where Claude knows the work, ask \"where are we?\".",
@@ -1820,7 +1820,7 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   assert.ok(page.includes(' · <a href="/on-the-bridge">Before and after</a> · '), "landing: the way to On the Bridge");
   // The board page: what it is, what it takes, the way to it, and its picture, the whole page on every window. That several chats can report
   // to the page is said nowhere until a separate chat, with the plugin and the pasted message only, has been seen to do it
-  assert.ok(page.includes('<div><h2>The board page</h2><p>A private page that lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>\n<picture><img src="/img/page-2-light.png" loading="lazy" width="2400" height="2002"'), "landing: the board page");
+  assert.ok(page.includes('<div><h2>The board page</h2><p>Private, and lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>\n<picture><img src="/img/page-2-light.png" loading="lazy" width="2400" height="2002"'), "landing: the board page");
   assert.ok(readFileSync(new URL("../site/img/page-2-light.png", import.meta.url)).equals(readFileSync(new URL("../docs/img/board-8-light.png", import.meta.url))), "landing: the board page's picture is the docs' own");
   assert.ok(!/several/i.test(text), "landing: not said that several chats report to the page");
   for (const bad of [/all (of )?your chats/i, /which (chat|session) is waiting/i, /answer all/i]) assert.ok(!bad.test(text), "landing never says " + bad);
