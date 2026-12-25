@@ -2,12 +2,7 @@
 
 **Everything your Claude chat is running for you, in front of you at once.** Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows. Bridge can't read your chats.
 
-<a href="https://bridge.hermitsh.ai/preview"><picture>
-  <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-phone-3-dark.webp">
-  <source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-phone-3.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-board-3-dark.webp">
-  <img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-board-3.webp" alt="A made-up Bridge board for a booking site. Four things need you, first a sign-in due tomorrow. Then 16 being worked on, 6 waiting, 5 queued, 6 that run on their own and 35 done." width="100%">
-</picture></a>
+<a href="https://bridge.hermitsh.ai/preview"><picture><source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-phone-3-dark.webp"><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-phone-3.webp"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-board-3-dark.webp"><img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-board-3.webp" alt="A made-up Bridge board for a booking site. Four things need you, first a sign-in due tomorrow. Then 16 being worked on, 6 waiting, 5 queued, 6 that run on their own and 35 done." width="100%"></picture></a>
 
 Made-up example.
 

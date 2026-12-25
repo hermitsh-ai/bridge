@@ -1281,6 +1281,10 @@ for (const page of ["docs/what-it-keeps.md", "docs/board-page.md", "docs/help.md
 // picture's bytes never change under a name once published: a changed picture gets a new name, and a line here.
 const RAW = "https://raw.githubusercontent.com/hermitsh-ai/bridge/main/";
 for (const m of readmeNow.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.ok(m[1].startsWith(RAW + "docs/img/"), "README: a picture address that is not a full one: " + m[1]);
+// A picture inside a link stands on one line: spread over several, GitHub closes the <picture> empty and leaves the image outside
+// it, so a phone gets the wide board, the dark one never shows, and a press opens the file
+assert.equal([...readmeNow.matchAll(/^<a href="https:\/\/bridge\.hermitsh\.ai\/preview"><picture>(?:<source [^>\n]+>){3}<img [^>\n]+><\/picture><\/a>$/gm)].length, 1, "README: the linked picture, whole, on one line");
+assert.equal(readmeNow.split("<picture>").length, 2, "README: one picture");
 const PICTURES = {
   "board-4-dark.png": "565545c21822557a8f09f622aea5aae9313a7048cbb5e6a154dd7c7ed8a224bf",
   "board-4-light.png": "16bb8cae7bb816063d3a63413a4eac34540cb83e2c83b9cc9cfc4fcf2b066cd6",
