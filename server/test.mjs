@@ -202,6 +202,36 @@ assert.match(pageSource, /^    sweepBoards\(Date\.now\(\)\);\r?$/m, "the board p
 // The board page's ring always ends with the line for a chat that doesn't keep the board, inside its caps
 const RING_LINE = "If you are not the chat that keeps this board, change nothing and do nothing else for it. Say it is saved and the board's chat will pick it up.";
 const ringOf = new Function("MAX_RING", "MAX_RING_BYTES", pageBetween("  var RING_FOOT = ", "  // ── end ring ──") + "\nreturn ringText;")(3500, 4000);
+// Answers for other chats: the ring is a comment others may read, so it holds their number and the batch, and nothing else of them
+{
+  const secret = { key: "chat:local_7f3a", title: "Which front page?", text: "Six rooms", far: true }, own = { key: "pick-logo", title: "Pick a logo", text: "The second one." };
+  const foot = "\nIf you are not the chat that keeps this board, change nothing and do nothing else for it. Say it is saved and the board's chat will pick it up.";
+  assert.equal(ringOf("b1", [secret]), "Board replies: 1 answer for other chats [batch b1]." + foot);
+  assert.equal(ringOf("b1", [secret, { ...secret, text: "x".repeat(9000) }]), "Board replies: 2 answers for other chats [batch b1]." + foot, "however long they are");
+  assert.equal(ringOf("b1", [secret, own, secret]), 'Board replies (1) [batch b1], and 2 answers for other chats:\n- [pick-logo] "Pick a logo": The second one.' + foot, "one Send with both kinds");
+  const long = ringOf("b1", [secret, ...Array.from({ length: 80 }, (_, i) => ({ key: "line-" + i, title: "A line", text: "words ".repeat(20) }))]);
+  assert.ok(long.length <= 3500 && long.startsWith("Board replies (80) [batch b1], and 1 answer for other chats:") && long.endsWith("(the rest is on the board)" + foot), "a ring that is cut");
+  for (const r of [ringOf("b1", [secret]), ringOf("b1", [own, secret]), long]) for (const s of ["front page", "Six rooms", "7f3a", "chat:"]) assert.ok(!r.includes(s), "nothing of another chat in the ring: " + s);
+  assert.equal(ringOf("b1", [own]), 'Board replies (1) [batch b1]:\n- [pick-logo] "Pick a logo": The second one.' + foot, "a ring without them is as it was");
+  // What the page takes from another chat's line: text and a chat's link. Anything else in it doesn't count
+  const far = new Function("chatLink", "place", pageBetween("  var CHAT = ", "  // ── end other chats ──") + "\nreturn { farLine, farReply, savedAs };")(v => v === "good" ? v : "", "data/users/u_me/bridge"), CH = "local_aaaaaaaa-0000-4000-8000-000000000001";
+  assert.deepEqual(far.farLine({ id: CH, lane: "you", title: "Which front page?", team: "Design + Release", link: "good", survey: "https://claude.ai/artifact/AAAAAAAAAAAA", by: "x", order: -1, storageKey: "x", far: false, chat: "other", choices: [{ t: "A" }, { t: "B" }] }),
+    { id: "chat:" + CH, far: true, chat: CH, lane: "you", title: "Which front page?", link: "good", updated: undefined, doneAt: undefined, team: "Design   Release", choices: [{ t: "A" }, { t: "B" }] });
+  assert.equal(far.farLine({ id: CH, lane: "you", title: "Pay?", must: "Answer this in the Photos chat.", choices: [{ t: "Pay" }, { t: "Don't" }] }).choices, undefined, "no answers where the step is in its chat");
+  for (const bad of [null, { id: "chosen", chats: [CH], title: "x" }, { id: "local_7f3a", title: "x" }, { id: CH }, { id: CH, title: "  " }, { id: CH, title: 7 }]) assert.equal(far.farLine(bad), null, "no line: " + JSON.stringify(bad));
+  assert.equal(far.farReply({ id: "r1", chat: "local_7f3a", text: "x" }), null); assert.equal(far.farReply({ id: "r1", chat: CH, text: "x", status: "sent" }).item, "chat:" + CH);
+  assert.deepEqual(far.savedAs({ id: "r1", far: true, key: "chat:" + CH, title: "Which front page?", text: "Six rooms" }, 5, "b1"), { path: "data/users/u_me/bridge/answers/r1", doc: { chat: CH, question: "Which front page?", text: "Six rooms", at: 5, status: "new", batch: "b1" } });
+  assert.deepEqual(far.savedAs({ id: "r2", key: "pick-logo", title: "Pick a logo", text: "The second." }, 5, "b1"), { path: "inbox/r2", doc: { item: "pick-logo", title: "Pick a logo", text: "The second.", at: 5, status: "new", batch: "b1" } }, "a line of the board as before");
+  // Each answer is written in one place of the page, once: the keeper takes one for another chat only as it was first written
+  assert.equal(pageSource.split("db.doc(to.path).set(to.doc)").length, 2); assert.equal((pageSource.match(/\.set\(/g) || []).length, 1, "the page writes nowhere else"); assert.ok(!/\.(update|add|delete)\(/.test(pageSource.replace(/classList\.(add|delete)\(/g, "")), "and changes or deletes nothing");
+  // The private place is found by the viewer's own id and nothing else; the name of it stands in the page once
+  assert.equal(pageSource.split('"data/users/"').length, 2); assert.ok(pageBetween("  async function startFar() {", "    place = ").includes('claude.use("user")'), "the id comes from the user capability");
+  // This repository is public: no id of a real chat in it. Made-up ones look like local_aaaaaaaa-0000-4000-8000-…
+  for (const f of ["./test.mjs", "../tools/other-chats.mjs", "../plugin/skills/board/template.html", "../plugin/skills/board/SKILL.md", "../plugin/skills/board/fields.md", "../docs/board-page.md"]) for (const id of file(f).match(/local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g) || []) assert.ok(/^local_([0-9a-f])\1{7}-0000-4000-8000-00000000000[0-9]$/.test(id), f + ": not a made-up id");
+  const chatLink = new Function(pageBetween("  function chatLink(", "  // ── end board chat link ──") + "\nreturn chatLink;")(), good = "claude://claude.ai/epitaxy/local_aaaaaaaa-0000-4000-8000-000000000001";
+  assert.equal(chatLink(good), good);
+  for (const bad of [good + "?q=x", good + "/", good + "\n", " " + good, good.toUpperCase(), "https://claude.ai/epitaxy/local_aaaaaaaa-0000-4000-8000-000000000001", "claude://claude.ai/new?q=deploy", "claude://evil.example/epitaxy/local_aaaaaaaa-0000-4000-8000-000000000001", "javascript:alert(1)", "claude://claude.ai/epitaxy/local_7f3a", "", null, 7, [good]]) assert.equal(chatLink(bad), "", "no link: " + JSON.stringify(bad));
+}
 const ringBytes = t => new TextEncoder().encode(t).length;
 const ringCases = [
   [{ key: "pick-logo", title: "Pick a logo", text: "The second one." }, { key: "", title: "", text: "Can we move the review?" }],
@@ -733,7 +763,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.16", sha256: "b37f72402c49dafdbaee311d21ef45d52a089c1e25e3bf1112af7fca339b0102" };
+const PLUGIN_LOCK = { version: "0.5.0", sha256: "6c3213f49007e1efd77628f512e789cdc6ed25e0613c1665b6b18392ad026fed" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1027,7 +1057,7 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   // A ring that wakes nobody: the reply doesn't wait for ever without a word
   const isLate = new Function(pageBetween("  var LATE = ", "  function sayLate(") + "\nreturn isLate;")();
   assert.deepEqual([isLate(0, 9e12), isLate(1e12, 1e12 + 299999), isLate(1e12, 1e12 + 300000)], [false, false, true], "after five minutes, and never for a reply without a time");
-  assert.ok(said.includes('if (r.status !== "done" && num(r.at))'), "only a reply that nobody has handled");
+  assert.ok(said.includes('if (r.status !== "done" && r.status !== "sent" && num(r.at))'), "only a reply that nobody has handled or passed on");
   // A ring wakes the chat that published the page last (seen 23 December 2026), so only the chat that keeps the board publishes it
   assert.equal(file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ").match(/a ring wakes the chat that published the page last/gi).length, 2, "the skill: whom a ring wakes, at the first publish and at every later one");
   // A line whose step is in another chat: nothing there says that a reply takes the step, or reaches that chat

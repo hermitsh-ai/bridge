@@ -311,6 +311,8 @@ summary::-webkit-details-marker { display: none; }
   var db = null;
   var items = [];
   var replies = [];
+  // Lines of the person's other chats, and the answers to them: in the viewer's own private place, never beside the board's lines (see "other chats")
+  var place = "", ownItems = [], ownReplies = [], farItems = [], farReplies = [], justSent = [], looked = 0;
   var meta = null;
   var filter = "", whoOpen = false, rowWas = [];   // the one name whose lines show; is the list of every name open; the names as last drawn
   var gotItems = false, metaKnown = false, gotData = false, metaWait = null;
@@ -450,6 +452,30 @@ summary::-webkit-details-marker { display: none; }
     return u.href;
   }
   // ── end board safeLink ──
+  // ── board chat link ──
+  // A link that opens a chat in Claude's desktop app has this form and no other. Anything else from another chat's line is no link.
+  function chatLink(v) { return typeof v === "string" && /^claude:\/\/claude\.ai\/epitaxy\/local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v) ? v : ""; }
+  // ── end board chat link ──
+  // ── other chats ──
+  // One line from one of the person's other chats. Another chat wrote it, so only what is named here is taken, as text, and nothing else of it counts:
+  // no survey, no address but a chat's, no answers where the step has to be taken in that chat. Its id is the chat's own, from the app's list.
+  var CHAT = /^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  function farLine(d) {
+    if (!d || !CHAT.test(d.id) || typeof d.title !== "string" || !d.title.trim()) return null;
+    var it = { id: "chat:" + d.id, far: true, chat: d.id, lane: d.lane, title: d.title, link: chatLink(d.link), updated: d.updated, doneAt: d.doneAt };
+    ["team", "next", "must", "waitingOn", "due"].forEach(function (k) { if (typeof d[k] === "string") it[k] = d[k]; });
+    // A team is one chat's name here: a "+" in it doesn't make it two
+    if (it.team) it.team = it.team.replace(/\+/g, " ");
+    if (!it.must && Array.isArray(d.choices)) it.choices = d.choices;
+    return it;
+  }
+  function farReply(d) { return d && CHAT.test(d.chat) ? { id: d.id, item: "chat:" + d.chat, text: d.text, at: d.at, status: d.status, answer: d.answer, batch: d.batch, far: true } : null; }
+  // Where an answer is saved, and what: for another chat in the private place, for a line of the board in its inbox
+  function savedAs(d, at, batch) {
+    return d.far ? { path: place + "/answers/" + d.id, doc: { chat: d.key.slice(5), question: d.title, text: d.text, at: at, status: "new", batch: batch } }
+      : { path: "inbox/" + d.id, doc: { item: d.key, title: d.title, text: d.text, at: at, status: "new", batch: batch } };
+  }
+  // ── end other chats ──
 
   // ── board marks ──
   // What moved since the person last looked at this board in this browser. When the board's storage is known, the
@@ -570,8 +596,8 @@ summary::-webkit-details-marker { display: none; }
       p.appendChild(document.createTextNode(str(r.answer)));
     } else {
       p.appendChild(el("b", "", "Sent" + (num(r.at) ? " " + when(num(r.at)) : "") + "."));
-      p.appendChild(document.createTextNode(" " + (r.status === "done" ? "Handled." : stepElsewhere(it) && !saysDone(r) ? "It went to " + coordinator() + ". Your step is still in " + stepElsewhere(it) + "." : "Waiting for " + coordinator() + ".")));
-      if (r.status !== "done" && num(r.at)) { p.setAttribute("data-sent", String(num(r.at))); sayLate(p, Date.now()); }
+      p.appendChild(document.createTextNode(" " + (r.status === "done" ? "Handled." : r.far && r.status === "sent" ? "Passed on to the " + (str(it.team) || "other") + " chat." : stepElsewhere(it) && !saysDone(r) ? "It went to " + coordinator() + ". Your step is still in " + stepElsewhere(it) + "." : "Waiting for " + coordinator() + ".")));
+      if (r.status !== "done" && r.status !== "sent" && num(r.at)) { p.setAttribute("data-sent", String(num(r.at))); sayLate(p, Date.now()); }
     }
     return p;
   }
@@ -859,7 +885,7 @@ summary::-webkit-details-marker { display: none; }
         // A tick sends exactly "Done.", put in front of any words typed for the same line: one reply for the line.
         // A line with a survey sends the survey's own message instead: Claude then reads the survey page's answers.
         var said = surveyUrl(it.survey) ? surveyText(it) : "Done.";
-        if (it.id && (words || tick)) out.push({ key: it.id, title: str(it.title), raw: str(drafts[it.id]), chosen: chosenFor(it), tick: !!tick, text: tick ? (words ? said + " " + words : said) : words });
+        if (it.id && (words || tick)) out.push({ far: !!it.far, key: it.id, title: str(it.title), raw: str(drafts[it.id]), chosen: chosenFor(it), tick: !!tick, text: tick ? (words ? said + " " + words : said) : words });
       });
     });
     return out;
@@ -887,10 +913,15 @@ summary::-webkit-details-marker { display: none; }
   // The one message that rings the coordinator: a line per saved reply, cut to MAX_RING characters and MAX_RING_BYTES.
   // It always ends with RING_FOOT, for a chat that wakes up without knowing this board (a new chat, when the keeping
   // chat can't be reached): the replies are trimmed to make room for it, and it is never cut.
+  // The ring is a comment, and whoever the board is shared with can read it. So of an answer for another chat (far) it says only that
+  // there is one: no title, no words, no name and no id. Its words lie where only the board's owner can read them.
   var RING_FOOT = "\nIf you are not the chat that keeps this board, change nothing and do nothing else for it. Say it is saved and the board's chat will pick it up.";
   function utf8Length(s) { try { return new TextEncoder().encode(s).length; } catch (e) { return s.length * 3; } }
   function fits(s) { return s.length <= MAX_RING && utf8Length(s) <= MAX_RING_BYTES; }
-  function ringText(batch, list) {
+  function ringText(batch, all) {
+    var list = all.filter(function (d) { return !d.far; }), far = all.length - list.length;
+    var others = far ? far + (far === 1 ? " answer" : " answers") + " for other chats" : "";
+    if (!list.length) return "Board replies: " + others + " [batch " + batch + "]." + RING_FOOT;
     // sendToClaude refuses control characters other than newlines and tabs.
     var clean = function (s) { return s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ""); };
     var lines = list.map(function (d) {
@@ -898,7 +929,7 @@ summary::-webkit-details-marker { display: none; }
       // The id comes first and the title is quoted as data, so no line's own words can pass for another line's reply.
       return d.key ? "- [" + d.key + "] " + JSON.stringify(clean(d.title).replace(/\s+/g, " ").trim()) + ": " + text : "- New: " + text;
     });
-    var head = "Board replies (" + list.length + ") [batch " + batch + "]:";
+    var head = "Board replies (" + list.length + ") [batch " + batch + "]" + (far ? ", and " + others : "") + ":";
     var full = head + "\n" + lines.join("\n");
     if (fits(full + RING_FOOT)) return full + RING_FOOT;
     var tail = "\n(the rest is on the board)";
@@ -959,7 +990,9 @@ summary::-webkit-details-marker { display: none; }
     var results = await Promise.all(list.map(function (d, i) {
       d.id = "r" + stamp + Math.random().toString(36).slice(2, 6) + i.toString(36);
       try {
-        return within(Promise.resolve(db.doc("inbox/" + d.id).set({ item: d.key, title: d.title, text: d.text, at: now, status: "new", batch: batch }))
+        // Written once and never again: the chat that keeps the board takes an answer for another chat only as it was first written
+        var to = savedAs(d, now, batch);
+        return within(Promise.resolve(db.doc(to.path).set(to.doc))
           .then(function () { return true; }, function () { return false; }));
       } catch (e) { return Promise.resolve(false); }
     }));
@@ -976,7 +1009,8 @@ summary::-webkit-details-marker { display: none; }
     saveTicks();
     saveChosen();
     // Show what was saved straight away; the board's own copy replaces these when it next arrives.
-    saved.forEach(function (d) { if (!replies.some(function (r) { return r.id === d.id; })) replies.push({ id: d.id, item: d.key, title: d.title, text: d.text, at: now, status: "new", batch: batch }); });
+    saved.forEach(function (d) { justSent.push({ id: d.id, item: d.key, title: d.title, text: d.text, at: now, status: "new", batch: batch, far: d.far }); });
+    together();
     var rang = saved.length ? await within(ring(ringText(batch, saved), $("ask-form"))) : false;
     busy = false;
     status = statusFor(saved.length, rang, failed);
@@ -1028,7 +1062,7 @@ summary::-webkit-details-marker { display: none; }
   function rowNode(it, lane) {
     var d = el("details", "row");
     var line = el("div", "line");
-    if (lane.id === "done") line.className = "";
+    if (lane.id === "done" || it.far) line.className = "";
     else {
       // The tick: pressed without typing and without opening the line. Once its "Done." is sent it shows as sent.
       var sentTick = tickSent(it), lab = el("label", "tick"), box = el("input");
@@ -1087,9 +1121,9 @@ summary::-webkit-details-marker { display: none; }
     }
     var sv = surveyUrl(it.survey);
     if ((sv || it.survey === true) && lane.id !== "done") more.appendChild(surveyButton(it, sv));
-    var link = safeLink(it.link);
+    var link = it.far ? it.link : safeLink(it.link);
     if (link) {
-      var go = el("p", "go"), a = el("a", "", "Open " + new URL(link).host); a.setAttribute("data-go", it.id);
+      var go = el("p", "go"), a = el("a", "", it.far ? "Open the chat" : "Open " + new URL(link).host); a.setAttribute("data-go", it.id);
       a.href = link;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
@@ -1109,7 +1143,7 @@ summary::-webkit-details-marker { display: none; }
     more.appendChild(el("p", "meta", bits.join(" \u00B7 ")));
     var offers = choicesOf(it);
     if (offers.length) { more.appendChild(choiceRows(it, offers)); var quick = el("p", "quick"); quick.setAttribute("role", "status"); more.appendChild(quick); }
-    more.appendChild(replyBox(it, function (has) { draftFlag.hidden = !has; }));
+    if (!it.far || (it.lane === "you" && !str(it.must).trim())) more.appendChild(replyBox(it, function (has) { draftFlag.hidden = !has; }));
     d.appendChild(more);
     line.appendChild(d);
     return line;
@@ -1179,8 +1213,11 @@ summary::-webkit-details-marker { display: none; }
     h.hidden = !head;
     var latest = meta ? past(num(meta.updated)) : 0;
     items.forEach(function (it) { latest = Math.max(latest, past(num(it.updated)), past(num(it.doneAt))); });
-    st.textContent = latest ? "Last change " + when(latest) : "";
-    st.hidden = !latest;
+    // How old the news of the other chats is: a chat that has stopped since shows only at the next look
+    var ago = looked ? Math.floor((Date.now() - looked) / 60000) : 0;
+    var seen = !looked || !farItems.length ? "" : "Claude looked at your chats " + (ago < 10 ? when(looked) : ago < 60 ? ago + " minutes ago" : when(looked));
+    st.textContent = [latest ? "Last change " + when(latest) : "", seen].filter(Boolean).join(" \u00B7 ");
+    st.hidden = !st.textContent;
   }
 
   function renderMoved() {
@@ -1433,15 +1470,34 @@ summary::-webkit-details-marker { display: none; }
     setState(items.length ? "" : "The board is empty. Ask " + coordinator() + " to fill it in.");
     render();
   }
+  function together() {
+    // A line of the board can't pass for another chat's: the ids of those are kept free
+    items = ownItems.filter(function (it) { return it.id.indexOf("chat:") !== 0; }).concat(farItems);
+    replies = ownReplies.filter(function (r) { return str(r.item).indexOf("chat:") !== 0; }).concat(farReplies);
+    // A reply just sent stays in sight until the board's own copy of it arrives: where the page only asks now and then, that takes a while
+    justSent = justSent.filter(function (r) { return Date.now() - r.at < 120000 && !replies.some(function (x) { return x.id === r.id; }); });
+    replies = replies.concat(justSent);
+  }
+  function takeFar(snap) {
+    var rows = rowsOf(snap), list = rows.filter(function (d) { return d.id === "chosen"; })[0];
+    looked = list ? past(num(list.looked)) : 0;
+    farItems = rows.map(farLine).filter(Boolean);
+    together();
+    if (gotItems) { pruneTicks(); pruneChosen(); }
+    if (gotData) refresh();
+  }
+  function takeFarReplies(snap) { farReplies = rowsOf(snap).map(farReply).filter(Boolean); together(); if (gotData) render(); }
   function takeItems(snap) {
-    items = rowsOf(snap);
+    ownItems = rowsOf(snap);
+    together();
     gotItems = true;
     pruneTicks(); pruneChosen();
     if (!metaKnown && !metaWait) metaWait = setTimeout(function () { if (!metaKnown) takeMeta(null); }, 4000);
     refresh();
   }
   function takeReplies(snap) {
-    replies = rowsOf(snap);
+    ownReplies = rowsOf(snap);
+    together();
     if (gotData) render();
   }
   function takeMeta(snap) {
@@ -1521,6 +1577,21 @@ summary::-webkit-details-marker { display: none; }
         setInterval(pull, 30000);
       }
     } catch (e) { failed(); }
+    startFar();
+  }
+  // data/users/<the viewer's id>/ can be read by nobody else, by the platform's own definition and without a rule for it. The id comes only from the "user"
+  // capability: a page that doesn't declare it, or a viewer without an id, gets none of these lines, and nothing is sent for them.
+  async function startFar() {
+    var id = null;
+    try { var u = await claude.use("user"); id = u && typeof u.id === "function" ? await u.id() : null; } catch (e) { id = null; }
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,200}$/.test(id)) return;
+    place = "data/users/" + id + "/bridge";
+    var quiet = function () {};
+    try {
+      var chats = db.collection(place + "/chats"), answers = db.collection(place + "/answers");
+      if (typeof chats.onSnapshot === "function") { chats.onSnapshot(takeFar, quiet); answers.onSnapshot(takeFarReplies, quiet); }
+      else { var pull = function () { chats.get().then(takeFar, quiet); answers.get().then(takeFarReplies, quiet); }; pull(); setInterval(pull, 30000); }
+    } catch (e) {}
   }
   start();
   // Times like "Yesterday" drift on a page left open: redraw the stamp once a minute, and look which replies still wait.
