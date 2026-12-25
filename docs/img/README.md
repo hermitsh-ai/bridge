@@ -78,13 +78,13 @@ The loop has five frames over about eight seconds, holds the last for two second
 the top of the card, complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
 only `.gif` for moving pictures, and lets a reader stop them or follow the computer's reduced-motion setting.
 
-The link-preview card is `site/img/og-main-9.png` (1280 x 640), made from `tools/social.html` with `ONLY=og`, after
+The link-preview card is `site/img/og-main-10.png` (1280 x 640), made from `tools/social.html` with `ONLY=og`, after
 `tools/whole-board.mjs`: the front page's first screen. Beside the address it says "Made-up content", since a link preview travels without the
-page's caption. The Worker serves it at `/img/og-main-9.png`, and the landing page and `/preview` name it as their
+page's caption. The Worker serves it at `/img/og-main-10.png`, and the landing page and `/preview` name it as their
 `og:image`. The ones before it, `og-main.png` and `og-main-2.png` (the board before Waiting on and Queued), and `og-main-3.png` to
-`og-main-8.png`, are still served unchanged, for previews already shared.
+`og-main-9.png`, are still served unchanged, for previews already shared.
 The same file is meant for the repository's social preview, which is set by hand on GitHub's settings page. Its alt
-text: Bridge. Everything Claude is running for you, in front of you at once. Below the words, a whole board with made-up content, in front of a great red planet. The link previews before it (`/og.png`, `/img/og-board.png`) are no longer served.
+text: Bridge. Everything your Claude chat is running for you, in front of you at once. Below the words, a whole board with made-up content, in front of a great red planet. The link previews before it (`/og.png`, `/img/og-board.png`) are no longer served.
 
 The Directory's three screenshots, in `directory/screenshots/`, are made from the same board by `directory/tools/shoot.mjs`, in 256 colours like the rest. The
 listing's carousel takes addresses, so the Worker serves all four at `/img/directory/`: `board-5.png` (the main picture, light), `what-moved-5.png`,

@@ -1,6 +1,6 @@
 # Bridge
 
-**Everything Claude is running for you, in front of you at once.** Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows.
+**Everything your Claude chat is running for you, in front of you at once.** Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that chat knows.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/whole-2-dark.png">

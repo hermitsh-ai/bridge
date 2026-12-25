@@ -222,7 +222,7 @@ Not sent. It needs the owner's yes:
   | 3 | `https://bridge.hermitsh.ai/img/directory/dark-reply-4.png` | `directory/live/4-dark-reply-4.png`: dark, an answer marked and a note under it, not sent yet | What needs me on the launch? |
   | 4 | `https://bridge.hermitsh.ai/img/directory/sent-4.png` | `directory/live/5-sent-4.png`: after Send, two replies handed to the chat | What needs me on the launch? |
 
-- **The first words.** The front page now opens with "Everything Claude is running for you, in front of you at once." It is never said without the
+- **The first words.** The front page now opens with "Everything your Claude chat is running for you, in front of you at once." It is never said without the
   lines under it: "Ask the Claude chat that runs the work, and it makes the board: what needs you first, then who is on the rest. It shows what that
   chat knows." If the listing takes it, it takes both. On the page itself the lines are shorter: "Ask the Claude chat that runs the work. The board shows what that chat knows."
 - **What the card does** gains one thing: a line that is one decision can show its answers, up to four, with Claude's pick marked. It goes into the chat
