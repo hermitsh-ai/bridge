@@ -1250,7 +1250,7 @@ for (const [name, text] of [...everyPage, ["docs/img/README.md", file("../docs/i
 }
 // The short README's settled lines, word for word
 const readmeNow = file("../README.md");
-for (const line of ["Free, in beta. You need a Claude account. In Claude's connectors directory.", "Bridge can't read your chats.", "Made-up example.", "In a terminal you get text, not a card.",
+for (const line of ["Free, in beta. You need a Claude account. In Claude's connectors directory.", "Bridge can't read your chats: Claude sends it the board.", "Made-up example.", "In a terminal you get text, not a card.",
   "The connector stores nothing from your board or replies, and writes no logs of its own. Cloudflare, which runs it, logs each request for about a month: the time and the IP address, but not what it held. [What is kept, and what hermitsh can see](docs/what-it-keeps.md).",
   "A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.",
   "[MIT](LICENSE), © 2026 Woods LLC. [Terms](https://hermitsh.ai/terms). An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's."]) assert.ok(readmeNow.includes(line), "README: " + line);
@@ -1285,6 +1285,10 @@ for (const m of readmeNow.matchAll(/(?:src|srcset)="([^"]+)"/g)) assert.ok(m[1].
 // it, so a phone gets the wide board, the dark one never shows, and a press opens the file
 assert.equal([...readmeNow.matchAll(/^<a href="https:\/\/bridge\.hermitsh\.ai\/preview"><picture>(?:<source [^>\n]+>){3}<img [^>\n]+><\/picture><\/a>$/gm)].length, 1, "README: the linked picture, whole, on one line");
 assert.equal(readmeNow.split("<picture>").length, 2, "README: one picture");
+// What to say to Claude: about 34 letters fit on a phone's line on GitHub, and a longer one is cut off
+{ const blocks = [...readmeNow.matchAll(/\n```\n([^`]*)\n```\n/g)].map(m => m[1]); assert.ok(blocks.length === 3 && blocks[2] === "Show me an example Bridge board." && blocks.every(b => b.split("\n").every(l => l.length <= 34)), "README: three messages to copy, none cut off on a phone"); }
+// The way in stands before the picture, which fills a phone's screen
+assert.ok(readmeNow.indexOf("**[Add to Claude]") > 0 && readmeNow.indexOf("**[Add to Claude]") < readmeNow.indexOf("<picture>") && readmeNow.indexOf("<picture>") < readmeNow.indexOf("Made-up example."), "README: the way in, the picture, and that it is made up");
 const PICTURES = {
   "board-4-dark.png": "565545c21822557a8f09f622aea5aae9313a7048cbb5e6a154dd7c7ed8a224bf",
   "board-4-light.png": "16bb8cae7bb816063d3a63413a4eac34540cb83e2c83b9cc9cfc4fcf2b066cd6",
@@ -1622,7 +1626,7 @@ assert.ok(file("../plugin/skills/board/SKILL.md").includes("never tell the perso
   for (const t of untrue) assert.ok(!helpText.includes(t) && !helpText.includes("30 days unused"), "/help never says: " + t);
   for (const p of ["Make me a board for my house move", "I run a small shop.", "Show me an example Bridge board."]) assert.ok(help.includes(p), "/help: the tested prompt: " + p);
   // The README's first two are the front page's: what to say in the chat that runs the work, and the message it opens Claude with
-  { const [, first, second] = file("../README.md").match(/## Say this to Claude\n\nIn the chat that runs the work:\n\n```\n(.*)\n```\n\nFor your own week:\n\n```\n(.*)\n```\n/) || []; assert.ok(first === SAY && second && second.length > 70 && FIRST_PROMPT.startsWith(second), "README: the front page's two messages, the second without its last two sentences"); }
+  { const [, first, second] = file("../README.md").match(/## Say this to Claude\n\nIn the chat that runs the work:\n\n```\n([^`]*)\n```\n\nFor your own week:\n\n```\n([^`]*)\n```\n/)?.map(x => x.replaceAll("\n", " ")) || []; assert.ok(first === SAY && second && second.length > 70 && FIRST_PROMPT.startsWith(second), "README: the front page's two messages, the second without its last two sentences"); }
   // One path in sight, to add it and to use it, and everything else folded, each part under its own address: a link to one opens it
   assert.deepEqual([...help.matchAll(/<p class="label" id="([^"]+)"/g)].map(m => m[1]), ["add", "using"], "/help: what is in sight");
   assert.deepEqual([...help.matchAll(/<details id="([^"]+)"><summary>/g)].map(m => m[1]), ["no-board", "phone", "account", "walk-through", "by-hand", "claude-code", "plans", "examples", "plugin", "remove", "questions"], "/help: what is folded");
