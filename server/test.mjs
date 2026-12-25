@@ -1250,7 +1250,7 @@ for (const [name, text] of [...everyPage, ["docs/img/README.md", file("../docs/i
 }
 // The short README's settled lines, word for word
 const readmeNow = file("../README.md");
-for (const line of ["No new account. Free.",
+for (const line of ["Free, in beta. You need a Claude account. In Claude's connectors directory.", "Bridge can't read your chats.", "Made-up example.", "In a terminal you get text, not a card.",
   "The connector stores nothing from your board or replies, and writes no logs of its own. Cloudflare, which runs it, logs each request for about a month: the time and the IP address, but not what it held. [What is kept, and what hermitsh can see](docs/what-it-keeps.md).",
   "A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.",
   "[MIT](LICENSE), © 2026 Woods LLC. [Terms](https://hermitsh.ai/terms). An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's."]) assert.ok(readmeNow.includes(line), "README: " + line);
@@ -1292,6 +1292,10 @@ const PICTURES = {
   "board-7-light.png": "3af14f87b99a144e2af0c3e7cd06dea798d11235cd26cc9d93564329b510d05c",
   "board-8-dark.png": "75ae2aee16b06f989e49936d7c6b2282f0639e2947e274a2941664787eef4935",
   "board-8-light.png": "7c012b0dfd4b20dea1d5ef6d4c170424e9f4ac9ca7048853f2320257a4ef69f3",
+  "bridge-board-3-dark.webp": "698c2c04ad9b10c4eda09db6e0fecfb3fa3d6504e881135f81c1a678f4765563",
+  "bridge-board-3.webp": "f776094d5ab8c00c080fa55c83baf96dccea35e33d3db0d3074d38104a03264d",
+  "bridge-phone-3-dark.webp": "3a52c23a185881786b1d2622f645b3afa5f847d002ed956a1a9557c57430c10f",
+  "bridge-phone-3.webp": "21e1ce742c531b5809d59fcf8ca49fcb8802d3cec4ad552187748bd99d1de73c",
   "main-2-dark.png": "f9a573de17b608cffcc2f45aff906c8cb59c7c236785b077bf702e4c8e00a137",
   "main-2-light.png": "645fddc8682f8378b684585f7cc6850c64363949b5346425652a3b8d52b150f3",
   "main-3-dark.png": "20a4b182e8edce9ec162a3f8082621226012472e871e737c1e2900085468bbdd",
@@ -1614,13 +1618,12 @@ assert.ok(file("../plugin/skills/board/SKILL.md").includes("never tell the perso
   for (const t of untrue) assert.ok(!helpText.includes(t) && !helpText.includes("30 days unused"), "/help never says: " + t);
   for (const p of ["Make me a board for my house move", "I run a small shop.", "Show me an example Bridge board."]) assert.ok(help.includes(p), "/help: the tested prompt: " + p);
   // The README's first two are the front page's: what to say in the chat that runs the work, and the message it opens Claude with
-  { const [, first, second] = file("../README.md").match(/## Say one of these\n\n- In the chat that runs the work: (.*)\n- (.*)\n/) || []; assert.ok(first === SAY && second && second.length > 70 && FIRST_PROMPT.startsWith(second), "README: the front page's two messages, the second without its last two sentences"); }
+  { const [, first, second] = file("../README.md").match(/## Say this to Claude\n\nIn the chat that runs the work:\n\n```\n(.*)\n```\n\nFor your own week:\n\n```\n(.*)\n```\n/) || []; assert.ok(first === SAY && second && second.length > 70 && FIRST_PROMPT.startsWith(second), "README: the front page's two messages, the second without its last two sentences"); }
   // One path in sight, to add it and to use it, and everything else folded, each part under its own address: a link to one opens it
   assert.deepEqual([...help.matchAll(/<p class="label" id="([^"]+)"/g)].map(m => m[1]), ["add", "using"], "/help: what is in sight");
   assert.deepEqual([...help.matchAll(/<details id="([^"]+)"><summary>/g)].map(m => m[1]), ["no-board", "phone", "account", "walk-through", "by-hand", "claude-code", "plans", "examples", "plugin", "remove", "questions"], "/help: what is folded");
   assert.ok(help.includes('if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView(); }') && help.includes('addEventListener("hashchange", part)'), "/help: a link to a folded part opens it");
   assert.ok(help.includes(`<p>In the chat that runs the work, say:</p>\n<p class="addr"><span class="msg">${SAY}</span><button type="button" data-copy="${SAY}">Copy</button></p>`), "/help: the same message as the front page's");
-  assert.ok(file("../README.md").includes("- Show me an example Bridge board."), "README: and the example");
   assert.ok(!help.includes("\r"), "/help is sent with a carriage return");
   // The landing page links it in plain view, just under the button
   // The landing page links it where people get stuck, after the permission line, and first in the footer
@@ -1819,7 +1822,7 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   // A picture without an address shows its description in an empty frame until a script gives it one
   assert.ok([...page.matchAll(/<img\b[^>]*>/g)].every(m => / src="\/img\//.test(m[0])) && !/data-src|<picture hidden|<noscript/.test(page), "landing: every picture has its address from the start, with scripts or without");
   assert.ok(page.includes('i.src = i.getAttribute("src").replace(/(-still)?-light\\.\\w+$/, on ? "-light." + f.dataset.moving : "-still-light.png");'), "landing: Play and Pause change the picture and nothing else");
-  { const words = "A board; then one of its lines, open, with three answers and Claude's pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."; assert.ok(page.split('alt="' + words.replace("'", "&rsquo;") + '"').length === 2 && file("../README.md").includes(words), "landing: the loop has the README's words"); }
+  { const words = "A board; then one of its lines, open, with three answers and Claude's pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."; assert.ok(page.split('alt="' + words.replace("'", "&rsquo;") + '"').length === 2 && file("../docs/img/README.md").includes(words), "landing: the loop has the words docs/img/README.md gives it"); }
   assert.ok(page.includes('<div class="under-loop"><span>Made-up.</span><button type="button" hidden>Pause</button></div>'), "landing: Made-up, beside Pause");
   assert.ok(/prefers-reduced-motion: reduce/.test(page) && /saveData/.test(page) && /IntersectionObserver/.test(page), "landing: moves only on screen, never for less motion or less data");
   // No picture but the site's own
@@ -2149,7 +2152,7 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   assert.ok(helpFile.includes('<p>On Bridge&rsquo;s page there, sign in if it asks, press the button at the top to add it, then Connect if it is shown.</p>'), "/help: the step there");
   assert.ok(helpFile.includes('<p>The button opens Bridge in Claude&rsquo;s connectors directory, in this browser: check it is signed in to the Claude account you want.'), "/help: which account");
   assert.ok(helpFile.includes('<p><a href="/add/custom{{VIA}}" target="_blank" rel="noopener">Add it as a custom connector</a>: this opens Claude&rsquo;s add dialog with it filled in. Or step by step:</p>') && helpFile.indexOf("/add/custom{{VIA}}") > helpFile.indexOf('id="by-hand"'), "/help: the custom connector, before the steps by hand");
-  assert.ok(file("../README.md").includes("In Claude's connectors directory. No new account. Free."), "README: in the directory");
+  assert.ok(file("../README.md").includes("You need a Claude account. In Claude's connectors directory."), "README: in the directory");
   const llms = file("../site/llms.txt");
   assert.ok(llms.includes("{{ORIGIN}}/add opens Bridge's page in Claude's connectors directory, " + LISTING + ", where the person signs in if asked, presses the button at the top to add it, then Connect if shown. If that doesn't work for them, {{ORIGIN}}/add/custom opens Claude's add dialog with this connector filled in, as a custom connector.") && !llms.includes("connect.hermitsh.ai"), "llms.txt: the listing first, the custom connector second");
   for (const [name, text] of [["privacy", file("../site/privacy.html")], ["what-it-keeps", file("../docs/what-it-keeps.md")]]) assert.ok(text.includes("; pressing the link to add it as a custom connector;"), name + ": the new step is named");
