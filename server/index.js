@@ -51,6 +51,7 @@ import planet2 from "../site/img/planet-2.png";
 import planet2Phone from "../site/img/planet-2-phone.png";
 import post1 from "../site/img/post-1.png";
 import post2 from "../site/img/post-2.png";
+import post3 from "../site/img/post-3.png";
 import phone3Light from "../site/img/phone-3-light.png";
 import phone4Light from "../site/img/phone-4-light.png";
 import phone4Dark from "../site/img/phone-4-dark.png";
@@ -157,6 +158,7 @@ const files = {
   "/img/planet-2-phone.png": { body: planet2Phone, type: "image/png" },
   "/img/post-1.png": { body: post1, type: "image/png" },
   "/img/post-2.png": { body: post2, type: "image/png" },
+  "/img/post-3.png": { body: post3, type: "image/png" },
   "/img/phone-3-light.png": { body: phone3Light, type: "image/png" },
   "/img/phone-4-light.png": { body: phone4Light, type: "image/png" },
   "/img/phone-4-dark.png": { body: phone4Dark, type: "image/png" },

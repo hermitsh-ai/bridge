@@ -50,6 +50,7 @@ export const FILES = [
   ["/img/planet-2-phone.png", "site/img/planet-2-phone.png", "image/png"],
   ["/img/post-1.png", "site/img/post-1.png", "image/png"],
   ["/img/post-2.png", "site/img/post-2.png", "image/png"],
+  ["/img/post-3.png", "site/img/post-3.png", "image/png"],
   // The card on a phone and the sky, one drawing for each width of window, for the front page and "On the Bridge"; and the morning's messages
   ["/img/phone-3-light.png", "site/img/phone-3-light.png", "image/png"],
   ["/img/phone-4-light.png", "site/img/phone-4-light.png", "image/png"],
