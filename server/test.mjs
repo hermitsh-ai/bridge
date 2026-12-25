@@ -681,7 +681,7 @@ const front = await (await go("/")).text();
 // ready to send for someone with no such chat
 const SAY = "Show me a Bridge board: everything you and your agents are on, with what needs me first.";
 for (const bit of ["href=\"/add\"", 'No agents? <a href="/start" target="_blank" rel="noopener">Start with your week</a>.', `<p class="msg" id="msg">${SAY}</p>`, 'data-copy="msg"', "class=\"only-phone\"",
-  "Use your browser, not the Claude app."]) assert.ok(front.includes(bit), "landing: " + bit);
+  "Add it in your browser, not the app. Then it works in both."]) assert.ok(front.includes(bit), "landing: " + bit);
 // The line about Allow moved to /help, so the landing page stays within 200 words with the listing
 assert.ok(!front.includes("tap Allow once") && file("../site/help.html").includes("If Claude asks to use it, tap Allow once. The choice is yours each time."), "the Allow line is on /help, not the landing page");
 // What moved to /help is there, filled in: the address to add by hand, the add link in the walk-through, both tools as one
@@ -1791,7 +1791,7 @@ assert.ok(lane("you") === 4 && LAUNCH.items.filter(it => it.lane === "you")[2].i
   const words = text.split(" ").filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   assert.ok(words <= 140, "the landing page has " + words + " words: round its pictures it keeps a headline, a line and a button, 140 words in all");
   // Beside the board, the two buttons and the small print, exactly
-  assert.ok(page.includes('<p class="go"><a href="/preview">Try a sample board</a><a href="/add" target="_blank" rel="noopener">Add to Claude</a></p></div>') && page.includes('<div class="console"><p class="small">Free, with a Claude account. In beta. Made-up content.</p></div>\n</div>'), "landing: the buttons, and the small print on the console");
+  assert.ok(page.includes('<p class="go"><a href="/preview">Try a sample board</a><a href="/add" target="_blank" rel="noopener">Add to Claude</a></p><p class="only-phone">Add it in your browser, not the app. Then it works in both.</p></div>') && page.includes('<div class="console"><p class="small">Free, with a Claude account. In beta. Example board.</p></div>\n</div>'), "landing: the buttons, and the small print on the console");
   // What a person signed out meets, and the custom route, are on /help, beside the free-plan sentence
   assert.ok(page.includes('<h2><a href="/add" target="_blank" rel="noopener">Add to Claude</a>, then say:</h2><p class="msg" id="msg">'), "landing: add it, then what to say");
   assert.ok(file("../site/help.html").includes("sign in if it asks, press the button at the top to add it, then Connect if it is shown.") && file("../site/help.html").includes('<details id="by-hand">'), "/help: what a person signed out meets, and the way by hand");

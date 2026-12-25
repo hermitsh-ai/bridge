@@ -65,7 +65,7 @@ h2{margin:0;font-weight:400;font-size:25px;line-height:1.2}
 .say .msg{margin:12px 0 10px;padding:11px 14px;border:1.2px solid var(--ink);background:#faf7f0;box-shadow:3px 3px 0 rgba(21,21,21,.16);color:var(--ink);font-size:17px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 button{cursor:pointer}
 .copy{min-height:42px;padding:0 20px}
-.only-phone{display:none} html.phone .only-phone{display:block}
+.only-phone{display:none;margin:8px 0 0;font-size:12.5px;line-height:1.3;color:#3b372f} @media (hover:none) and (pointer:coarse){.only-phone{display:block}}
 figure{margin:0} figure img{display:block;width:100%;height:auto}
 .loop img{aspect-ratio:var(--shape);object-fit:cover;object-position:top;border:1.2px solid var(--ink)}
 .under-loop{display:flex;align-items:center;justify-content:space-between;min-height:40px;font-size:14px;color:var(--soft)}
@@ -109,6 +109,9 @@ h1{max-width:none;font-size:25px}
 .small{padding:5px 16px 6px;font-size:12px}
 }
 @media (max-width:479px){.window{--con:calc(19.75vw + 27px)} .console::before{background-size:100% auto}}
+/* The line under the buttons stands on clear paper: where it shows, the planet rises a little lower */
+@media (max-width:479px) and (hover:none) and (pointer:coarse){.globe{bottom:calc(var(--con) + var(--bw)*.15)}}
+@media (max-width:389px){.lead{font-size:13.9px}}
 @media (min-width:600px) and (max-width:899px){
 .words{align-self:center;width:var(--bw);padding-left:0;padding-right:0;margin-left:0;margin-right:0}
 h1{font-size:30px}
@@ -122,12 +125,12 @@ h1{font-size:30px}
 <div class="window">
 <img class="globe" src="/img/globe-2.svg" width="876" height="876" alt=""><div class="struts" aria-hidden="true"><i style="--x:0"></i><i style="--x:-.5;--d:-44px;--a:3deg"></i><i style="--x:.5;--d:44px;--a:-3deg"></i><i style="--x:-.95;--d:-44px;--a:6deg"></i><i style="--x:.95;--d:44px;--a:-6deg"></i><b></b></div>
 <div class="words"><p class="name"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#f3efe6"/><g transform="translate(0 -13)"><path d="M72 286L124 112H388L440 286Z" fill="none" stroke="#151515" stroke-width="22" stroke-linejoin="round"/><path d="M190 286A66 66 0 0 1 322 286Z" fill="#8a2b22" stroke="#8a2b22" stroke-width="22" stroke-linejoin="round"/><path d="M128 356H384M184 426H328" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/></g></svg><span>Bridge</span></p><h1>Everything your Claude chat is running for&nbsp;you, in&nbsp;front of you at&nbsp;once.</h1>
-<p class="lead">One Claude chat makes the board, from&nbsp;what it&nbsp;knows.</p><p class="go"><a href="/preview{{VIA}}">Try a sample board</a><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a></p></div>
+<p class="lead">One Claude chat makes the board, from&nbsp;what it&nbsp;knows.</p><p class="go"><a href="/preview{{VIA}}">Try a sample board</a><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a></p><p class="only-phone">Add it in your browser, not the app. Then it works in both.</p></div>
 <a class="card" href="/preview{{VIA}}#full"><picture><source media="(max-width:899px)" srcset="/img/whole-2-phone.png" width="1800" height="1533"><img src="/img/whole-2.png" srcset="/img/whole-2.png 1240w, /img/whole-2-2x.png 2480w" sizes="(min-width: 1531px) 1224px, 76vw" width="1240" height="585" alt="A Bridge board for a made-up launch of a booking site, run by twelve Claude agents. Every lane is in view: Needs you has 4 lines, Working now has 16, Waiting on has 6 and says on what, Queued has 5, Runs on its own has 6 and Done has 35."></picture></a>
-<div class="console"><p class="small">Free, with a Claude account. In beta. Made-up content.</p></div>
+<div class="console"><p class="small">Free, with a Claude account. In beta. Example board.</p></div>
 </div>
 <section class="say wrap">
-<div><h2><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a>, then say:</h2><p class="msg" id="msg">Show me a Bridge board: everything you and your agents are on, with what needs me first.</p><button class="copy" type="button" data-copy="msg">Copy</button><p class="only-phone">Use your browser, not the Claude app.</p><p>No agents? <a href="/start" target="_blank" rel="noopener">Start with your week</a>. Stuck? <a href="/help{{VIA}}#no-board">Help</a>.</p></div>
+<div><h2><a href="/add{{VIA}}" target="_blank" rel="noopener">Add to Claude</a>, then say:</h2><p class="msg" id="msg">Show me a Bridge board: everything you and your agents are on, with what needs me first.</p><button class="copy" type="button" data-copy="msg">Copy</button><p>No agents? <a href="/start" target="_blank" rel="noopener">Start with your week</a>. Stuck? <a href="/help{{VIA}}#no-board">Help</a>.</p></div>
 <figure class="loop" data-moving="gif" style="--shape:1008/1260"><picture><img src="/img/loop-7-still-light.png" loading="lazy" width="1008" height="1260" alt="A board; then one of its lines, open, with three answers and Claude&rsquo;s pick marked. The first is chosen and sent, it arrives in the chat as one message, and the board shown again says what moved."></picture><div class="under-loop"><span>Made-up.</span><button type="button" hidden>Pause</button></div></figure>
 </section>
 <div class="band"><section class="lasting wrap"><div><h2>The board page</h2><p>A private page that lasts between chats. Needs Claude&rsquo;s desktop app (Code tab, paid plan) and a plugin.</p></div><a class="set" href="https://github.com/hermitsh-ai/bridge/blob/main/docs/board-page.md">Set it up</a>
@@ -139,8 +142,6 @@ h1{font-size:30px}
 <p>© 2026 Woods LLC. An independent app. Not made or endorsed by Anthropic. Claude is Anthropic&rsquo;s.</p>
 </footer>
 <script>
-// Phones get one more line: do this step in the browser.
-if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent))) document.documentElement.classList.add("phone");
 for (const b of document.querySelectorAll("[data-copy]")) b.addEventListener("click", async () => { const m = document.getElementById(b.dataset.copy);
   try { await navigator.clipboard.writeText(m.textContent); b.textContent = "Copied"; } catch (e) { const r = document.createRange(); r.selectNodeContents(m); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected"; } setTimeout(() => { b.textContent = "Copy"; }, 2500); });
 // The loop: a still, which moves once on screen, with a button to stop it. It stays still for anyone who asked for less motion or less data.
