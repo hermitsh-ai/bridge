@@ -172,4 +172,5 @@ board page up to date". It keeps the same link, its lines and your replies, and 
 - **One status line** under the top box says how it went: sent; saved but Claude couldn't be rung (then say "check the
   board" in its chat); or which drafts didn't save, which stay drafts to send again.
 - Each line shows its last few replies without your words: "Sent 10:42 AM. Waiting for ...", then Claude's answer.
+  After five minutes without one, the line tells you to say "check the board" in its chat: the page can't see whether its message woke Claude.
   Your words stay in the board's data, where Claude reads them.

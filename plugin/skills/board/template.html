@@ -72,6 +72,7 @@ h1 small { font: 500 0.625rem/1 var(--label); letter-spacing: 0.08em; text-trans
 .said { margin: 0; font-size: 0.875rem; line-height: 1.3; color: var(--soft); }
 /* Written by the page, never by Claude or a board line: beside Send all, and never part of what is sent */
 .yes-first { margin: 0.125rem 0 0; font-size: 0.8125rem; line-height: 1.35; color: var(--ink); }
+.said .late { color: var(--ink); }
 .said b { font-weight: 500; color: var(--ink); }
 .said.is-bad { color: var(--you); }
 #asks { display: flex; flex-direction: column; gap: 0.125rem; }
@@ -556,6 +557,12 @@ summary::-webkit-details-marker { display: none; }
   // words back to them: they know what they said, and the line above says what is needed.
   // A line whose step is in another chat says so again: the reply went to the chat that keeps the board, and doesn't take the step.
   // Not after "Done.", which says that the person took it.
+  // The page can't see whether a ring woke anybody. So a reply without an answer after five minutes says what to do.
+  var LATE = 5 * 60000;
+  function isLate(at, now) { return at > 0 && now - at >= LATE; }
+  function sayLate(p, now) {
+    if (isLate(Number(p.getAttribute("data-sent")), now) && !p.querySelector(".late")) p.appendChild(el("span", "late", " No answer yet? Say \u201ccheck the board\u201d in its chat."));
+  }
   function saidNode(r, it) {
     var p = el("p", "said");
     if (r.status === "done" && str(r.answer).trim()) {
@@ -564,6 +571,7 @@ summary::-webkit-details-marker { display: none; }
     } else {
       p.appendChild(el("b", "", "Sent" + (num(r.at) ? " " + when(num(r.at)) : "") + "."));
       p.appendChild(document.createTextNode(" " + (r.status === "done" ? "Handled." : stepElsewhere(it) && !saysDone(r) ? "It went to " + coordinator() + ". Your step is still in " + stepElsewhere(it) + "." : "Waiting for " + coordinator() + ".")));
+      if (r.status !== "done" && num(r.at)) { p.setAttribute("data-sent", String(num(r.at))); sayLate(p, Date.now()); }
     }
     return p;
   }
@@ -1515,8 +1523,11 @@ summary::-webkit-details-marker { display: none; }
     } catch (e) { failed(); }
   }
   start();
-  // Times like "Yesterday" drift on a page left open: redraw the stamp once a minute.
-  setInterval(function () { if (gotData) renderTop(); }, 60000);
+  // Times like "Yesterday" drift on a page left open: redraw the stamp once a minute, and look which replies still wait.
+  setInterval(function () {
+    if (gotData) renderTop();
+    document.querySelectorAll(".said[data-sent]").forEach(function (p) { sayLate(p, Date.now()); });
+  }, 60000);
 })();
 </script>
 </body>

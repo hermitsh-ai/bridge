@@ -733,7 +733,7 @@ for (const f of ["../README.md", "../plugin/README.md"]) assert.ok(file(f).inclu
 
 // The plugin's version must rise whenever plugin/ changes, or installed copies keep the old files. The lock pins the
 // version and a hash of everything in plugin/ (the version itself left out, line endings made LF).
-const PLUGIN_LOCK = { version: "0.4.15", sha256: "ee4a80a70dbc90a2c6a49ab36663eb53112f86624519ee2193efd0acf113382e" };
+const PLUGIN_LOCK = { version: "0.4.16", sha256: "b37f72402c49dafdbaee311d21ef45d52a089c1e25e3bf1112af7fca339b0102" };
 const pluginRoot = new URL("../plugin/", import.meta.url);
 const filesIn = (root, dir = "", base = "") => readdirSync(new URL(dir || ".", root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? filesIn(root, dir + e.name + "/", base + e.name + "/") : [base + e.name]).sort();
@@ -1024,6 +1024,10 @@ assert.equal(new Function("return `a\r\nb`")(), "a\nb", "a line break inside a t
   // A sent reply never says the person's words back
   const said = pageBetween("  function saidNode(r, it) {", "  // A \"Done.\" sent");
   assert.ok(!said.includes("r.text") && said.includes('"Answer: "') && said.includes('"Sent"'), "a sent reply shows that it was sent, or the answer");
+  // A ring that wakes nobody: the reply doesn't wait for ever without a word
+  const isLate = new Function(pageBetween("  var LATE = ", "  function sayLate(") + "\nreturn isLate;")();
+  assert.deepEqual([isLate(0, 9e12), isLate(1e12, 1e12 + 299999), isLate(1e12, 1e12 + 300000)], [false, false, true], "after five minutes, and never for a reply without a time");
+  assert.ok(said.includes('if (r.status !== "done" && num(r.at))'), "only a reply that nobody has handled");
   // A ring wakes the chat that published the page last (seen 23 December 2026), so only the chat that keeps the board publishes it
   assert.equal(file("../plugin/skills/board/SKILL.md").replace(/\s+/g, " ").match(/a ring wakes the chat that published the page last/gi).length, 2, "the skill: whom a ring wakes, at the first publish and at every later one");
   // A line whose step is in another chat: nothing there says that a reply takes the step, or reaches that chat

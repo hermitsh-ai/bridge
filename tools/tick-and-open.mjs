@@ -11,6 +11,7 @@
 //  - a sent reply shows that it was sent, never the person's words back;
 //  - a line whose step is in another chat says so: the step first, where a reply goes, and once it is sent, where the step still is;
 //  - the box at the top shows one small line for its latest message: sent, then the answer for that visit only;
+//  - a Send that wakes nobody: after five minutes without an answer the reply says to say "check the board" in its chat;
 //  - a tick is for one step: it goes when the line's step changes, when the line is done (and stays gone when it comes
 //    back), and a tick left by an older page as a bare id is dropped; an unchanged line keeps its tick through a reload;
 //  - both boxes grow with the words, and a folded lane says when it holds a reply or a tick not sent yet.
@@ -33,7 +34,8 @@ const server = createServer((q, r) => {
   if (new URL(q.url, "http://x").pathname !== "/board") { r.writeHead(404); return r.end(); }
   const data = v => JSON.stringify(v).replace(/</g, "\\u003c");
   const mock = `<script>window.__errors = []; addEventListener("error", function (e) { window.__errors.push(String(e.message)); });
-  window.__writes = []; window.__rang = []; window.__fail = false;
+  window.__writes = []; window.__rang = []; window.__fail = false; window.__minute = [];
+  var every = window.setInterval; window.setInterval = function (f, ms) { if (ms === 60000) window.__minute.push(f); return every.apply(window, arguments); };
   (function () {
     var toDocs = function (rows) { return rows.map(function (d) { return { id: d.id, data: function () { var o = Object.assign({}, d); delete o.id; return o; } }; }); };
     var docs = toDocs(${data(items)});
@@ -166,6 +168,14 @@ try {
     await js(`window.__deliver(${JSON.stringify(rows)}.concat([{ id: "rzz", item: "", title: "", text: "And the boxes?", at: Date.now(), status: "new", batch: "b2" }])); return 1;`); await sleep(400);
     t = await top();
     check(t.length === 1 && /^Sent .*Waiting for/.test(t[0]), "a newer message takes its place at once");
+    // A ring can go out and wake nobody: after five minutes the reply says what to do, also on a page left open, and an answer takes it away
+    const late = (mins, more = {}) => js(`window.__deliver([{ id: "rlate", item: "", title: "", text: "And the boxes?", at: Date.now() - ${mins} * 60000, status: "new", batch: "b3", ...${JSON.stringify(more)} }]); return 1;`).then(() => sleep(300)).then(top);
+    const HINT = " No answer yet? Say \u201ccheck the board\u201d in its chat.";
+    check((await late(4))[0].endsWith("Waiting for the moving chat."), "four minutes after a Send it only waits");
+    check((await late(6))[0].endsWith("Waiting for the moving chat." + HINT), `six minutes after: "${(await top())[0]}"`);
+    await late(4); await js(`const now = Date.now; Date.now = () => now() + 120000; window.__minute.forEach(f => f()); window.__minute.forEach(f => f()); Date.now = now; return 1;`);
+    check((await top())[0].split(HINT).length === 2, "on a page left open it comes by itself, and once");
+    check((await late(9, { status: "done", answer: "They come along." }))[0] === "Answer: They come along.", "an answer takes its place");
     // A tick is for one step
     const lines = `${JSON.stringify(items)}`;
     await js(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem("tick-check-ticks", JSON.stringify(["a", "b"])); return 1;`);
