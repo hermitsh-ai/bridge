@@ -1,10 +1,10 @@
 # Bridge
 
-**Everything your Claude chat is running for you, in front of you at once.** Say "Show me a Bridge board" in a Claude chat. What needs you comes first, then who is on the rest. It shows what that chat knows: work it can't see, in another chat for example, isn't on it until you tell it.
+**Everything your Claude chat is running for you, in front of you at once.** Say "Show me a Bridge board" in a chat and Claude makes it: what needs you first, then who is on the rest. It shows what that chat knows; tell it about work in your other chats.
 
 **[Add to Claude](https://bridge.hermitsh.ai/add)** · [Try the board first](https://bridge.hermitsh.ai/preview)
 
-Free, in beta. You need a Claude account. In Claude's connectors directory.
+Free, in beta. You need a Claude account, no other. In Claude's connectors directory.
 
 <a href="https://bridge.hermitsh.ai/preview"><picture><source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-phone-3-dark.webp"><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-phone-3.webp"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-board-3-dark.webp"><img src="https://raw.githubusercontent.com/hermitsh-ai/bridge/main/docs/img/bridge-board-3.webp" alt="A made-up Bridge board for a booking site. Four things need you, first a sign-in due tomorrow. Then 16 being worked on, 6 waiting, 5 queued, 6 that run on their own and 35 done." width="100%"></picture></a>
 
@@ -18,8 +18,8 @@ In the chat that knows your work:
 
 ```
 Show me a Bridge board:
-everything you and your agents
-are on, with what
+everything you and your
+agents are on, with what
 needs me first.
 ```
 

@@ -896,7 +896,7 @@ for (const line of ["<title>Bridge: everything your Claude chat is running for y
   // on the page itself, in fewer words: whom to ask, and what the board can show
   `<p class="lead">Ask a chat for a board. It shows what that chat&nbsp;knows.</p>`]) assert.ok(front.includes(line), "landing: " + line);
 assert.ok(flat(front.match(/<h1>([\s\S]*?)<\/h1>/)[1].replaceAll("&nbsp;", " ")) === "Everything your Claude chat is running for you, in front of you at once.", "landing: the first sentence");
-assert.ok(file("../README.md").includes("**Everything your Claude chat is running for you, in front of you at once.** " + TRUE.replace("“", '"').replace("”", '"').replace(/\.$/, "") + ": work it can't see, in another chat for example, isn't on it until you tell it."), "README: the same sentence, with what keeps it true");
+assert.ok(file("../README.md").includes('**Everything your Claude chat is running for you, in front of you at once.** Say "Show me a Bridge board" in a chat and Claude makes it: what needs you first, then who is on the rest. It shows what that chat knows; tell it about work in your other chats.\n'), "README: the same sentence, with what keeps it true");
 for (const old of ["live status board", "Claude keeps", "kept by Claude", "keeps no board.", "Free, no account"]) assert.ok(!front.includes(old), "landing still says: " + old);
 assert.ok(file("../site/llms.txt").includes("made by the assistant") && file("../site/llms.txt").includes("Free, with no account of its own, and the server keeps no board."), "llms.txt: made, and no account of its own");
 for (const old of ["kept by the assistant", "Free, no account,"]) assert.ok(!file("../site/llms.txt").includes(old), "llms.txt still says: " + old);
@@ -1250,7 +1250,7 @@ for (const [name, text] of [...everyPage, ["docs/img/README.md", file("../docs/i
 }
 // The short README's settled lines, word for word
 const readmeNow = file("../README.md");
-for (const line of ["Free, in beta. You need a Claude account. In Claude's connectors directory.", "Bridge can't read your chats: Claude sends it the board.", "Made-up example.", "In a terminal you get text, not a card.",
+for (const line of ["Free, in beta. You need a Claude account, no other. In Claude's connectors directory.", "Bridge can't read your chats: Claude sends it the board.", "Made-up example.", "In a terminal you get text, not a card.",
   "The connector stores nothing from your board or replies, and writes no logs of its own. Cloudflare, which runs it, logs each request for about a month: the time and the IP address, but not what it held. [What is kept, and what hermitsh can see](docs/what-it-keeps.md).",
   "A reply isn't a yes to spend, send or delete. Claude is told to ask you for that in the chat.",
   "[MIT](LICENSE), © 2026 Woods LLC. [Terms](https://hermitsh.ai/terms). An independent app. Not made or endorsed by Anthropic. Claude is Anthropic's."]) assert.ok(readmeNow.includes(line), "README: " + line);
@@ -2160,7 +2160,7 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   assert.ok(helpFile.includes('<p>On Bridge&rsquo;s page there, sign in if it asks, press the button at the top to add it, then Connect if it is shown.</p>'), "/help: the step there");
   assert.ok(helpFile.includes('<p>The button opens Bridge in Claude&rsquo;s connectors directory, in this browser: check it is signed in to the Claude account you want.'), "/help: which account");
   assert.ok(helpFile.includes('<p><a href="/add/custom{{VIA}}" target="_blank" rel="noopener">Add it as a custom connector</a>: this opens Claude&rsquo;s add dialog with it filled in. Or step by step:</p>') && helpFile.indexOf("/add/custom{{VIA}}") > helpFile.indexOf('id="by-hand"'), "/help: the custom connector, before the steps by hand");
-  assert.ok(file("../README.md").includes("You need a Claude account. In Claude's connectors directory."), "README: in the directory");
+  assert.ok(file("../README.md").includes("You need a Claude account, no other. In Claude's connectors directory."), "README: in the directory");
   const llms = file("../site/llms.txt");
   assert.ok(llms.includes("{{ORIGIN}}/add opens Bridge's page in Claude's connectors directory, " + LISTING + ", where the person signs in if asked, presses the button at the top to add it, then Connect if shown. If that doesn't work for them, {{ORIGIN}}/add/custom opens Claude's add dialog with this connector filled in, as a custom connector.") && !llms.includes("connect.hermitsh.ai"), "llms.txt: the listing first, the custom connector second");
   for (const [name, text] of [["privacy", file("../site/privacy.html")], ["what-it-keeps", file("../docs/what-it-keeps.md")]]) assert.ok(text.includes("; pressing the link to add it as a custom connector;"), name + ": the new step is named");
