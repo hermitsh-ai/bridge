@@ -23,7 +23,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Bridge", "url": "{{ORIGIN}}/", "description": "Say “Show me a Bridge board” in a Claude chat. What needs you comes first, then who is on the rest. It shows what that chat knows. Free.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any (inside Claude and other chat apps that support MCP Apps)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "hermitsh", "url": "https://hermitsh.ai"}}</script>
 <style>
 /* The first screen is one scene, as high as the window it is seen in: a starship's window in panes of glass, space and a planet beyond, an instrument
-   panel below, and in the middle of the glass the whole board, the real card full screen. --bw is the board's width: as wide as the
+   panel below (not on a phone), and in the middle of the glass the whole board, the real card full screen. --bw is the board's width: as wide as the
    window allows, and no wider than lets all of it end above the console. The planet and the struts take their places from it. The board stands solid in
    front of them. The drawings (globe-2, sky-4-stars, lintel-1, console-3, console-4-phone) are made by tools/sky.mjs, the board's
    pictures by tools/whole-board.mjs, the others by tools/pictures.mjs. The page is always light, as a printed chart is. */
@@ -95,7 +95,7 @@ footer{padding:12px 16px 18px;text-align:left}
 }
 /* The board in two columns, for a phone and a narrow window: one pane for the words, two below it */
 @media (max-width:899px){
-/* The window ends with the board, and the panel shows whole instruments only: the drawing once across, or twice */
+/* The window ends with the board, and the panel shows whole instruments only: the drawing twice across */
 .window{--con:calc(9.87vw + 27px);--bw:max(250px,min(660px,100vw - 44px));--r:calc(var(--bw)*.44);min-height:0}
 .console::before{background:url("/img/console-4-phone.svg") 50% 0/50% auto repeat-x}
 .words{width:auto;padding:36px 16px 14px;align-self:stretch}
@@ -108,9 +108,14 @@ h1{max-width:none;font-size:25px}
 .card{margin:36px 0 10px;padding:3px}
 .small{padding:5px 16px 6px;font-size:12px}
 }
-@media (max-width:479px){.window{--con:calc(19.75vw + 27px)} .console::before{background-size:100% auto}}
-/* The line under the buttons stands on clear paper: where it shows, the planet rises a little lower */
-@media (max-width:479px) and (hover:none) and (pointer:coarse){.globe{bottom:calc(var(--con) + var(--bw)*.15)}}
+/* On a phone there is no panel: the window ends in the sky, and the planet shows under the board. --con is the line of small print alone */
+@media (max-width:599px){
+.window{--con:27px;--under:72px;--r:calc(var(--bw)*.48)}
+.console::before{display:none}
+.card{margin-bottom:var(--under)}
+.globe{left:calc(50% + var(--bw)*.1 - var(--r));bottom:calc(var(--con) + 16px)}
+.struts{--bar:calc(var(--con) + var(--bw)*.852 + var(--under) + 26px)}
+}
 @media (max-width:389px){.lead{font-size:13.9px}}
 @media (min-width:600px) and (max-width:899px){
 .words{align-self:center;width:var(--bw);padding-left:0;padding-right:0;margin-left:0;margin-right:0}
