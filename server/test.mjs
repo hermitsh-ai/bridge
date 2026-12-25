@@ -1374,6 +1374,7 @@ const SITE_PICTURES = {
   "planet-3-phone.png": "6283dbc685ddbce42267e1ecf44e44f49df7aa908800344d83216c7be9b2f7ce",
   "planet-3.png": "5c8b5e71177e5b00ee08713140906071494b03116870dc3cada7ed9a1500c5c8",
   "post-1.png": "f266483f112a62b69ba90ffbf0a8101a2a8210f18b1bdd04be66b5f607b75780",
+  "post-2.png": "052d896bfe2a2ddd2e4d8b8a266fd7e6ef3185023cd33c13a15577ae42eac959",
   "sky-1-middle.svg": "00efedd908dbdf324bdc58d458ad70ced0722358e220e7f2e1bf426b26294e04",
   "sky-1-phone.svg": "4673ac621413e9404adfff81530fb4ac0eed5d159afea68eefca1a14e762b29d",
   "sky-1-wide.svg": "0562e766f896f1d26d67681c4934e6b9885c44ce881c8dda32da3bf5fb78b3ec",

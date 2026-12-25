@@ -68,11 +68,11 @@ their hashes, under the same rule. The ones before them (`main-2-*` to `main-4-*
 served unchanged. The oldest go once nothing outside this repository shows them. Past that, the site keeps no picture its pages don't show: they are most
 of the Worker's size.
 
-`post-1.png` (1080 x 1350, made with `node tools/post.mjs`) is for a post, which fetches it from the site; no page shows it. It has the first two lines that
-need the person at two and a half times their size, and under them the whole board, full screen, every lane but the finished one open. Its alt text: Two
-views of one made-up board in Bridge, for the launch of a booking site run by twelve Claude agents. On top, enlarged, the first two of four lines that need you:
-sign in at the payment company, due tomorrow, and answer eight questions from four agents. Below, the whole board: 16 lines being worked on, 6 waiting,
-5 queued, 6 that run on their own and 35 done.
+`post-2.png` (1080 x 1477, made with `node tools/post.mjs`) is for a post, which fetches it from the site; no page shows it. It is made to be read in a feed, 305
+pixels wide on a phone: the card, taken 400 wide, from Needs you down to Done, with its first line closed, as wide as the picture. Its alt text: A made-up board in Bridge, for the launch of a
+booking site. Needs you has four lines: sign in at the payment company, due tomorrow; answer eight questions from four agents; how late can people cancel for
+free?; read two emails about a double booking. Below, one row for every other lane: Working now 16, Waiting on 6, Queued 5, Runs on its own 6, Done 35.
+`post-1.png` is the one before.
 
 The loop has five frames over about eight seconds, holds the last for two seconds, and plays without end. Its first frame is
 the top of the card, complete on its own, and every frame ends between two lines. It is a GIF because GitHub's documentation names
