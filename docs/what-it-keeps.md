@@ -4,7 +4,7 @@
 
 ## The card in the chat
 
-The connector is one tool, `show_board`. The connector is a small Cloudflare Worker with no storage: it holds each request in memory only long enough to
+The connector is one tool, `show_board`. The connector is a small Cloudflare Worker that stores nothing of a board: it holds each request in memory only long enough to
 answer it, and it writes no logs of its own. What passes through it is what Claude sends: the board's lines, including anything
 Claude chooses to restate there. The card itself sends your replies into the chat and nowhere else; it makes no network
 request of its own. Cloudflare, which runs the Worker, records standard request details (time, address, status) but
@@ -36,12 +36,12 @@ a flood of requests or repeated tries to break in.
 - The artifact starts private to you, and the skill never shares it. If you share it, anyone who can open it can read
   every line and every reply. The page doesn't show a reply's words once it is sent, but they stay in the board's data.
   Anyone you let interact can send replies, and the board doesn't say who sent them. So titles name the work, not private matters, and a shared board is best kept to people you trust.
-- Drafts you haven't sent (words, ticks and marked answers), which lane is open, the comment thread's id, and which lines and answers the page has shown you are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.
+- Drafts you haven't sent (words, ticks and marked answers), which lane is open, the comment thread's id, which lines and answers the page has shown you, the lane each line was in, and when the page last kept any of this are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.
 - The plugin's author receives nothing from the page: no lines, no replies, no usage figures, no requests. The plugin
   also adds two connectors. When Claude shows a survey, its questions pass through Answers Are In's, which stores none of them
   ([its privacy page](https://answers.hermitsh.ai/privacy)). When Claude shows the board as a card, its lines pass through Bridge's, as set out
   under "The card in the chat".
-- The hosted connector's feedback form (`/feedback`) is the one place on its site where your words are kept: the kind, the words, an address if one is given, and the time, behind a human check. Your message is kept without your IP address or anything about your browser. Like every request, sending it shows in Cloudflare's log for about a month. What you send is kept for up to a year, then deleted.
+- The hosted connector's feedback form (`/feedback`) is the one place on its site where your words are kept: the kind, the words, an address if one is given, the time, which hermitsh app it is about, a running number, and whether hermitsh has read it, behind a human check. Your message is kept without your IP address or anything about your browser. Like every request, sending it shows in Cloudflare's log for about a month. What you send is kept for up to a year, then deleted.
 - The card keeps unsent replies (words, and answers you have marked), what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each once it is 30 days old, the next time a card opens in that browser. The sample on Bridge's site also keeps its made-up board as you left it, and what you sent from it, for that tab. Opening the sample in a new tab, or pressing Start again, clears all of this for the sample.
 - The hosted connector's full privacy page is at https://bridge.hermitsh.ai/privacy.
 - The card's connector is separate, and what it sees is set out under "The card in the chat". hermitsh, which runs it, keeps no logs of what a request held.

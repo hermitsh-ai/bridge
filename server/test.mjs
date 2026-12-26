@@ -1506,10 +1506,10 @@ const replaced = {
     "**A reply from the board can change the board, but it isn't approval for anything outside it.** Claude may move, edit or finish lines because of a reply, but for anything beyond the board (sending, spending, publishing, deleting, signing) it is told to ask for a yes in the chat.",
   // Cloudflare keeps its own log, so only the Worker's own are none
   "The connector is a small Cloudflare Worker with no storage: it holds each request in memory only long enough to answer it, and it writes no logs.":
-    "The connector is a small Cloudflare Worker with no storage: it holds each request in memory only long enough to answer it, and it writes no logs of its own.",
+    "The connector is a small Cloudflare Worker that stores nothing of a board: it holds each request in memory only long enough to answer it, and it writes no logs of its own.",
   // What is kept in the browser goes when a page or card next opens, not at 30 days exactly
   "Drafts you haven't sent, which lanes are open and the comment thread's id are kept in your browser only, and dropped once the board has gone 30 days unused.":
-    "Drafts you haven't sent (words, ticks and marked answers), which lane is open, the comment thread's id, and which lines and answers the page has shown you are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.",
+    "Drafts you haven't sent (words, ticks and marked answers), which lane is open, the comment thread's id, which lines and answers the page has shown you, the lane each line was in, and when the page last kept any of this are kept in your browser only, and dropped once the board has gone 30 days unused, the next time a board page opens.",
   "The card keeps unsent replies, what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each after 30 days.":
     "The card keeps unsent replies (words, and answers you have marked), what was sent from it, and each line's id and lane (to mark what moved) in the person's own browser, and drops each once it is 30 days old, the next time a card opens in that browser.",
   // Nobody can know who has installed it, and a version number there goes out of date
@@ -1536,7 +1536,7 @@ const replaced = {
   "It loads nothing from anywhere else: no fonts, no scripts, no analytics.": "Apart from a survey you open over the board, which is another page on claude.ai, it loads nothing from anywhere else: no fonts, no scripts, no analytics.",
   // Mail to the support address is kept too, so the form is the one place on the site, not the one place
   "The hosted connector's feedback form (`/feedback`) is the one place your words are kept: the kind, the words, an address if one is given, and the time, behind a human check.":
-    "The hosted connector's feedback form (`/feedback`) is the one place on its site where your words are kept: the kind, the words, an address if one is given, and the time, behind a human check.",
+    "The hosted connector's feedback form (`/feedback`) is the one place on its site where your words are kept: the kind, the words, an address if one is given, the time, which hermitsh app it is about, a running number, and whether hermitsh has read it, behind a human check.",
   // A tick beside each unfinished line is a draft too; a sent reply no longer says the person's words back
   "Replies are drafts until you press \"Send all\".": "Replies, ticks and marked answers are drafts until you press \"Send all\".",
   "Each line keeps its last few replies: \"You, 10:42 AM: ...\" and then \"Waiting for ...\" or Claude's answer.": "Each line shows its last few replies without your words: \"Sent 10:42 AM. Waiting for ...\", then Claude's answer.",
@@ -2097,7 +2097,7 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   const DAY = 86400000, midnight = Date.now() - (Date.now() % DAY);
   const d1 = () => {
     const db = new DatabaseSync(":memory:"), asked = [];
-    db.exec("CREATE TABLE feedback (id INTEGER PRIMARY KEY, app TEXT, kind TEXT, text TEXT, contact TEXT, at INTEGER, status TEXT DEFAULT 'new'); CREATE INDEX feedback_at ON feedback (at);");
+    db.exec(file("feedback.sql"));
     const binding = { prepare: sql => { asked.push(sql); const st = db.prepare(sql); return { bind: (...v) => ({ run: async () => ({ meta: { changes: Number(st.run(...v).changes) } }), first: async () => st.get(...v) }) }; } };
     return { db, asked, binding };
   };
@@ -2171,5 +2171,81 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   assert.ok(llms.includes("{{ORIGIN}}/add opens Bridge's page in Claude's connectors directory, " + LISTING + ", where the person signs in if asked, presses the button at the top to add it, then Connect if shown. If that doesn't work for them, {{ORIGIN}}/add/custom opens Claude's add dialog with this connector filled in, as a custom connector.") && !llms.includes("connect.hermitsh.ai"), "llms.txt: the listing first, the custom connector second");
   for (const [name, text] of [["privacy", file("../site/privacy.html")], ["what-it-keeps", file("../docs/what-it-keeps.md")]]) assert.ok(text.includes("; pressing the link to add it as a custom connector;"), name + ": the new step is named");
 }
+
+// ── what is kept, by name ──
+// Every place where Bridge keeps anything: each key in the browser, each collection of the board page, each column and each
+// binding on the server. The names are read from the code; the words beside them must stand on the privacy page. A new name
+// turns this red until the privacy page names it (first there, then here), and a name that is gone turns it red too.
+{
+  const privacyPage = flat(file("../site/privacy.html").replace(/&rsquo;/g, "'").replace(/<[^>]+>/g, ""));
+  const named = (what, found, words) => {
+    const has = [...found], fresh = has.filter(n => !Object.hasOwn(words, n)), gone = Object.keys(words).filter(n => !has.includes(n));
+    assert.deepEqual([fresh, gone], [[], []], `${what}: new in the code: ${fresh.join(", ") || "none"} (the privacy page has to name it first, then this list); gone from the code: ${gone.join(", ") || "none"}`);
+    for (const [name, says] of Object.entries(words)) assert.ok(privacyPage.includes(says), `${what}: the privacy page doesn't name "${name}" ("${says}")`);
+  };
+  const all = (s, re) => new Set([...s.matchAll(re)].map(m => m[1]));
+  // The names in an object written out in the code: { a: { … }, b, c: 1 } gives a, b, c
+  const fieldsOf = s => { let was; do { was = s; s = s.replace(/\([^()]*\)|\{[^{}]*\}|\[[^\[\]]*\]/g, ""); } while (s !== was); return s.split(",").map(x => x.split(":")[0].trim()).filter(Boolean); };
+  const kept = (s, call) => { const i = s.indexOf(call); assert.ok(i > 0, call); const from = i + call.length, to = s.indexOf(" }))", from); assert.ok(to > from, call); return fieldsOf(s.slice(from, to)); };
+
+  // Nothing is kept in the browser in any other way, and the pages of the site keep nothing at all
+  const sample = file("../card/preview.html");
+  const shipped = { card: cardSource, sample, "sample's data": file("../card/preview-data.js"), "board page": pageSource, ...Object.fromEntries(["landing", "help", "feedback", "privacy", "on-the-bridge"].map(n => [n, file(`../site/${n}.html`)])) };
+  for (const [name, s] of Object.entries(shipped)) {
+    assert.doesNotMatch(s, /indexedDB|document\.cookie|cookieStore|\bcaches\.|serviceWorker|navigator\.storage|(local|session)Storage\s*(\[|\.(?!setItem|getItem|removeItem|key\(|length)\w)/, name + ": keeps something in a way this test can't name");
+    const writes = (s.match(/Storage\.setItem\(/g) || []).length;
+    assert.equal(writes, { card: 2, sample: 1, "board page": 8 }[name] || 0, name + ": the number of places that write to the browser's storage. The privacy page has to name a new one first, then the lists below");
+  }
+
+  // The card
+  named("the card's keys", all(cardSource, /const \w+ = \(\) => "(bridge[a-z-]*:)" \+/g), { "bridge:": "words you have typed and answers you have marked but not sent", "bridge-seen:": "for each board, the id and lane of each line" });
+  assert.deepEqual([...all(cardSource, /Storage\.setItem\((\w+)\(\)/g)].sort(), ["keyOf", "seenKey"], "the card writes under these two keys only");
+  named("the card's drafts", kept(cardSource, "localStorage.setItem(keyOf(), JSON.stringify({"), { d: "words you have typed", c: "answers you have marked but not sent", t: "the replies you sent from it", m: "mark what is new or has moved", at: "once it is 30 days old" });
+  named("the card's marks", kept(cardSource, "localStorage.setItem(seenKey(), JSON.stringify({"), { l: "the id and lane of each line", at: "once it is 30 days old" });
+
+  // The sample on the site
+  named("the sample's key", all(sample, /const KEEP = "([^"]+)"/g), { "bridge-sample": "The sample on this site also keeps its made-up board as you left it" });
+  named("the sample", kept(sample, "sessionStorage.setItem(KEEP, JSON.stringify({"), { of: "its made-up board", cur: "its made-up board as you left it", sends: "what you sent from it", went: "what you sent from it", small: "as you left it" });
+
+  // The board page: in the browser, all of it dropped by the sweep, and in the person's own claude.ai account
+  const pageKeys = all(pageSource, /Storage\.setItem\(sk\("([^"]+)"\)/g);
+  named("the board page's keys", pageKeys, { drafts: "its unsent drafts", ticks: "ticks and marked answers among them", chosen: "marked answers among them", lanes: "which lane is open", thread: "the comment thread that rings Claude", topseen: "which lines and answers it has shown you", seen: "the lane each line was in", "bridge-at": "when it last kept any of this" });
+  const swept = JSON.parse(pageSource.match(/stale\.forEach\(function \(p\) \{ (\[[^\]]+\])/)[1]);
+  assert.deepEqual(swept.sort(), [...pageKeys].sort(), "the board page drops every key it keeps");
+  const skill = file("../plugin/skills/board/SKILL.md"), rules = all(skill, /\{ "path": "([^"]+)", "read"/g);
+  named("the board page's collections", rules, { items: "keeps a board", meta: "keeps a board", inbox: "with the replies you send on it" });
+  assert.ok(/"comments": \{\}/.test(skill) && privacyPage.includes("and the comments that bring them to Claude"), "the board page's comments");
+  for (const name of rules) assert.ok(docsPage("what-it-keeps.md").includes("`" + name + "`"), "docs/what-it-keeps.md names the collection " + name);
+  assert.deepEqual([...all(pageSource, /db\.(?:collection|doc)\(((?:place \+ )?"[^"]+")/g)].sort(), ['"inbox"', '"items"', '"meta/board"', 'place + "/answers"', 'place + "/chats"'], "the places the board page reads");
+  // The last two hold other chats' lines. Nothing is read or written there unless a board declares "user", and no board is told to
+  assert.doesNotMatch(skill, /"user"/, "the board page can hold lines of other chats now: the privacy page has to name them first");
+
+  // The server: one table, for the form, and counts. What the connector is sent reaches neither
+  const server = ["index.js", "mcp.js", "rpc.js"].map(file).join("\n"), sql = file("feedback.sql");
+  const columns = fieldsOf(sql.match(/CREATE TABLE feedback \((.*)\);/)[1]).map(c => c.split(" ")[0]);
+  assert.deepEqual([...all(sql, /CREATE TABLE (\w+)/g)], ["feedback"], "one table");
+  assert.deepEqual([...all(server, /(?:INTO|FROM|UPDATE|TABLE) (\w+)/g)], ["feedback"], "the server names one table");
+  named("the feedback table", columns, { id: "a running number", app: "which hermitsh app it is about", kind: "the kind of feedback", text: "your words", contact: "a reply address if you give one", at: "and the time", status: "whether hermitsh has read it" });
+  for (const c of server.match(/INSERT INTO feedback \(([^)]+)\)/)[1].split(", ")) assert.ok(columns.includes(c), "server/feedback.sql has the column " + c);
+  assert.deepEqual([...all(server, /\benv\??\.([A-Z_]+)/g)].sort(), ["EVENTS", "FEEDBACK", "FEEDBACK_SITEKEY", "TURNSTILE_SECRET"], "what the server uses");
+  const setUp = JSON.parse(file("../wrangler.jsonc").replace(/^\s*\/\/.*$/gm, ""));
+  assert.deepEqual(Object.keys(setUp).sort(), ["$schema", "analytics_engine_datasets", "compatibility_date", "d1_databases", "limits", "main", "name", "observability", "preview_urls", "routes", "rules", "triggers", "vars", "workers_dev"].filter(k => k in setUp).sort(), "wrangler.jsonc: nothing else that could keep something");
+  assert.deepEqual([setUp.d1_databases.length, setUp.analytics_engine_datasets.length, setUp.observability.enabled], [1, 1, false], "one database, one set of counts, no logs");
+  const { STEPS } = await import("./rpc.js");
+  named("the counts", STEPS, { view: "opening this site's main page", tour: "the On the Bridge page", preview: "the card's preview", "preview-tour": "whether that was from On the Bridge", privacy: "the privacy page or the feedback form", feedback: "the privacy page or the feedback form", add: "pressing Add to Claude", "add-tried": "whether that was at the end of a finished try of the card", custom: "pressing the link to add it as a custom connector", start: "opening Claude with the first message", initialize: "Claude connecting", card: "a board being shown" });
+
+  // "The connector stores nothing from your board", tried: every call goes through with a word in it, and the word is nowhere afterwards
+  const WORD = "zanzibar", asked = [], counted = [];
+  const env = { TURNSTILE_SECRET: "s", get FEEDBACK() { asked.push("the table"); return { prepare: () => { throw new Error("no"); } }; }, EVENTS: { writeDataPoint: p => counted.push(p) } };
+  const call = (method, params) => handle(new Request("https://x.test/mcp?via=" + WORD, { method: "POST", headers: { referer: `https://${WORD}.example.com/`, "user-agent": WORD }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), assets, env).then(r => r.text());
+  await call("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: WORD, version: "1" } });
+  const shown = await call("tools/call", { name: "show_board", arguments: { board: { label: WORD, headline: WORD }, items: [{ id: WORD, lane: "you", team: WORD, title: WORD, next: WORD }] } });
+  assert.ok(shown.includes(WORD) && !shown.includes('"isError":true'), "the board is shown");
+  await call("resources/read", { uri: WORD }); await call(WORD, { [WORD]: WORD });
+  assert.deepEqual(asked, [], "the connector never opens the table");
+  assert.deepEqual([...new Set(counted.map(p => p.indexes[0]))].sort(), ["card", "initialize"], "and counts two steps");
+  assert.ok(!JSON.stringify(counted).includes(WORD), "with nothing from the call");
+}
+// ── end what is kept ──
 
 console.log("ok: the connector answers as it should");
