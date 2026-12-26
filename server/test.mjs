@@ -379,30 +379,37 @@ assert.equal((await handle(new Request("https://x.test/mcp/", { method: "POST", 
 const home = await (await get("/")).text();
 assert.ok(!home.includes("{{"), "the landing page is filled in");
 for (const p of ["/preview", "/card.html", "/preview-data.js", "/logo.svg", "/llms.txt", "/robots.txt", "/sitemap.xml", "/privacy"]) assert.equal((await get(p)).status, 200, p);
-// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-11.png
+// The first link previews' pictures (/og.png, /img/og-board.png) are gone: the landing page names /img/og-main-12.png
 for (const p of ["/og.png", "/img/og-board.png"]) assert.equal((await get(p)).status, 404, p + " is no longer served");
-// The picture link previews show now: the whole board, 1280 by 640, under 1 MB, one of the site's own pictures, saying
-// "Made-up content" beside the address. The ones before it, og-main.png to og-main-10.png, still answer, unchanged, for
+// The picture link previews show now: the whole board and, beside it, the first three lines of what needs the person, large; 1280 by
+// 640, under 1 MB, saying "Made-up example" in its corner. The ones before it, og-main.png to og-main-11.png, still answer, unchanged, for
 // previews already shared.
-for (const p of ["/img/og-main.png", "/img/og-main-2.png", "/img/og-main-3.png", "/img/og-main-4.png", "/img/og-main-5.png", "/img/og-main-6.png", "/img/og-main-7.png", "/img/og-main-8.png", "/img/og-main-9.png", "/img/og-main-10.png"]) assert.equal((await get(p)).status, 200, p + ", a previous link preview, is still served");
+for (const p of ["/img/og-main.png", "/img/og-main-2.png", "/img/og-main-3.png", "/img/og-main-4.png", "/img/og-main-5.png", "/img/og-main-6.png", "/img/og-main-7.png", "/img/og-main-8.png", "/img/og-main-9.png", "/img/og-main-10.png", "/img/og-main-11.png"]) assert.equal((await get(p)).status, 200, p + ", a previous link preview, is still served");
 assert.ok(file("../tools/social.html").includes('<img src="../site/img/whole-2-2x.png" alt="">'), "the link preview shows the front page's whole board");
-assert.ok(file("../tools/social.html").includes('<span class="site">bridge.hermitsh.ai</span><span class="made">Made-up content</span></p>'), "the card says Made-up content after the address");
+assert.ok(file("../tools/social.html").includes("</svg>Bridge</span><span>Made-up example</span></p></div>"), "the link preview says Made-up example in its corner");
 {
-  const now = await get("/img/og-main-11.png"), bytes = Buffer.from(await now.arrayBuffer());
+  // The three lines shown large are the made-up board's own first three under Needs you, word for word, and the picture's description names them
+  const made = {}; new Function("window", assets.previewData)(made);
+  const first = made.PREVIEW.toolInput.items.filter(it => it.lane === "you").slice(0, 3).map(it => it.title);
+  assert.deepEqual([...file("../tools/social.html").matchAll(/<p>([^<]+)<\/p>/g)].map(m => m[1]), first, "the link preview's large lines");
+  for (const f of ["site/landing.html", "site/on-the-bridge.html", "card/preview.html"]) assert.ok(file("../" + f).includes('<meta property="og:image:alt" content="Bridge. Everything your Claude chat is running for you, in front of you at once. One Claude chat makes the board, from what it knows. Below the words, a whole made-up board, and beside it, large, the first three things that need you: sign in at the payment company, answer eight questions from four agents, and how late people can cancel for free.">'), f + ": says what the picture shows");
+}
+{
+  const now = await get("/img/og-main-12.png"), bytes = Buffer.from(await now.arrayBuffer());
   assert.equal(now.status, 200);
   assert.equal(now.headers.get("content-type"), "image/png");
   assert.equal(now.headers.get("content-security-policy"), "default-src 'none'");
-  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-11.png", import.meta.url))), "it is site/img/og-main-11.png");
+  assert.ok(bytes.equals(readFileSync(new URL("../site/img/og-main-12.png", import.meta.url))), "it is site/img/og-main-12.png");
   assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1280, 640]);
   assert.ok(bytes.length < 1024 * 1024, "under 1 MB");
 }
-for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-11.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
+for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-12.png">', '<meta property="og:image:width" content="1280">', '<meta property="og:image:height" content="640">', '<meta name="twitter:card" content="summary_large_image">'])
   assert.ok(home.includes(tag), "the landing page: " + tag);
 // The demo, where posts link, has the same link preview, filled in
 {
   const demo = await (await get("/preview")).text();
   assert.ok(!demo.includes("{{"), "/preview is filled in");
-  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-11.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
+  for (const tag of ['<meta property="og:image" content="https://x.test/img/og-main-12.png">', '<meta property="og:url" content="https://x.test/preview">', '<meta property="og:title" content="Try Bridge: a project board in your Claude chat">', '<meta name="twitter:card" content="summary_large_image">'])
     assert.ok(demo.includes(tag), "/preview: " + tag);
 }
 // Bridge's own mark, from site/logo.svg, at the addresses browsers and directories look for: /favicon.ico (16, 32 and 48
@@ -1371,6 +1378,7 @@ const SITE_PICTURES = {
   "og-main-9.png": "1ca541a4608ee725ab8879362a72bb49e7c784f629e82b846b050d65707894eb",
   "og-main-10.png": "15a7cb5711a3c1c4fd54f9f9eb91e6c9764fde0a7582a8fb904eb97165679178",
   "og-main-11.png": "2f4c65e95d36cb37a1009733a0cb928cf914eeabd375ba4d0512f6f436c757ce",
+  "og-main-12.png": "8981509613a2062e04f2a3563a6a3e4341ee2708a5ccb1de57685c94fb70d27f",
   "og-main.png": "d265fa1146f4539ff907b1e3727bc78e3ca22d3cb8f2bd348b30e9d85ec230ff",
   "page-1-light.png": "3af14f87b99a144e2af0c3e7cd06dea798d11235cd26cc9d93564329b510d05c",
   "page-2-light.png": "7c012b0dfd4b20dea1d5ef6d4c170424e9f4ac9ca7048853f2320257a4ef69f3",

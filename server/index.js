@@ -82,6 +82,7 @@ import pPlanet3Phone from "../site/img/planet-3-phone.png";
 import pOgMain9 from "../site/img/og-main-9.png";
 import pOgMain10 from "../site/img/og-main-10.png";
 import pOgMain11 from "../site/img/og-main-11.png";
+import pOgMain12 from "../site/img/og-main-12.png";
 import pSky5Phone from "../site/img/sky-5-phone.svg";
 import pDirBoard5 from "../docs/img/whole-2-light.png";
 import pDirWhatMoved5 from "../directory/screenshots/2-what-moved-5.png";
@@ -189,6 +190,7 @@ const files = {
   "/img/og-main-9.png": { body: pOgMain9, type: "image/png" },
   "/img/og-main-10.png": { body: pOgMain10, type: "image/png" },
   "/img/og-main-11.png": { body: pOgMain11, type: "image/png" },
+  "/img/og-main-12.png": { body: pOgMain12, type: "image/png" },
   "/img/sky-5-phone.svg": { body: pSky5Phone, type: "image/svg+xml" },
   "/img/directory/board-5.png": { body: pDirBoard5, type: "image/png" },
   "/img/directory/what-moved-5.png": { body: pDirWhatMoved5, type: "image/png" },
