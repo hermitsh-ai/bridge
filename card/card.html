@@ -447,6 +447,10 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     S.tap = e.detail ? now : null;
     return !!(e.detail && last && now.at - last.at < DOUBLE && Math.hypot(now.x - last.x, now.y - last.y) < NEAR);
   }
+  // A press on a line, a lane or a name moves what is on the board, and something else comes to lie in that place: Send, "I've done this", a link. For two seconds a
+  // press in the same place sends, opens, marks and ticks nothing, and the card says so. It can still open and fold lines
+  const SETTLE = 2100, MOVES = ["row", "lane", "rows", "team", "who", "pick", "full", "inline"];
+  const landed = e => !!(e.detail && S.moved && performance.now() - S.moved.at < SETTLE && Math.hypot(e.screenX - S.moved.x, e.screenY - S.moved.y) < NEAR);
   // A press meant for something else can land on a button that has just come up or moved. Where that would speak for the person (Send, "Answer the
   // survey") or take them off the board (a survey's page, a line's link), a tap does nothing until the button has stood still this long
   const STILL = 600;
@@ -809,7 +813,8 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     // A press anywhere else closes the list of names
     if (S.who && !e.target.closest(".teams")) { S.who = false; if (!b || b.disabled) render(); else { app.querySelector(".who")?.remove(); app.querySelector('[data-act="who"]')?.setAttribute("aria-expanded", "false"); } }
     if (!b || b.disabled) return;
-    const act = b.dataset.act, id = b.dataset.id;
+    const act = b.dataset.act, id = b.dataset.id, early = landed(e);
+    if (MOVES.includes(act)) S.moved = e.detail ? { x: e.screenX, y: e.screenY, at: performance.now() } : null;
     if (act === "row") { openRow(id); render(); }
     else if (act === "lane") { const l = LANES.find(x => x.id === id); if (l) { if (S.mode === "fullscreen") S.open[id] = !laneOpen(l); else S.inlineLane = laneOpen(l) ? null : id; render(); } }
     else if (act === "rows") { S.allRows[id] = true; render(); app.querySelector(`[data-act="lane"][data-id="${CSS.escape(id)}"]`)?.focus(); }
@@ -817,6 +822,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
     else if (act === "who") { S.who = !S.who; render(); }
     else if (act === "pick") { S.filter = id; S.who = false; render(); app.querySelector(id ? '.chip[aria-pressed="true"]' : '[data-act="who"]')?.focus({ preventScroll: true }); }
     else if (act === "done") {
+      if (early) return sayQuick(b, "Tap again");
       if (twice) return;
       // "Done." (or, on a survey page's line, "Answers are in…") goes in front of whatever is typed, and comes off again:
       // it never replaces their words.
@@ -830,15 +836,16 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
       // answer's place on its line, and the words come from the board
       const it = S.items.find(x => x.id === id), c = it?.choices[Number(b.dataset.n)];
       if (!c) return;
-      if (twice) return sayQuick(app.querySelector(`[data-unsent="${CSS.escape(id)}"] span`), "That second tap didn't count. Tap again.");
+      if (twice || early) return sayQuick(app.querySelector(`[data-unsent="${CSS.escape(id)}"] span`), "That second tap didn't count. Tap again.");
       if (markOn(it) === c.t) delete S.marked[id]; else S.marked[id] = { q: askOf(it), t: c.t };
       render(); touch(id);
     }
-    else if (act === "send") { if (tooEarly(e, b)) sayQuick(b.dataset.on === "line" ? b.parentElement.querySelector("span") : app.querySelector(".said"), "That tap didn't count: Send had only just moved. Check your replies, then tap again."); else send(); }
+    else if (act === "send") { if (early || tooEarly(e, b)) sayQuick(b.dataset.on === "line" ? b.parentElement.querySelector("span") : app.querySelector(".said"), "That tap didn't count: Send had only just moved. Check your replies, then tap again."); else send(); }
     else if (act === "full") setMode("fullscreen");
     else if (act === "inline") setMode("inline");
+    else if (early && (act === "link" || act === "feedback")) sayQuick(b, "That tap didn't count. Tap again.");
     else if (act === "link") request("ui/open-link", { url: S.board.url }, 120000).catch(() => {});
-    else if ((act === "survey" || act === "go") && (twice || tooEarly(e, b))) sayQuick(act === "go" ? b : b.parentElement.querySelector(".label"), "That tap didn't count. Tap again.");
+    else if ((act === "survey" || act === "go") && (twice || early || tooEarly(e, b))) sayQuick(act === "go" ? b : b.parentElement.querySelector(".label"), "That tap didn't count. Tap again.");
     else if (act === "survey") { const it = S.items.find(x => x.id === id); if (it?.survey === "chat") askSurvey(it); else if (it?.survey) request("ui/open-link", { url: it.survey }, 120000).catch(() => {}); }
     else if (act === "go") { const it = S.items.find(x => x.id === id); if (it?.link) request("ui/open-link", { url: it.link }, 120000).catch(() => {}); }
     else if (act === "feedback") request("ui/open-link", { url: "https://bridge.hermitsh.ai/feedback" }, 120000).catch(() => {});
@@ -880,7 +887,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.7" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.8" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

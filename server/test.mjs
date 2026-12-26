@@ -2186,6 +2186,21 @@ assert.deepEqual([...cardSource.matchAll(/([^{}\n]+)\{[^{}]*overscroll-behavior[
 assert.ok(cardSource.includes('html[data-mode="inline"] #app { max-height: var(--max-h, none); overflow-y: auto; padding-bottom'), "a card with less room than it needs still scrolls inside itself");
 assert.ok(cardSource.includes('appInfo: { name: "Bridge", version: "' + CARD_URI.match(/card-(.+)\.html$/)[1] + '" }'), "the card says the version it is served under");
 
+// A second press in the same place, up to two seconds after a line was opened, sends, opens, marks and ticks nothing: the board has moved, and something else lies there.
+// Tried with a mouse and a finger in a browser on 26 December 2026: before this, a mouse on the card in the chat sent a reply in 2 of 48 places
+{
+  const at = { now: 0 }, S = {}, landed = new Function("S", "NEAR", "performance", between("  const SETTLE = ", "  // A press meant for something else") + "\nreturn landed;")(S, 24, { now: () => at.now });
+  const press = (x, y, ms) => { at.now = ms; return landed({ detail: 1, screenX: x, screenY: y }); };
+  assert.equal(press(5, 5, 0), false, "nothing has moved yet"); S.moved = { x: 100, y: 100, at: 1000 };
+  for (const ms of [1010, 1250, 1650, 2000, 3000]) assert.equal(press(103, 97, ms), true, "the same place, " + (ms - 1000) + " ms later");
+  assert.equal(press(103, 97, 3200), false, "after two seconds it counts"); assert.equal(press(140, 100, 1300), false, "a press somewhere else counts at once"); at.now = 1300; assert.equal(landed({ detail: 0, screenX: 100, screenY: 100 }), false, "a key press has no place");
+  const click = between('  app.addEventListener("click", e => {', '  app.addEventListener("input"');
+  assert.ok(click.indexOf("early = landed(e)") < click.indexOf("S.moved = e.detail") && click.indexOf("early = landed(e)") > 0, "looked at before the press itself moves anything");
+  for (const [act, guard] of Object.entries({ send: 'if (act === "send") { if (early || ', done: 'if (act === "done") {\n      if (early) return', choose: "if (twice || early) return", "survey and go": '(act === "survey" || act === "go") && (twice || early || ', "link and feedback": 'early && (act === "link" || act === "feedback")' })) assert.ok(click.includes(guard), "guarded: " + act);
+  const acts = [...new Set([...click.matchAll(/act === "(\w+)"/g)].map(m => m[1]))].sort(), moves = JSON.parse(cardSource.match(/MOVES = (\[[^\]]+\])/)[1]);
+  assert.deepEqual(acts, [...moves, "send", "done", "choose", "survey", "go", "link", "feedback"].sort(), "every button either moves the board or is guarded: a new one has to be one of them");
+}
+
 // ── what is kept, by name ──
 // Every place where Bridge keeps anything: each key in the browser, each collection of the board page, each column and each
 // binding on the server. The names are read from the code; the words beside them must stand on the privacy page. A new name
