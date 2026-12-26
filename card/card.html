@@ -33,7 +33,7 @@
 * { box-sizing: border-box; min-width: 0; }
 /* Room for whatever the chat app draws over the card's edges, and a ceiling when it gives one. */
 #app { padding: var(--safe-top, 0px) var(--safe-right, 0px) 0 var(--safe-left, 0px); }
-html[data-mode="inline"] #app { max-height: var(--max-h, none); overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--safe-bottom, 0px); }
+html[data-mode="inline"] #app { max-height: var(--max-h, none); overflow-y: auto; padding-bottom: var(--safe-bottom, 0px); }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; background: var(--paper); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; overflow-x: clip; overflow-wrap: anywhere; }
 button, input { font: inherit; color: inherit; }
@@ -880,7 +880,7 @@ html[data-mode="fullscreen"] .headline { font-size: 1.5rem; }
   });
   on("ui/notifications/tool-cancelled", () => lost("The board was cancelled before it arrived. Ask Claude to show it again."));
   on("ui/notifications/host-context-changed", applyHost);
-  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.6" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
+  request("ui/initialize", { protocolVersion: PROTOCOL, appInfo: { name: "Bridge", version: "0.5.7" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } }, 60000)
     .then(init => {
       applyHost(init?.hostContext || {});
       notify("ui/notifications/initialized");

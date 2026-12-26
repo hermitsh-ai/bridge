@@ -28,6 +28,8 @@
 - `tools/card-foot.mjs`: checks in a real browser, at phone width, that the sentence beside Send ("Claude is told to ask in
   the chat before it…") stays on the card and on the board page whatever a board says: very long lines, markup meant to
   hide it, a refused send. Run it after any change to the card's or the page's foot.
+- `tools/scroll.mjs`: checks in a real browser that the card never holds the page behind it: with the wheel and with a finger over
+  the card, in the sample and in a stand-in chat, at two widths. Run it after any change to a rule about scrolling.
 - `tools/headless.mjs`: what that script and `directory/tools/shoot.mjs` share. It serves the connector from the
   script's own process, and starts a headless browser on a profile folder of its own in the temp folder. It stops only
   processes started with that folder, on exit, on Ctrl+C, and at the start of the next run if one was killed.

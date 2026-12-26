@@ -2180,6 +2180,12 @@ assert.ok(privacyPage.includes("The sample on this site also keeps its made-up b
   for (const [name, text] of [["privacy", file("../site/privacy.html")], ["what-it-keeps", file("../docs/what-it-keeps.md")]]) assert.ok(text.includes("; pressing the link to add it as a custom connector;"), name + ": the new step is named");
 }
 
+// The card in the chat lets the wheel and the finger go on to the chat. A scroll box marked "contain" keeps both in a recent Chrome or Edge, even with
+// nothing to scroll, so only the card full screen has that mark. tools/scroll.mjs measures it in a browser: run it whenever a rule about scrolling changes
+assert.deepEqual([...cardSource.matchAll(/([^{}\n]+)\{[^{}]*overscroll-behavior[^{}]*\}/g)].map(m => m[1].trim()), ['html[data-mode="fullscreen"] #app'], "only the card full screen keeps a scroll to itself");
+assert.ok(cardSource.includes('html[data-mode="inline"] #app { max-height: var(--max-h, none); overflow-y: auto; padding-bottom'), "a card with less room than it needs still scrolls inside itself");
+assert.ok(cardSource.includes('appInfo: { name: "Bridge", version: "' + CARD_URI.match(/card-(.+)\.html$/)[1] + '" }'), "the card says the version it is served under");
+
 // ── what is kept, by name ──
 // Every place where Bridge keeps anything: each key in the browser, each collection of the board page, each column and each
 // binding on the server. The names are read from the code; the words beside them must stand on the privacy page. A new name
